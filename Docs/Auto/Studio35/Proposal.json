@@ -1,0 +1,6 @@
+{
+  "formula": "uncertainty 1 progress - * gain progress * + 0.08 *",
+  "hypothesis": "Favor information early and predicted utility late when the leader is uncertain.",
+  "kind": "policy",
+  "title": "Conditional exploration"
+}

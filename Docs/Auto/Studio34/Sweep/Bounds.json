@@ -1,0 +1,119 @@
+[
+  {
+    "alternatives" : 255,
+    "budget" : 16,
+    "maximumFraction" : 0.00392156862745098,
+    "method" : "3.4",
+    "selected" : [
+      1
+    ],
+    "slots" : 1,
+    "successCount" : 1,
+    "visited" : 16
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 16,
+    "maximumFraction" : 0.00784313725490196,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2
+    ],
+    "slots" : 2,
+    "successCount" : 2,
+    "visited" : 16
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 16,
+    "maximumFraction" : 0.011764705882352941,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2,
+      3
+    ],
+    "slots" : 3,
+    "successCount" : 3,
+    "visited" : 16
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 64,
+    "maximumFraction" : 0.00392156862745098,
+    "method" : "3.4",
+    "selected" : [
+      1
+    ],
+    "slots" : 1,
+    "successCount" : 1,
+    "visited" : 64
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 64,
+    "maximumFraction" : 0.00784313725490196,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2
+    ],
+    "slots" : 2,
+    "successCount" : 2,
+    "visited" : 64
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 64,
+    "maximumFraction" : 0.011764705882352941,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2,
+      3
+    ],
+    "slots" : 3,
+    "successCount" : 3,
+    "visited" : 64
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 128,
+    "maximumFraction" : 0.00392156862745098,
+    "method" : "3.4",
+    "selected" : [
+      1
+    ],
+    "slots" : 1,
+    "successCount" : 1,
+    "visited" : 128
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 128,
+    "maximumFraction" : 0.00784313725490196,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2
+    ],
+    "slots" : 2,
+    "successCount" : 2,
+    "visited" : 128
+  },
+  {
+    "alternatives" : 255,
+    "budget" : 128,
+    "maximumFraction" : 0.011764705882352941,
+    "method" : "3.4",
+    "selected" : [
+      1,
+      2,
+      3
+    ],
+    "slots" : 3,
+    "successCount" : 3,
+    "visited" : 128
+  }
+]

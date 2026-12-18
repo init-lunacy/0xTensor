@@ -1,0 +1,50 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 4,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 2.9810630208376097,
+      "hits" : 6,
+      "index" : 9,
+      "peak" : 18.88134765625,
+      "rate" : 83.9775486793171,
+      "seconds" : 34.91040975000942
+    },
+    {
+      "complete" : true,
+      "first" : 3.994848312504473,
+      "hits" : 5,
+      "index" : 8,
+      "peak" : 18.88134765625,
+      "rate" : 85.1016473715047,
+      "seconds" : 39.796042708316236
+    }
+  ],
+  "methods" : [
+    "Bayesian",
+    "Evolution",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Reasoning",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes"
+  ],
+  "persistentMisses" : [
+    "screen1-06",
+    "screen1-07",
+    "screen1-18",
+    "screen1-19"
+  ],
+  "summary" : "Screening only · No deployable result",
+  "total" : 16,
+  "unstable" : false
+}

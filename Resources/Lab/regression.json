@@ -1,0 +1,86 @@
+[
+  {
+    "id": "app-queue",
+    "category": "legacy",
+    "q": "Four talks are each given once in four consecutive slots. B is immediately after D. A is after B. C is not first or last. Return just the sequence of letters with no spaces.",
+    "pattern": "^DBCA$"
+  },
+  {
+    "id": "app-chance",
+    "category": "legacy",
+    "q": "An urn holds 4 red, 3 blue and 2 green balls. Draw 3 uniformly without replacement. Given that at least one is green, what is the probability of exactly one red? Return only the simplified fraction.",
+    "pattern": "^4/7$"
+  },
+  {
+    "id": "app-filter",
+    "category": "legacy",
+    "q": "How many integers from 1 through 1000 inclusive are divisible by exactly two of 4, 6, and 9? Reply with just the integer.",
+    "pattern": "^84$"
+  },
+  {
+    "id": "app-paths",
+    "category": "legacy",
+    "q": "A robot goes from (0,0) to (6,5) with only right and up steps of unit length. It must avoid both points (2,2) and (4,3). How many such paths exist? Output only the integer.",
+    "pattern": "^150$"
+  },
+  {
+    "id": "app-schedule",
+    "category": "legacy",
+    "q": "Tasks A and B take 4 and 7 minutes respectively and can start together. C takes 3 minutes after A, D takes 5 minutes after both A and B, and E takes 6 minutes after both C and D. Unlimited workers. What is the minimum total duration? Return just the number of minutes.",
+    "pattern": "^18$"
+  },
+  {
+    "id": "app-median",
+    "category": "legacy",
+    "q": "Eleven distinct positive integers have median 13 and maximum 24. What is the largest possible sum? Answer with only the integer.",
+    "pattern": "^173$"
+  },
+  {
+    "id": "app-constraints",
+    "category": "legacy",
+    "q": "A code uses digits 1 through 5 exactly once. 2 occurs before 3. 5 is exactly two positions after 2. 4 is first. 1 is immediately before 5. What is the code? Output only the five digits.",
+    "pattern": "^42153$"
+  },
+  {
+    "id": "app-trace",
+    "category": "legacy",
+    "q": "Trace this Python. What does it print? Answer only the resulting list, with spaces after commas.\na = [[0]] * 3\na[1].append(2)\na[0] = a[1][:]\na[2].pop(0)\nprint([sum(x) + len(x) for x in a])",
+    "pattern": "^\\[4,\\s*3,\\s*3\\]$"
+  },
+  {
+    "id": "app-overlap",
+    "category": "legacy",
+    "q": "In a team of 60, 36 speak French and 32 speak German; 10 speak neither. How many speak exactly one of those languages? Return only the integer.",
+    "pattern": "^32$"
+  },
+  {
+    "id": "app-average",
+    "category": "legacy",
+    "q": "A store sells 20 items with a 25% markup and 30 items with a 10% loss, all with the same cost per item. Overall profit as a percentage of total cost? Return only the number, without the percent sign.",
+    "pattern": "^4$"
+  },
+  {
+    "id": "app-permutations",
+    "category": "legacy",
+    "q": "Six distinct books A through F are arranged on a shelf, left to right. A must precede D, B must precede E, and C must precede F. A and B cannot be adjacent. D and E cannot be adjacent. How many orders are possible? Answer with only the integer.",
+    "pattern": "^34$"
+  },
+  {
+    "id": "app-dice",
+    "category": "legacy",
+    "q": "Three fair six-sided dice are rolled. Given that all outcomes are different and the maximum is exactly 6, what is the probability their sum is at least 13? Answer only with a reduced fraction.",
+    "pattern": "^2/5$"
+  },
+  {
+    "id": "app-physics",
+    "category": "legacy",
+    "q": "A boat floats in a pool carrying a compact block denser than the water. The block is gently moved from the boat into the pool and sinks to the bottom. No water spills. Compared with before, does the water level rise, fall, or stay the same? Return only RISE, FALL, or SAME.",
+    "pattern": "^FALL$"
+  },
+  {
+    "id": "app-reading",
+    "category": "legacy",
+    "q": "Use only the following project notes. Monday: Rhea owns Atlas and Jon owns Orion. Tuesday: Rhea and Jon swap projects. Wednesday: Maia takes over the project Jon owned on Monday. Thursday: Maia hands that project to Pia, and Jon keeps his current assignment. Who now owns Atlas and Orion, respectively? Return only the two names separated by a comma.",
+    "pattern": "^Jon,\\s*Pia$"
+  }
+]

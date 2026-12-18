@@ -1,0 +1,56 @@
+{"seconds":1.4278614583308809,"client":"Mac","index":0,"answer":"DBCA","correct":true,"id":"app-queue"}
+{"seconds":1.2894759999981034,"client":"Web","index":0,"answer":"DBCA","correct":true,"id":"app-queue"}
+{"seconds":1.438680999999633,"client":"Web","index":0,"answer":"**4\/7**","correct":true,"id":"app-chance"}
+{"seconds":1.506437416661356,"client":"Mac","index":0,"answer":"**4\/7**","correct":true,"id":"app-chance"}
+{"seconds":1.2590107083378825,"client":"Mac","index":0,"answer":"84","correct":true,"id":"app-filter"}
+{"seconds":1.139837416667433,"client":"Web","index":0,"answer":"84","correct":true,"id":"app-filter"}
+{"seconds":1.5311214583343826,"client":"Web","index":0,"answer":"150","correct":true,"id":"app-paths"}
+{"seconds":1.4626468333299272,"client":"Mac","index":0,"answer":"150","correct":true,"id":"app-paths"}
+{"answer":"18","correct":true,"rate":93.18759828379505,"client":"Mac","seconds":1.6423668333372916,"index":0,"id":"app-schedule"}
+{"answer":"18","correct":true,"rate":90.75199370786177,"client":"Web","seconds":1.5830852500002948,"index":0,"id":"app-schedule"}
+{"answer":"173","correct":true,"rate":97.97147483164376,"client":"Web","seconds":2.2818072916707024,"index":0,"id":"app-median"}
+{"answer":"173","correct":true,"rate":56.970318464080215,"client":"Mac","seconds":2.264916499996616,"index":0,"id":"app-median"}
+{"seconds":1.6334634583326988,"client":"Mac","index":0,"answer":"42153","correct":true,"id":"app-constraints"}
+{"seconds":5.362954124997486,"client":"Web","index":0,"answer":"42153","correct":true,"id":"app-constraints"}
+{"answer":"[4, 3, 3]","correct":true,"rate":42.516102974001406,"client":"Web","seconds":1.267821333334723,"index":0,"id":"app-trace"}
+{"answer":"[4, 3, 3]","correct":true,"rate":43.317233761451995,"client":"Mac","seconds":0.9405094166722847,"index":0,"id":"app-trace"}
+{"seconds":1.2602233333309414,"client":"Mac","index":0,"answer":"32","correct":true,"id":"app-overlap"}
+{"seconds":1.1364001666661352,"client":"Web","index":0,"answer":"32","correct":true,"id":"app-overlap"}
+{"answer":"4","correct":true,"rate":61.93100885613426,"client":"Web","seconds":1.4253622499963967,"index":0,"id":"app-average"}
+{"answer":"4","correct":true,"rate":123.03745931374924,"client":"Mac","seconds":1.6559379166646977,"index":0,"id":"app-average"}
+{"seconds":1.9888749583333265,"client":"Mac","index":0,"answer":"34","correct":true,"id":"app-permutations"}
+{"seconds":1.701468458333693,"client":"Web","index":0,"answer":"34","correct":true,"id":"app-permutations"}
+{"seconds":1.3343460416654125,"client":"Web","index":0,"answer":"**2\/5**","correct":true,"id":"app-dice"}
+{"seconds":1.476649666663434,"client":"Mac","index":0,"answer":"**2\/5**","correct":true,"id":"app-dice"}
+{"answer":"FALL","correct":true,"rate":46.21670086702531,"client":"Mac","seconds":1.1313194166650646,"index":0,"id":"app-physics"}
+{"answer":"FALL","correct":true,"rate":56.26905474808515,"client":"Web","seconds":0.7788369166664779,"index":0,"id":"app-physics"}
+{"answer":"Jon, Pia","correct":true,"rate":87.39141616541447,"client":"Web","seconds":1.3351096666665399,"index":0,"id":"app-reading"}
+{"answer":"Jon, Pia","correct":true,"rate":81.580612717019,"client":"Mac","seconds":1.202304541664489,"index":0,"id":"app-reading"}
+{"seconds":1.658706958332914,"client":"Web","index":1,"answer":"DBCA","correct":true,"id":"app-queue"}
+{"seconds":1.2897238333316636,"client":"Mac","index":1,"answer":"DBCA","correct":true,"id":"app-queue"}
+{"seconds":1.5734042083277018,"client":"Mac","index":1,"answer":"**4\/7**","correct":true,"id":"app-chance"}
+{"seconds":1.5062677083333256,"client":"Web","index":1,"answer":"**4\/7**","correct":true,"id":"app-chance"}
+{"seconds":1.0396991666711983,"client":"Web","index":1,"answer":"84","correct":true,"id":"app-filter"}
+{"seconds":1.1218946666704142,"client":"Mac","index":1,"answer":"84","correct":true,"id":"app-filter"}
+{"seconds":1.4353810416650958,"client":"Mac","index":1,"answer":"150","correct":true,"id":"app-paths"}
+{"seconds":1.367773041667533,"client":"Web","index":1,"answer":"150","correct":true,"id":"app-paths"}
+{"id":"app-schedule","answer":"18","seconds":1.6293039166630479,"index":1,"client":"Web","rate":89.91491800883415,"correct":true}
+{"id":"app-schedule","answer":"18","seconds":1.6971744166658027,"index":1,"client":"Mac","rate":88.45708725554516,"correct":true}
+{"id":"app-median","answer":"173","seconds":6.540985791667481,"index":1,"client":"Mac","rate":24.38528754318228,"correct":true}
+{"answer":"173","client":"Web","id":"app-median","correct":true,"seconds":5.566574166667124,"index":1,"rate":27.901526213483876}
+{"seconds":9.034791666665114,"client":"Web","index":1,"answer":"42153","correct":true,"id":"app-constraints"}
+{"seconds":8.05920166667056,"client":"Mac","index":1,"answer":"42153","correct":true,"id":"app-constraints"}
+{"answer":"[4, 3, 3]","seconds":1.6501338333328022,"id":"app-trace","rate":24.511005441443206,"index":1,"correct":true,"client":"Mac"}
+{"answer":"[4, 3, 3]","seconds":1.8447548333351733,"id":"app-trace","rate":16.09360037980897,"index":1,"correct":true,"client":"Web"}
+{"seconds":2.471382708332385,"client":"Web","index":1,"answer":"32","correct":true,"id":"app-overlap"}
+{"seconds":2.445585249995929,"client":"Mac","index":1,"answer":"32","correct":true,"id":"app-overlap"}
+{"answer":"4","seconds":2.9582269999955315,"id":"app-average","rate":64.69928556304063,"index":1,"correct":true,"client":"Mac"}
+{"answer":"4","seconds":2.8997839166695485,"id":"app-average","rate":69.07421710654384,"index":1,"correct":true,"client":"Web"}
+{"seconds":3.763230125005066,"client":"Web","index":1,"answer":"34","correct":true,"id":"app-permutations"}
+{"seconds":3.3168110833357787,"client":"Mac","index":1,"answer":"34","correct":true,"id":"app-permutations"}
+{"seconds":2.9409846249982365,"client":"Mac","index":1,"answer":"**2\/5**","correct":true,"id":"app-dice"}
+{"seconds":3.0842348749938537,"client":"Web","index":1,"answer":"**2\/5**","correct":true,"id":"app-dice"}
+{"answer":"FALL","seconds":1.210101291668252,"id":"app-physics","rate":25.468492927399513,"index":1,"correct":true,"client":"Web"}
+{"answer":"FALL","seconds":1.7018931249986053,"id":"app-physics","rate":22.339139579080967,"index":1,"correct":true,"client":"Mac"}
+{"answer":"Jon, Pia","seconds":2.3532285833352944,"id":"app-reading","rate":38.90222370668168,"index":1,"correct":true,"client":"Mac"}
+{"answer":"Jon, Pia","seconds":2.1554303333323332,"id":"app-reading","rate":40.37542221155798,"index":1,"correct":true,"client":"Web"}

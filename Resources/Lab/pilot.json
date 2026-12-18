@@ -1,0 +1,45 @@
+[
+  {
+    "id": "pilot-logic",
+    "q": "Rin arrived before Hal. Lou arrived after Hal. Bea arrived before Rin. Who arrived second? Reply with the name only.",
+    "answer": "Rin"
+  },
+  {
+    "id": "pilot-trace",
+    "q": "Trace this Python. Return only the printed value.\nnums=[5,8,12,19];print(sum(n for n in nums if n%2==0))",
+    "answer": "20",
+    "tool": "Python"
+  },
+  {
+    "id": "pilot-geo",
+    "q": "What is the capital of Portugal? Give only the city name.",
+    "answer": "Lisbon"
+  },
+  {
+    "id": "pilot-calc",
+    "q": "Use calculate to evaluate (1723 + 19) * 63. Return only the integer.",
+    "answer": "109746",
+    "tool": "Calculator"
+  },
+  {
+    "id": "pilot-count",
+    "q": "How many positive integers below 80 are multiples of 6 or 10, including multiples of both only once? Return only the integer.",
+    "answer": "18"
+  },
+  {
+    "id": "pilot-read",
+    "q": "Order log: Kai lent a key to Sal. Sal passed it to Jo. Jo returned it to Kai. Who holds the key now? Give only the name.",
+    "answer": "Kai"
+  },
+  {
+    "id": "pilot-clock",
+    "q": "The bus left at 09:47 and travelled 86 minutes. When did it arrive? Use only HH:MM.",
+    "answer": "11:13"
+  },
+  {
+    "id": "pilot-factor",
+    "q": "Use SymPy to solve 5*x + 4 = 49. Answer only with the integer.",
+    "answer": "9",
+    "tool": "SymPy"
+  }
+]

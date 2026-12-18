@@ -1,0 +1,730 @@
+{
+  "first-repair": [
+    {
+      "trial": {
+        "effort": "auto",
+        "profile": {
+          "policy": "repair",
+          "weights": "focus",
+          "runtime": "tuned",
+          "compactKV": false
+        }
+      },
+      "samples": [
+        {
+          "firstText": 2.3249559583346127,
+          "outputLimit": false,
+          "seconds": 2.325071791667142,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-01",
+          "thermal": "nominal",
+          "completionTokens": 3,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.5333333333
+        },
+        {
+          "decodeRate": 82.18590791280837,
+          "firstText": 3.8332667916547507,
+          "outputLimit": false,
+          "seconds": 3.833555749995867,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-02",
+          "thermal": "nominal",
+          "completionTokens": 99,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.5671232877
+        },
+        {
+          "firstText": 1.7618543749995297,
+          "outputLimit": false,
+          "seconds": 1.761946500002523,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-03",
+          "thermal": "nominal",
+          "completionTokens": 5,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.5627376426
+        },
+        {
+          "firstText": 1.1176214999868535,
+          "outputLimit": false,
+          "seconds": 1.1177946666575735,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-04",
+          "thermal": "nominal",
+          "completionTokens": 4,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.6094003241
+        },
+        {
+          "decodeRate": 119.36167190951478,
+          "firstText": 3.5954753333498957,
+          "outputLimit": false,
+          "seconds": 3.595734458343941,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-05",
+          "thermal": "nominal",
+          "completionTokens": 84,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.632571996
+        },
+        {
+          "decodeRate": 84.0349901069277,
+          "firstText": 5.349761291654431,
+          "outputLimit": false,
+          "seconds": 8.599699499987764,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-06",
+          "thermal": "nominal",
+          "completionTokens": 278,
+          "correct": false,
+          "toolRetries": 2,
+          "pass": 0,
+          "draftAcceptance": 0.5968819599
+        },
+        {
+          "decodeRate": 74.87851118867434,
+          "firstText": 7.619665916659869,
+          "outputLimit": false,
+          "seconds": 10.752675499999896,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-07",
+          "thermal": "nominal",
+          "completionTokens": 239,
+          "correct": false,
+          "toolRetries": 2,
+          "pass": 0,
+          "draftAcceptance": 0.5942754919
+        },
+        {
+          "firstText": 1.3638229166681413,
+          "outputLimit": false,
+          "seconds": 1.3639508750056848,
+          "peakGiB": 18.88134765625,
+          "prompt": "screen1-08",
+          "thermal": "nominal",
+          "completionTokens": 2,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.5999308437
+        }
+      ]
+    },
+    {
+      "samples": [
+        {
+          "firstText": 1.3633033749938477,
+          "outputLimit": false,
+          "seconds": 1.3634781666623894,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-04",
+          "thermal": "nominal",
+          "completionTokens": 4,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.8285714286
+        },
+        {
+          "firstText": 7.454542583334842,
+          "outputLimit": false,
+          "seconds": 7.454662875010399,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-05",
+          "thermal": "nominal",
+          "completionTokens": 3,
+          "correct": true,
+          "toolRetries": 2,
+          "pass": 0,
+          "draftAcceptance": 0.7113636364
+        },
+        {
+          "decodeRate": 64.27870005235229,
+          "firstText": 4.563930208329111,
+          "outputLimit": false,
+          "seconds": 5.8089902916544816,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-06",
+          "thermal": "nominal",
+          "completionTokens": 84,
+          "correct": false,
+          "toolRetries": 2,
+          "pass": 0,
+          "draftAcceptance": 0.6589090909
+        },
+        {
+          "decodeRate": 103.24707338481879,
+          "firstText": 6.427935791652999,
+          "outputLimit": false,
+          "seconds": 9.56688737499644,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-07",
+          "thermal": "nominal",
+          "completionTokens": 330,
+          "correct": false,
+          "toolRetries": 2,
+          "pass": 0,
+          "draftAcceptance": 0.680478428
+        },
+        {
+          "firstText": 1.2761807083152235,
+          "outputLimit": false,
+          "seconds": 1.276292291659047,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-08",
+          "thermal": "nominal",
+          "completionTokens": 2,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.6834768348
+        },
+        {
+          "firstText": 1.3025533750042086,
+          "outputLimit": false,
+          "seconds": 1.3026872916670982,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-01",
+          "thermal": "nominal",
+          "completionTokens": 3,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.6778127459
+        },
+        {
+          "decodeRate": 60.63827468948939,
+          "firstText": 2.653695291664917,
+          "outputLimit": false,
+          "seconds": 2.6539494166645454,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-02",
+          "thermal": "nominal",
+          "completionTokens": 68,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.6616052061
+        },
+        {
+          "firstText": 1.7194613750034478,
+          "outputLimit": false,
+          "seconds": 1.7195294583361829,
+          "peakGiB": 18.84832763671875,
+          "prompt": "screen1-03",
+          "thermal": "nominal",
+          "completionTokens": 5,
+          "correct": true,
+          "toolRetries": 0,
+          "pass": 0,
+          "draftAcceptance": 0.6566244437
+        }
+      ],
+      "trial": {
+        "profile": {
+          "weights": "focus",
+          "compactKV": false,
+          "policy": "repair",
+          "runtime": "tuned"
+        },
+        "effort": "auto"
+      }
+    }
+  ],
+  "operations": [
+    {
+      "trial": {
+        "profile": {
+          "runtime": "tuned",
+          "weights": "focus",
+          "compactKV": false,
+          "policy": "repair"
+        },
+        "effort": "auto"
+      },
+      "samples": [
+        {
+          "toolRetries": 0,
+          "pass": 0,
+          "outputLimit": false,
+          "prompt": "screen1-01",
+          "firstText": 1.1941043749975506,
+          "thermal": "nominal",
+          "draftAcceptance": 0.5384615385,
+          "correct": true,
+          "seconds": 1.194251583336154,
+          "completionTokens": 3,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 0,
+          "pass": 0,
+          "decodeRate": 65.99841075826893,
+          "outputLimit": false,
+          "prompt": "screen1-02",
+          "firstText": 2.6913330416718964,
+          "thermal": "nominal",
+          "draftAcceptance": 0.486631016,
+          "correct": true,
+          "seconds": 2.737811833343585,
+          "completionTokens": 77,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 0,
+          "pass": 0,
+          "outputLimit": false,
+          "prompt": "screen1-03",
+          "firstText": 1.9325742500077467,
+          "thermal": "nominal",
+          "draftAcceptance": 0.5120689655,
+          "correct": true,
+          "seconds": 1.932653374999063,
+          "completionTokens": 7,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 0,
+          "pass": 0,
+          "outputLimit": false,
+          "prompt": "screen1-04",
+          "firstText": 1.085168125006021,
+          "thermal": "nominal",
+          "draftAcceptance": 0.5618479881,
+          "correct": true,
+          "seconds": 1.0853670833457727,
+          "completionTokens": 4,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 1,
+          "pass": 0,
+          "decodeRate": 112.08158239701895,
+          "outputLimit": false,
+          "prompt": "screen1-05",
+          "firstText": 10.723782624991145,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6939983094,
+          "correct": false,
+          "seconds": 11.292788374994416,
+          "completionTokens": 70,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 2,
+          "pass": 0,
+          "decodeRate": 62.03327978506538,
+          "outputLimit": false,
+          "prompt": "screen1-06",
+          "firstText": 4.148919708328322,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6660905634,
+          "correct": false,
+          "seconds": 5.5109809583373135,
+          "completionTokens": 88,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 1,
+          "pass": 0,
+          "outputLimit": false,
+          "prompt": "screen1-07",
+          "firstText": 5.280360874981852,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6833477135,
+          "correct": true,
+          "seconds": 5.280878291654517,
+          "completionTokens": 4,
+          "peakGiB": 18.84832763671875
+        },
+        {
+          "toolRetries": 0,
+          "pass": 0,
+          "outputLimit": false,
+          "prompt": "screen1-08",
+          "firstText": 1.2552851250075037,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6851230425,
+          "correct": true,
+          "seconds": 1.2557303333305754,
+          "completionTokens": 2,
+          "peakGiB": 18.84832763671875
+        }
+      ]
+    },
+    {
+      "trial": {
+        "effort": "auto",
+        "profile": {
+          "weights": "focus",
+          "runtime": "tuned",
+          "compactKV": false,
+          "policy": "repair"
+        }
+      },
+      "samples": [
+        {
+          "peakGiB": 18.8153076171875,
+          "draftAcceptance": 0.7889908257,
+          "outputLimit": false,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "completionTokens": 4,
+          "pass": 0,
+          "correct": true,
+          "firstText": 1.9251695416751318,
+          "prompt": "screen1-04",
+          "seconds": 1.9254717916774098
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "decodeRate": 118.53184010463501,
+          "draftAcceptance": 0.7543624161,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "outputLimit": false,
+          "completionTokens": 233,
+          "pass": 0,
+          "correct": false,
+          "firstText": 4.389252666689572,
+          "prompt": "screen1-05",
+          "seconds": 6.297323625010904
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "decodeRate": 60.81854154603267,
+          "draftAcceptance": 0.7108013937,
+          "thermal": "nominal",
+          "toolRetries": 2,
+          "outputLimit": false,
+          "completionTokens": 49,
+          "pass": 0,
+          "correct": false,
+          "firstText": 4.4535492500144755,
+          "prompt": "screen1-06",
+          "seconds": 5.190788875013823
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "decodeRate": 48.11995341988509,
+          "draftAcceptance": 0.7334525939,
+          "thermal": "nominal",
+          "toolRetries": 2,
+          "outputLimit": false,
+          "completionTokens": 6,
+          "pass": 0,
+          "correct": false,
+          "firstText": 6.894951625014073,
+          "prompt": "screen1-07",
+          "seconds": 6.950294208334526
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "draftAcceptance": 0.7349125776,
+          "outputLimit": false,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "completionTokens": 2,
+          "pass": 0,
+          "correct": true,
+          "firstText": 1.3032617083226796,
+          "prompt": "screen1-08",
+          "seconds": 1.3034104999969713
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "draftAcceptance": 0.7242666667,
+          "outputLimit": false,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "completionTokens": 3,
+          "pass": 0,
+          "correct": true,
+          "firstText": 1.3226033749961061,
+          "prompt": "screen1-01",
+          "seconds": 1.3227302083396353
+        },
+        {
+          "peakGiB": 18.88134765625,
+          "decodeRate": 76.65039496484417,
+          "draftAcceptance": 0.708056872,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "outputLimit": false,
+          "completionTokens": 91,
+          "pass": 0,
+          "correct": true,
+          "firstText": 3.9861142500012647,
+          "prompt": "screen1-02",
+          "seconds": 3.986415166669758
+        },
+        {
+          "peakGiB": 18.88134765625,
+          "draftAcceptance": 0.6946366782,
+          "outputLimit": false,
+          "thermal": "nominal",
+          "toolRetries": 0,
+          "completionTokens": 7,
+          "pass": 0,
+          "correct": true,
+          "firstText": 2.1492205416579964,
+          "prompt": "screen1-03",
+          "seconds": 2.1493340416636784
+        }
+      ]
+    }
+  ],
+  "compatible": [
+    {
+      "trial": {
+        "effort": "auto",
+        "profile": {
+          "policy": "repair",
+          "runtime": "tuned",
+          "weights": "focus",
+          "compactKV": false
+        }
+      },
+      "samples": [
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 1.3236547083215555,
+          "seconds": 1.3238035833346657,
+          "draftAcceptance": 0.4959349593,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-01",
+          "correct": true,
+          "thermal": "nominal",
+          "completionTokens": 3,
+          "toolRetries": 0
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 10.626528208333184,
+          "seconds": 10.68804208333313,
+          "draftAcceptance": 0.4240687679,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-02",
+          "correct": true,
+          "decodeRate": 70.38912778975943,
+          "thermal": "nominal",
+          "completionTokens": 645,
+          "toolRetries": 0
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 1.748436749985558,
+          "seconds": 1.74856799999543,
+          "draftAcceptance": 0.440206852,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-03",
+          "correct": true,
+          "thermal": "nominal",
+          "completionTokens": 7,
+          "toolRetries": 0
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 1.1748087916639633,
+          "seconds": 1.1749423750006827,
+          "draftAcceptance": 0.4628501827,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-04",
+          "correct": true,
+          "thermal": "nominal",
+          "completionTokens": 4,
+          "toolRetries": 0
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 5.61001420833054,
+          "seconds": 5.945089541666675,
+          "draftAcceptance": 0.5094086022,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-05",
+          "correct": false,
+          "decodeRate": 122.33721341857026,
+          "thermal": "nominal",
+          "completionTokens": 48,
+          "toolRetries": 2
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 3.2948214583302615,
+          "seconds": 3.2955033333273605,
+          "draftAcceptance": 0.5224386113,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-06",
+          "correct": true,
+          "thermal": "nominal",
+          "completionTokens": 5,
+          "toolRetries": 0
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 12.686088041664334,
+          "seconds": 16.854705833320622,
+          "draftAcceptance": 0.5685800604,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-07",
+          "correct": false,
+          "decodeRate": 68.853439323614,
+          "thermal": "nominal",
+          "completionTokens": 293,
+          "toolRetries": 2
+        },
+        {
+          "peakGiB": 18.84832763671875,
+          "firstText": 1.3587598333397182,
+          "seconds": 1.358963875012705,
+          "draftAcceptance": 0.5739870816,
+          "outputLimit": false,
+          "pass": 0,
+          "prompt": "screen1-08",
+          "correct": true,
+          "thermal": "nominal",
+          "completionTokens": 2,
+          "toolRetries": 0
+        }
+      ]
+    },
+    {
+      "samples": [
+        {
+          "firstText": 1.4655706666526385,
+          "outputLimit": false,
+          "completionTokens": 4,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.7889908257,
+          "seconds": 1.4658833333232906,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "prompt": "screen1-04"
+        },
+        {
+          "firstText": 3.210567375019309,
+          "outputLimit": false,
+          "completionTokens": 236,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6864197531,
+          "seconds": 3.210748458339367,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "decodeRate": 85.55335689984136,
+          "prompt": "screen1-05"
+        },
+        {
+          "firstText": 1.8255782083288068,
+          "outputLimit": false,
+          "completionTokens": 3,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6971962617,
+          "seconds": 1.8258807083329884,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "prompt": "screen1-06"
+        },
+        {
+          "firstText": 8.976790583328693,
+          "outputLimit": false,
+          "completionTokens": 341,
+          "toolRetries": 2,
+          "correct": false,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6916445623,
+          "seconds": 13.6427980416629,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "decodeRate": 71.8445453085512,
+          "prompt": "screen1-07"
+        },
+        {
+          "firstText": 1.7025930416712072,
+          "outputLimit": false,
+          "completionTokens": 2,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6957605985,
+          "seconds": 1.7028168333345093,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "prompt": "screen1-08"
+        },
+        {
+          "firstText": 1.789194041659357,
+          "outputLimit": false,
+          "completionTokens": 3,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6812354312,
+          "seconds": 1.7894384999963222,
+          "peakGiB": 18.84832763671875,
+          "pass": 0,
+          "prompt": "screen1-01"
+        },
+        {
+          "firstText": 4.715530208311975,
+          "outputLimit": false,
+          "completionTokens": 77,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "nominal",
+          "draftAcceptance": 0.6563136456,
+          "seconds": 4.782530583324842,
+          "peakGiB": 18.88134765625,
+          "pass": 0,
+          "decodeRate": 51.78907071072558,
+          "prompt": "screen1-02"
+        },
+        {
+          "firstText": 2.632143166672904,
+          "outputLimit": false,
+          "completionTokens": 7,
+          "toolRetries": 0,
+          "correct": true,
+          "thermal": "fair",
+          "draftAcceptance": 0.651536643,
+          "seconds": 2.633281000002171,
+          "peakGiB": 18.88134765625,
+          "pass": 0,
+          "prompt": "screen1-03"
+        }
+      ],
+      "trial": {
+        "effort": "auto",
+        "profile": {
+          "runtime": "tuned",
+          "weights": "focus",
+          "compactKV": false,
+          "policy": "repair"
+        }
+      }
+    }
+  ]
+}

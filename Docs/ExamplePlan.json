@@ -1,0 +1,25 @@
+{
+  "corpus" : "quick",
+  "efforts" : [
+    "auto",
+    "low"
+  ],
+  "firstText" : 10,
+  "formats" : [
+    false
+  ],
+  "latency" : 35,
+  "maximumGiB" : 22,
+  "memory" : 5,
+  "minimumAccuracy" : 100,
+  "quality" : 50,
+  "repetitions" : 1,
+  "runtimes" : [
+    "tuned"
+  ],
+  "throughput" : 0,
+  "version" : 1,
+  "weights" : [
+    "focus"
+  ]
+}

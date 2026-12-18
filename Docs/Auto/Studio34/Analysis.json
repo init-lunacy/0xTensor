@@ -1,0 +1,246 @@
+{
+  "campaigns": 4416,
+  "live": {
+    "losses": 1,
+    "profiles": [
+      {
+        "allowance": 100,
+        "hits": 15,
+        "seconds": 69.27965179164312
+      },
+      {
+        "allowance": 50,
+        "hits": 14,
+        "seconds": 44.86226345834439
+      }
+    ],
+    "timePercent": [
+      -52.61537372743892,
+      8.516029977585726,
+      33.9792675631853
+    ]
+  },
+  "summary": {
+    "blind": {
+      "advanced": 232,
+      "averageComparisonCost": 137.51463981622103,
+      "cases": 512,
+      "measured": 315,
+      "negative": 0,
+      "paired95": [
+        0.252,
+        0.866
+      ],
+      "positive": 17,
+      "retained33": 92.166,
+      "retained34": 92.709,
+      "simulatedTimeChange": 1.2576411491562967,
+      "singleSetting": 99,
+      "ties": 495
+    },
+    "blind-64": {
+      "advanced": 43,
+      "averageComparisonCost": 145.26380071777544,
+      "cases": 128,
+      "measured": 61,
+      "negative": 1,
+      "paired95": [
+        -0.067,
+        0.0
+      ],
+      "positive": 0,
+      "retained33": 98.443,
+      "retained34": 98.421,
+      "simulatedTimeChange": 1.0375979837214944,
+      "singleSetting": 9,
+      "ties": 127
+    },
+    "conflict": {
+      "advanced": 64,
+      "averageComparisonCost": 131.5203903198404,
+      "cases": 256,
+      "measured": 191,
+      "negative": 6,
+      "paired95": [
+        -0.707,
+        1.065
+      ],
+      "positive": 8,
+      "retained33": 70.137,
+      "retained34": 70.36,
+      "simulatedTimeChange": 2.247374851941708,
+      "singleSetting": 31,
+      "ties": 242
+    },
+    "conflict-64": {
+      "advanced": 13,
+      "averageComparisonCost": 131.63221381030618,
+      "cases": 64,
+      "measured": 42,
+      "negative": 2,
+      "paired95": [
+        -1.664,
+        0.161
+      ],
+      "positive": 1,
+      "retained33": 82.824,
+      "retained34": 82.387,
+      "simulatedTimeChange": 1.6443529994694561,
+      "singleSetting": 3,
+      "ties": 61
+    },
+    "expanded": {
+      "advanced": 15,
+      "averageComparisonCost": 124.8309633192818,
+      "cases": 32,
+      "measured": 21,
+      "negative": 0,
+      "paired95": [
+        0.079,
+        0.88
+      ],
+      "positive": 4,
+      "retained33": 66.68,
+      "retained34": 67.094,
+      "simulatedTimeChange": 1.225437918156147,
+      "singleSetting": 3,
+      "ties": 28
+    },
+    "recipes": {
+      "advanced": 103,
+      "averageComparisonCost": 138.99300118612433,
+      "cases": 256,
+      "measured": 186,
+      "negative": 0,
+      "paired95": [
+        0.286,
+        0.996
+      ],
+      "positive": 29,
+      "retained33": 87.851,
+      "retained34": 88.462,
+      "simulatedTimeChange": 1.382501463813024,
+      "singleSetting": 69,
+      "ties": 227
+    },
+    "recipes-64": {
+      "advanced": 23,
+      "averageComparisonCost": 146.54400692831683,
+      "cases": 64,
+      "measured": 39,
+      "negative": 0,
+      "paired95": [
+        0.0,
+        0.0
+      ],
+      "positive": 0,
+      "retained33": 97.272,
+      "retained34": 97.272,
+      "simulatedTimeChange": 1.1449473986620884,
+      "singleSetting": 3,
+      "ties": 64
+    },
+    "stress": {
+      "advanced": 111,
+      "averageComparisonCost": 141.3580363532657,
+      "cases": 256,
+      "measured": 164,
+      "negative": 0,
+      "paired95": [
+        0.168,
+        0.594
+      ],
+      "positive": 18,
+      "retained33": 57.699,
+      "retained34": 58.069,
+      "simulatedTimeChange": 1.644166494403665,
+      "singleSetting": 42,
+      "ties": 238
+    },
+    "stress-64": {
+      "advanced": 25,
+      "averageComparisonCost": 136.46192327013023,
+      "cases": 64,
+      "measured": 39,
+      "negative": 1,
+      "paired95": [
+        -0.321,
+        0.265
+      ],
+      "positive": 2,
+      "retained33": 62.356,
+      "retained34": 62.336,
+      "simulatedTimeChange": 1.2702542308571374,
+      "singleSetting": 7,
+      "ties": 61
+    },
+    "timed": {
+      "advanced": 0,
+      "averageComparisonCost": 0.0,
+      "cases": 128,
+      "measured": 0,
+      "negative": 0,
+      "paired95": [
+        0.0,
+        0.0
+      ],
+      "positive": 0,
+      "retained33": 87.601,
+      "retained34": 87.601,
+      "simulatedTimeChange": 0.0,
+      "singleSetting": 0,
+      "ties": 128
+    },
+    "transfer": {
+      "advanced": 73,
+      "averageComparisonCost": 153.48641950453887,
+      "cases": 256,
+      "measured": 179,
+      "negative": 4,
+      "paired95": [
+        0.205,
+        3.374
+      ],
+      "positive": 15,
+      "retained33": 50.278,
+      "retained34": 51.963,
+      "simulatedTimeChange": 2.3819404405626354,
+      "singleSetting": 52,
+      "ties": 237
+    },
+    "transfer-64": {
+      "advanced": 17,
+      "averageComparisonCost": 157.0417139797708,
+      "cases": 64,
+      "measured": 47,
+      "negative": 0,
+      "paired95": [
+        0.0,
+        1.482
+      ],
+      "positive": 1,
+      "retained33": 68.206,
+      "retained34": 68.672,
+      "simulatedTimeChange": 2.242414883168964,
+      "singleSetting": 7,
+      "ties": 63
+    },
+    "warm": {
+      "advanced": 60,
+      "averageComparisonCost": 137.5848152465995,
+      "cases": 128,
+      "measured": 80,
+      "negative": 0,
+      "paired95": [
+        0.369,
+        2.348
+      ],
+      "positive": 8,
+      "retained33": 87.186,
+      "retained34": 88.405,
+      "simulatedTimeChange": 1.1810073755490258,
+      "singleSetting": 21,
+      "ties": 120
+    }
+  }
+}

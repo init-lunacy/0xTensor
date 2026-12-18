@@ -1,0 +1,49 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 2,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 3.544713187511661,
+      "hits" : 6,
+      "index" : 1,
+      "peak" : 18.78466796875,
+      "rate" : 72.03928036550455,
+      "seconds" : 29.671947041657404
+    },
+    {
+      "complete" : true,
+      "first" : 5.318829708325211,
+      "hits" : 5,
+      "index" : 0,
+      "peak" : 18.75164794921875,
+      "rate" : 93.92625298953405,
+      "seconds" : 43.39864308333199
+    }
+  ],
+  "methods" : [
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Tool routing",
+    "Reasoning",
+    "KV precision",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share"
+  ],
+  "persistentMisses" : [
+    "screen1-02",
+    "screen1-06",
+    "screen1-09",
+    "screen1-18",
+    "screen1-19"
+  ],
+  "summary" : "Power or thermal change · Excluded from search history",
+  "total" : 2,
+  "unstable" : true
+}

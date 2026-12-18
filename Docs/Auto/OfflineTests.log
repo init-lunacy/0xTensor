@@ -1,0 +1,104 @@
+[0/1] Planning build
+Building for debugging...
+[0/6] Write sources
+[2/6] Write swift-version--58304C5D6DBC2206.txt
+[4/11] Emitting module MaxPlus
+[5/11] Compiling MaxPlus AutoSelection.swift
+[6/11] Compiling MaxPlus Experiment.swift
+[7/11] Compiling MaxPlus OptimizationLab.swift
+[8/11] Compiling MaxPlus AutoComparison.swift
+[9/24] Compiling MaxPlus AutoView.swift
+[10/29] Compiling MaxPlus Composer.swift
+[11/29] Compiling MaxPlus MarkdownAnswer.swift
+[12/29] Compiling MaxPlus Timeline.swift
+[13/29] Compiling MaxPlus Design.swift
+[14/29] Compiling MaxPlus QuickMenu.swift
+[15/29] Compiling MaxPlus Sidebar.swift
+[16/29] Compiling MaxPlus ExperimentViews.swift
+[17/29] Compiling MaxPlus Preferences.swift
+[18/29] Compiling MaxPlus Presence.swift
+[19/29] Compiling MaxPlus ModelStudio.swift
+[20/29] Compiling MaxPlus VoiceViews.swift
+[21/29] Compiling MaxPlus AutoCheck.swift
+[22/29] Compiling MaxPlus Home.swift
+[23/29] Compiling MaxPlus LabCheck.swift
+[24/29] Compiling MaxPlus MaxPlusApp.swift
+[25/29] Compiling MaxPlus PreviewDriver.swift
+[26/29] Compiling MaxPlus Workspace.swift
+[26/31] Write Objects.LinkFileList
+[27/31] Linking MaxPlus
+[28/31] Applying MaxPlus
+[30/34] Compiling MaxPlusTests StudioTests.swift
+[31/34] Compiling MaxPlusTests AutoTuneTests.swift
+[32/34] Emitting module MaxPlusTests
+[32/34] Write Objects.LinkFileList
+[33/34] Linking MaxPlusPackageTests
+Build complete! (7.52s)
+Test Suite 'All tests' started at 2026-12-17 17:24:08.557.
+Test Suite 'All tests' passed at 2026-12-17 17:24:08.558.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test pilotChoiceIgnoresOrderAndRejectsIncompleteRows() started.
+◇ Test closingControlCanVetoTheFasterCandidate() started.
+◇ Test eventParsing() started.
+◇ Test wireFormatAndContext() started.
+➜ Test wikipediaPublicSearchSmoke() skipped.
+◇ Test originalPatternsAndToolsAreRequired() started.
+◇ Test searchPromptKeepsEvidenceUntrustedAndExcludesLocalLinks() started.
+◇ Test widgetSchemaRendersNativeValues() started.
+➜ Test publicToolRoundTrips() skipped.
+◇ Test voiceEndpointsStayOnNumericLoopback() started.
+◇ Test archiveEncryptionRecoveryAndGC() started.
+◇ Test rankingRequiresCompleteEligibleMeasurements() started.
+◇ Test headlessServiceLifetime() started.
+◇ Test searchCitationsRejectLocalAndCredentialedTargets() started.
+◇ Test widgetSchemaRejectsUnsupportedEffectsAndMalformedValues() started.
+◇ Test voicePressureGuardRejectsExpensiveWork() started.
+◇ Test temporaryChatAndHistory() started.
+◇ Test searchRequestsAreBoundedAndFixedDestination() started.
+◇ Test preflightOptionsAreUniqueAndBounded() started.
+◇ Test plansAreBoundedAndCanonical() started.
+◇ Test accuracyAndTimeCannotBeTradedAwayByAuto() started.
+◇ Test widgetSchemaBoundsPayloadAndCollections() started.
+◇ Test legacyProfileAndCalibratedKeysAreDistinct() started.
+◇ Test searchDecodesOnlyBoundedPublicEvidence() started.
+◇ Test emptyLibraryDefersKeychainAndDoesNotClobberConcurrentCreation() started.
+◇ Test stopRetryAndLockPreserveTheOriginal() started.
+◇ Test privacyBoundaries() started.
+◇ Test alternateEvidenceUsesOnlyLocalGeneration() started.
+◇ Test protectingTheOriginalFourteenCatchesOffsettingChanges() started.
+➜ Test liveService() skipped.
+◇ Test autoRankingReplaysAndRejectsChangedPilotOrShape() started.
+◇ Test voiceStartsIdleAndCancelsWithoutAudioOrAuthorization() started.
+✔ Test originalPatternsAndToolsAreRequired() passed after 0.004 seconds.
+✔ Test widgetSchemaRendersNativeValues() passed after 0.004 seconds.
+✔ Test pilotChoiceIgnoresOrderAndRejectsIncompleteRows() passed after 0.004 seconds.
+✔ Test searchCitationsRejectLocalAndCredentialedTargets() passed after 0.004 seconds.
+✔ Test voicePressureGuardRejectsExpensiveWork() passed after 0.004 seconds.
+✔ Test eventParsing() passed after 0.004 seconds.
+✔ Test voiceEndpointsStayOnNumericLoopback() passed after 0.004 seconds.
+✔ Test widgetSchemaRejectsUnsupportedEffectsAndMalformedValues() passed after 0.004 seconds.
+✔ Test preflightOptionsAreUniqueAndBounded() passed after 0.004 seconds.
+✔ Test plansAreBoundedAndCanonical() passed after 0.004 seconds.
+✔ Test legacyProfileAndCalibratedKeysAreDistinct() passed after 0.004 seconds.
+✔ Test emptyLibraryDefersKeychainAndDoesNotClobberConcurrentCreation() passed after 0.004 seconds.
+✔ Test widgetSchemaBoundsPayloadAndCollections() passed after 0.004 seconds.
+✔ Test searchDecodesOnlyBoundedPublicEvidence() passed after 0.004 seconds.
+✔ Test wireFormatAndContext() passed after 0.004 seconds.
+✔ Test searchPromptKeepsEvidenceUntrustedAndExcludesLocalLinks() passed after 0.004 seconds.
+✔ Test protectingTheOriginalFourteenCatchesOffsettingChanges() passed after 0.004 seconds.
+✔ Test alternateEvidenceUsesOnlyLocalGeneration() passed after 0.004 seconds.
+✔ Test searchRequestsAreBoundedAndFixedDestination() passed after 0.004 seconds.
+✔ Test rankingRequiresCompleteEligibleMeasurements() passed after 0.004 seconds.
+✔ Test accuracyAndTimeCannotBeTradedAwayByAuto() passed after 0.005 seconds.
+✔ Test archiveEncryptionRecoveryAndGC() passed after 0.005 seconds.
+✔ Test privacyBoundaries() passed after 0.005 seconds.
+✔ Test voiceStartsIdleAndCancelsWithoutAudioOrAuthorization() passed after 0.008 seconds.
+✔ Test closingControlCanVetoTheFasterCandidate() passed after 0.009 seconds.
+✔ Test autoRankingReplaysAndRejectsChangedPilotOrShape() passed after 0.008 seconds.
+✔ Test temporaryChatAndHistory() passed after 0.010 seconds.
+✔ Test stopRetryAndLockPreserveTheOriginal() passed after 0.010 seconds.
+✔ Test headlessServiceLifetime() passed after 0.118 seconds.
+✔ Test run with 32 tests in 0 suites passed after 0.119 seconds.

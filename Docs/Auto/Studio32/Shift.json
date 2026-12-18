@@ -1,0 +1,16 @@
+{
+  "profiles": 37,
+  "hits": {
+    "nonTiedPairs": 0,
+    "sameOrder": null
+  },
+  "latency": {
+    "nonTiedPairs": 666,
+    "sameOrder": 0.5975975975975976
+  },
+  "utility": {
+    "nonTiedPairs": 666,
+    "sameOrder": 0.5375375375375375
+  },
+  "sharedTopThree": 0
+}

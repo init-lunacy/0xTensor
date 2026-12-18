@@ -1,0 +1,272 @@
+{
+  "combined": {
+    "flipped": 9,
+    "matched": 57,
+    "mixed": 4,
+    "questions": 20,
+    "repeated": {
+      "bf16": {
+        "budgeted": 18,
+        "caps": 0,
+        "count": 20,
+        "hits": 16,
+        "measured": 20,
+        "medianFirstDelta": 0.472,
+        "p90": 7.665,
+        "peakGiB": 18.684,
+        "seconds": 76.969
+      },
+      "half": {
+        "budgeted": 18,
+        "caps": 0,
+        "count": 20,
+        "hits": 16,
+        "measured": 20,
+        "medianFirstDelta": 0.411,
+        "p90": 4.944,
+        "peakGiB": 19.212,
+        "seconds": 57.739
+      },
+      "standard": {
+        "budgeted": 18,
+        "caps": 1,
+        "count": 20,
+        "hits": 18,
+        "measured": 20,
+        "medianFirstDelta": 0.182,
+        "p90": 5.693,
+        "peakGiB": 19.212,
+        "seconds": 55.534
+      }
+    },
+    "scores": {
+      "bf16": {
+        "budgeted": 18,
+        "caps": 1,
+        "count": 20,
+        "hits": 16,
+        "measured": 20,
+        "medianFirstDelta": 0.536,
+        "p90": 6.925,
+        "peakGiB": 18.552,
+        "seconds": 80.416
+      },
+      "half": {
+        "budgeted": 18,
+        "caps": 0,
+        "count": 20,
+        "hits": 17,
+        "measured": 20,
+        "medianFirstDelta": 0.371,
+        "p90": 6.081,
+        "peakGiB": 19.017,
+        "seconds": 58.385
+      },
+      "standard": {
+        "budgeted": 18,
+        "caps": 2,
+        "count": 20,
+        "hits": 15,
+        "measured": 20,
+        "medianFirstDelta": 0.382,
+        "p90": 9.38,
+        "peakGiB": 19.017,
+        "seconds": 194.943
+      }
+    },
+    "stableMixed": 1
+  },
+  "earlier": {
+    "mixed": 1,
+    "questions": 8,
+    "scores": {
+      "bf16": {
+        "budgeted": 4,
+        "caps": 3,
+        "count": 8,
+        "hits": 3,
+        "measured": 7,
+        "medianFirstDelta": 0.439,
+        "p90": 30.256,
+        "peakGiB": 18.607,
+        "seconds": 77.917
+      },
+      "half": {
+        "budgeted": 5,
+        "caps": 1,
+        "count": 8,
+        "hits": 3,
+        "measured": 8,
+        "medianFirstDelta": 0.369,
+        "p90": 10.401,
+        "peakGiB": 18.881,
+        "seconds": 37.274
+      },
+      "standard": {
+        "budgeted": 5,
+        "caps": 0,
+        "count": 8,
+        "hits": 5,
+        "measured": 8,
+        "medianFirstDelta": 0.397,
+        "p90": 8.057,
+        "peakGiB": 18.881,
+        "seconds": 38.563
+      }
+    }
+  },
+  "follow": {
+    "flipped": 3,
+    "matched": 33,
+    "mixed": 2,
+    "questions": 12,
+    "repeated": {
+      "bf16": {
+        "budgeted": 11,
+        "caps": 0,
+        "count": 12,
+        "hits": 9,
+        "measured": 12,
+        "medianFirstDelta": 0.477,
+        "p90": 7.179,
+        "peakGiB": 18.684,
+        "seconds": 40.982
+      },
+      "half": {
+        "budgeted": 11,
+        "caps": 0,
+        "count": 12,
+        "hits": 10,
+        "measured": 12,
+        "medianFirstDelta": 0.306,
+        "p90": 3.827,
+        "peakGiB": 18.947,
+        "seconds": 30.294
+      },
+      "standard": {
+        "budgeted": 11,
+        "caps": 1,
+        "count": 12,
+        "hits": 10,
+        "measured": 12,
+        "medianFirstDelta": 0.277,
+        "p90": 4.706,
+        "peakGiB": 18.947,
+        "seconds": 32.576
+      }
+    },
+    "scores": {
+      "bf16": {
+        "budgeted": 11,
+        "caps": 1,
+        "count": 12,
+        "hits": 9,
+        "measured": 12,
+        "medianFirstDelta": 0.536,
+        "p90": 6.925,
+        "peakGiB": 18.552,
+        "seconds": 50.886
+      },
+      "half": {
+        "budgeted": 11,
+        "caps": 0,
+        "count": 12,
+        "hits": 10,
+        "measured": 12,
+        "medianFirstDelta": 0.3,
+        "p90": 4.605,
+        "peakGiB": 19.017,
+        "seconds": 29.82
+      },
+      "standard": {
+        "budgeted": 11,
+        "caps": 2,
+        "count": 12,
+        "hits": 10,
+        "measured": 12,
+        "medianFirstDelta": 0.275,
+        "p90": 13.908,
+        "peakGiB": 19.017,
+        "seconds": 167.387
+      }
+    },
+    "stableMixed": 1
+  },
+  "pilot": {
+    "flipped": 6,
+    "matched": 24,
+    "mixed": 2,
+    "questions": 8,
+    "repeated": {
+      "bf16": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 7,
+        "measured": 8,
+        "medianFirstDelta": 0.468,
+        "p90": 11.311,
+        "peakGiB": 18.64,
+        "seconds": 35.987
+      },
+      "half": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 6,
+        "measured": 8,
+        "medianFirstDelta": 0.442,
+        "p90": 6.356,
+        "peakGiB": 19.212,
+        "seconds": 27.445
+      },
+      "standard": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 8,
+        "measured": 8,
+        "medianFirstDelta": 0.145,
+        "p90": 6.096,
+        "peakGiB": 19.212,
+        "seconds": 22.958
+      }
+    },
+    "scores": {
+      "bf16": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 7,
+        "measured": 8,
+        "medianFirstDelta": 0.564,
+        "p90": 7.969,
+        "peakGiB": 18.519,
+        "seconds": 29.53
+      },
+      "half": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 7,
+        "measured": 8,
+        "medianFirstDelta": 0.403,
+        "p90": 8.687,
+        "peakGiB": 18.881,
+        "seconds": 28.566
+      },
+      "standard": {
+        "budgeted": 7,
+        "caps": 0,
+        "count": 8,
+        "hits": 5,
+        "measured": 8,
+        "medianFirstDelta": 0.488,
+        "p90": 8.189,
+        "peakGiB": 18.881,
+        "seconds": 27.556
+      }
+    },
+    "stableMixed": 0
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "16": {
+    "baseline": 77.127,
+    "cases": 384,
+    "changed": 355,
+    "costPercent": 0.6952930015245329,
+    "negative": 67,
+    "paired95": [
+      -2.359,
+      2.035
+    ],
+    "positive": 76,
+    "proposed": 77.026,
+    "ties": 241
+  },
+  "64": {
+    "baseline": 87.089,
+    "cases": 96,
+    "changed": 96,
+    "costPercent": -1.3277268892528782,
+    "negative": 9,
+    "paired95": null,
+    "positive": 12,
+    "proposed": 86.172,
+    "ties": 75
+  }
+}

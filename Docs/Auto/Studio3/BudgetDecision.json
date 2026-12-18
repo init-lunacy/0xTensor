@@ -1,0 +1,146 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 2,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 3.433810666676436,
+      "hits" : 5,
+      "index" : 1,
+      "peak" : 18.88134765625,
+      "rate" : 75.83959083875483,
+      "seconds" : 51.059719208366005
+    }
+  ],
+  "methods" : [
+    "Bayesian",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Tool routing",
+    "Reasoning",
+    "KV precision",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes",
+    "Splash · Stock"
+  ],
+  "persistentMisses" : [
+    "screen1-03",
+    "screen1-06",
+    "screen1-07",
+    "screen1-18"
+  ],
+  "study" : {
+    "activation" : 18.23592341663607,
+    "activeSpace" : 2,
+    "agentEligible" : false,
+    "build" : 0,
+    "diagnostics" : [
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 5 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "11 calls · 6 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            }
+          ],
+          "failedCalls" : 6,
+          "limitHits" : 0,
+          "misses" : 4,
+          "retryWait" : 44.16456187500444,
+          "tail" : 29.28974204167025,
+          "wait" : 63.9902577916655
+        },
+        "index" : 0
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 5 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "13 calls · 7 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "0 limits reached · 4 short budgets",
+              "outcome" : "confirmed",
+              "test" : "Generation budget"
+            },
+            {
+              "evidence" : "1 change in hits · faster on 6 of 8",
+              "outcome" : "uncertain",
+              "test" : "Paired pilot"
+            }
+          ],
+          "failedCalls" : 7,
+          "limitHits" : 0,
+          "misses" : 3,
+          "retryWait" : 37.88055733333749,
+          "tail" : 12.939869250010815,
+          "wait" : 51.059719208366005
+        },
+        "index" : 1
+      }
+    ],
+    "effects" : [
+      {
+        "medianAbsolutePoints" : 8.081536081555834,
+        "pairs" : 1,
+        "setting" : "Adaptive token budget"
+      }
+    ],
+    "firstScreenGain" : 134.70318620835315,
+    "historyCount" : 0,
+    "limitingFactor" : "Tool failures",
+    "measuredReplies" : 28,
+    "nextAction" : "Explore disabled dimensions or backends before judging convergence.",
+    "persistentPlateau" : false,
+    "preparation" : 20.434296083301888,
+    "rawSpace" : 2,
+    "repeatCount" : 0,
+    "requests" : 150.53358466672944,
+    "retryWait" : 82.04511920834193,
+    "reused" : 3,
+    "stop" : "All active settings screened",
+    "strategies" : [
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 83.24895762500819,
+        "strategy" : "Reference"
+      },
+      {
+        "attempts" : 1,
+        "gain" : 0.08081536081555835,
+        "improvements" : 1,
+        "seconds" : 51.45422858334496,
+        "strategy" : "Bayesian"
+      }
+    ],
+    "warmup" : 2.0623495416803053
+  },
+  "summary" : "Screening only · No deployable result",
+  "total" : 2,
+  "unstable" : false
+}

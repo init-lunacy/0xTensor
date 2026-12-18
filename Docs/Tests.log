@@ -1,0 +1,62 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (1.51s)
+Test Suite 'All tests' started at 2026-12-17 17:00:49.066.
+Test Suite 'All tests' passed at 2026-12-17 17:00:49.067.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Test headlessServiceLifetime() started.
+✔ Test headlessServiceLifetime() passed after 0.113 seconds.
+◇ Test archiveEncryptionRecoveryAndGC() started.
+✔ Test archiveEncryptionRecoveryAndGC() passed after 0.012 seconds.
+◇ Test wireFormatAndContext() started.
+✔ Test wireFormatAndContext() passed after 0.002 seconds.
+◇ Test eventParsing() started.
+✔ Test eventParsing() passed after 0.001 seconds.
+◇ Test privacyBoundaries() started.
+✔ Test privacyBoundaries() passed after 0.008 seconds.
+◇ Test temporaryChatAndHistory() started.
+✔ Test temporaryChatAndHistory() passed after 0.008 seconds.
+◇ Test liveService() started.
+✔ Test liveService() passed after 7.945 seconds.
+◇ Test stopRetryAndLockPreserveTheOriginal() started.
+✔ Test stopRetryAndLockPreserveTheOriginal() passed after 0.005 seconds.
+◇ Test searchRequestsAreBoundedAndFixedDestination() started.
+✔ Test searchRequestsAreBoundedAndFixedDestination() passed after 0.001 seconds.
+◇ Test searchCitationsRejectLocalAndCredentialedTargets() started.
+✔ Test searchCitationsRejectLocalAndCredentialedTargets() passed after 0.001 seconds.
+◇ Test searchDecodesOnlyBoundedPublicEvidence() started.
+✔ Test searchDecodesOnlyBoundedPublicEvidence() passed after 0.002 seconds.
+◇ Test searchPromptKeepsEvidenceUntrustedAndExcludesLocalLinks() started.
+✔ Test searchPromptKeepsEvidenceUntrustedAndExcludesLocalLinks() passed after 0.001 seconds.
+◇ Test wikipediaPublicSearchSmoke() started.
+✔ Test wikipediaPublicSearchSmoke() passed after 0.373 seconds.
+◇ Test plansAreBoundedAndCanonical() started.
+✔ Test plansAreBoundedAndCanonical() passed after 0.002 seconds.
+◇ Test rankingRequiresCompleteEligibleMeasurements() started.
+✔ Test rankingRequiresCompleteEligibleMeasurements() passed after 0.003 seconds.
+◇ Test originalPatternsAndToolsAreRequired() started.
+✔ Test originalPatternsAndToolsAreRequired() passed after 0.001 seconds.
+◇ Test alternateEvidenceUsesOnlyLocalGeneration() started.
+✔ Test alternateEvidenceUsesOnlyLocalGeneration() passed after 0.001 seconds.
+◇ Test publicToolRoundTrips() started.
+Browser • 2 events • 1 sources
+Web • 5 events • 5 sources
+Deep research • 7 events • 5 sources
+✔ Test publicToolRoundTrips() passed after 44.189 seconds.
+◇ Test voiceEndpointsStayOnNumericLoopback() started.
+✔ Test voiceEndpointsStayOnNumericLoopback() passed after 0.003 seconds.
+◇ Test voicePressureGuardRejectsExpensiveWork() started.
+✔ Test voicePressureGuardRejectsExpensiveWork() passed after 0.001 seconds.
+◇ Test voiceStartsIdleAndCancelsWithoutAudioOrAuthorization() started.
+✔ Test voiceStartsIdleAndCancelsWithoutAudioOrAuthorization() passed after 0.005 seconds.
+◇ Test widgetSchemaRendersNativeValues() started.
+✔ Test widgetSchemaRendersNativeValues() passed after 0.001 seconds.
+◇ Test widgetSchemaRejectsUnsupportedEffectsAndMalformedValues() started.
+✔ Test widgetSchemaRejectsUnsupportedEffectsAndMalformedValues() passed after 0.001 seconds.
+◇ Test widgetSchemaBoundsPayloadAndCollections() started.
+✔ Test widgetSchemaBoundsPayloadAndCollections() passed after 0.001 seconds.
+✔ Test run with 24 tests in 0 suites passed after 52.684 seconds.

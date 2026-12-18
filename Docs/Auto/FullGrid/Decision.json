@@ -1,0 +1,42 @@
+{
+  "rows" : [
+    {
+      "accuracy" : 0.910377358490566,
+      "firstText" : 1.078184958336351,
+      "id" : "focus-tuned-int8-auto",
+      "latency" : 1.0783095000006142,
+      "peakGiB" : 18.965576171875,
+      "points" : 74.22334964418907,
+      "reportedRates" : 132
+    },
+    {
+      "accuracy" : 0.9150943396226415,
+      "firstText" : 0.9067337916785618,
+      "id" : "focus-tuned-int8-apex-auto",
+      "latency" : 0.9068898750047083,
+      "peakGiB" : 18.9473876953125,
+      "points" : 75.86589595099775,
+      "reportedRates" : 111
+    },
+    {
+      "accuracy" : 0.910377358490566,
+      "firstText" : 1.0086918333399808,
+      "id" : "imprint-stock-nvfp4-apex-auto",
+      "latency" : 1.0088353125029244,
+      "peakGiB" : 19.027969360351562,
+      "points" : 71.80972090114417,
+      "reportedRates" : 121
+    },
+    {
+      "accuracy" : 0.910377358490566,
+      "firstText" : 1.0830884166716714,
+      "id" : "m4-stock-int8-apex-auto",
+      "latency" : 1.0832687291695038,
+      "peakGiB" : 18.78466796875,
+      "points" : 73.8381822712921,
+      "reportedRates" : 115
+    }
+  ],
+  "suiteSHA256" : "500229dbdb4351483ca28bc92591b6acd96197bf2ef6d7f906f53bfe2ce3f6fc",
+  "winner" : "focus-tuned-int8-auto"
+}

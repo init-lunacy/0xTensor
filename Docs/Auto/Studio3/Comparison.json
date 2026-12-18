@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "leader": 9,
+    "leaderHits": 16,
+    "leaderSeconds": 57.89419183334394,
+    "pilots": 4,
+    "replies": 50,
+    "repliesSeconds": 196.81653737496526,
+    "setup": 180.7101028750476,
+    "total": 377.52664025001286
+  },
+  "challenger": {
+    "leader": 2,
+    "leaderHits": 18,
+    "leaderSeconds": 59.98305937505211,
+    "pilots": 4,
+    "replies": 50,
+    "repliesSeconds": 192.68318200006615,
+    "setup": 106.14387737492507,
+    "total": 298.8270593749912
+  },
+  "secondsSaved": 78.69958087502164,
+  "timeReductionPercent": 20.8460999793031
+}

@@ -1,0 +1,105 @@
+[
+  {
+    "id": "screen1-01",
+    "q": "A sensor lights on every multiple of 4 seconds and every multiple of 7 seconds after startup. Simultaneous signals make one flash. At what second does the 25th flash occur? Do not count startup. Return only the integer.",
+    "answer": "70"
+  },
+  {
+    "id": "screen1-02",
+    "q": "A queue initially reads ABCDE from front to back. Move the second person to the back, then swap the first and third people. Repeat that pair of operations a total of 7 times. Return only the final five letters.",
+    "answer": "EADBC"
+  },
+  {
+    "id": "screen1-03",
+    "q": "A fair coin is tossed five times. Given that at least one adjacent pair of tosses is HH, what is the probability of exactly three heads? Return only a reduced fraction.",
+    "answer": "9/19"
+  },
+  {
+    "id": "screen1-04",
+    "q": "Use Python to count ordered pairs (x,y) with 1 <= x < y <= 45 for which x*y is divisible by 12 but x+y is odd. Return only the integer.",
+    "answer": "133",
+    "tool": "Python"
+  },
+  {
+    "id": "screen1-05",
+    "q": "A display shows an integer. Each tick replaces it with its last digit times 7 plus the number left after removing that digit. Starting at 638, what is shown after 9 ticks? Reply with the integer alone.",
+    "answer": "2"
+  },
+  {
+    "id": "screen1-06",
+    "q": "Six rooms in a row are numbered 1 through 6. A guard in room 2 moves one room per minute. At each minute every adjacent room is a possible choice. How many distinct 7-move walks end in room 5? Give just the integer.",
+    "answer": "19"
+  },
+  {
+    "id": "screen1-07",
+    "q": "Five reports have integer scores. The minimum is 4, the maximum is 12, and the mean is 8. Exactly one score occurs twice and the other three occur once each. How many different sorted score lists are possible? Give just the integer.",
+    "answer": "4"
+  },
+  {
+    "id": "screen1-08",
+    "q": "A register starts at 2. Read the digits 317246 left to right. For an odd digit multiply the register by that digit, otherwise subtract that digit. After each digit take the least nonnegative remainder modulo 13. Give only the final integer.",
+    "answer": "4"
+  },
+  {
+    "id": "screen1-09",
+    "q": "Start with 4 sheets of paper. In each round cut every remaining sheet or piece into 3 pieces, then set aside 2 pieces in total permanently. Perform 5 rounds. How many pieces have not been set aside? Give only the integer.",
+    "answer": "730"
+  },
+  {
+    "id": "screen1-10",
+    "q": "A two-digit decimal number is chosen uniformly from 10 to 99. Given that the product of its digits is even, what is the probability their sum is a multiple of 3? Give only a reduced fraction.",
+    "answer": "22/65"
+  },
+  {
+    "id": "screen1-11",
+    "q": "Use Python to count distinct positive integers representable as a*a + b*b with integers 1 <= a <= b <= 20. Give only the count.",
+    "answer": "183",
+    "tool": "Python"
+  },
+  {
+    "id": "screen1-12",
+    "q": "An 8-hour clock displays 1 through 8 cyclically. A fast clock gains 5 minutes per real hour. Both show 7:30 at the start. What does the fast clock show 11 real hours and 12 real minutes later? Use H:MM only.",
+    "answer": "3:38"
+  },
+  {
+    "id": "screen1-13",
+    "q": "How many contiguous nonempty slices of [4,-2,1,3,-3,2,-1,4] have sum exactly 4? Count positions separately. Answer only with the integer.",
+    "answer": "5"
+  },
+  {
+    "id": "screen1-14",
+    "q": "A lock has four dials each showing a digit from 0 through 4. The sum must be 9 and exactly one dial must show 0. Repeated digits are allowed. How many codes work? Return only the count.",
+    "answer": "40"
+  },
+  {
+    "id": "screen1-15",
+    "q": "Every red ticket is stamped. Some stamped tickets are expired. No expired ticket is refundable. At least one red ticket is refundable. Must some stamped ticket be unexpired? Return only YES or NO.",
+    "answer": "YES"
+  },
+  {
+    "id": "screen1-16",
+    "q": "A loop starts with a=2 and b=5. Seven times it updates both simultaneously to (b, (2*a + b) % 17). What is 10*a+b at the end? Return only the integer.",
+    "answer": "102"
+  },
+  {
+    "id": "screen1-17",
+    "q": "A 4 by 5 grid of unit cells contains rectangles whose sides follow grid lines. How many of these rectangles have area exactly 6 square units? Give only the number.",
+    "answer": "17"
+  },
+  {
+    "id": "screen1-18",
+    "q": "A science club elects one captain and two equal deputies from 8 people. Jay and Kim cannot serve together. How many outcomes are possible? Return only the integer.",
+    "answer": "150"
+  },
+  {
+    "id": "screen1-19",
+    "q": "A lamp has states white, green and violet. Button A cycles white to green to violet to white. Button B swaps green and white, leaving violet unchanged. Starting at green, press ABBABAAB in that order. Reply only with the final color.",
+    "answer": "green"
+  },
+  {
+    "id": "screen1-20",
+    "q": "Use Python to count the integers n from 1 to 250 inclusive for which (n*n + 3*n + 1) modulo 11 is either 1 or 5. Reply only with the integer.",
+    "answer": "91",
+    "tool": "Python"
+  }
+]

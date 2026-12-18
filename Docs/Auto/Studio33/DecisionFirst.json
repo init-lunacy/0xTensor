@@ -1,0 +1,159 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 2,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 2.514381812507054,
+      "hits" : 7,
+      "index" : 0,
+      "peak" : 18.88134765625,
+      "rate" : 65.44230529374356,
+      "seconds" : 26.225284999993164
+    }
+  ],
+  "methods" : [
+    "Coordinate",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Tool routing",
+    "Reasoning",
+    "KV precision",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes",
+    "Adaptive token budget",
+    "Splash · Stock"
+  ],
+  "persistentMisses" : [
+    "measure2-42-0-scheduling-1",
+    "measure2-42-0-sets-1",
+    "measure2-42-1-formatting-2",
+    "measure2-42-2-sequence-1"
+  ],
+  "study" : {
+    "activation" : 19.970868458331097,
+    "activeSpace" : 3,
+    "agentEligible" : false,
+    "build" : 0,
+    "diagnostics" : [
+      {
+        "assessment" : {
+          "bottleneck" : "Model switching",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 7 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "5 calls · 0 failed",
+              "outcome" : "confirmed",
+              "test" : "Tool use"
+            }
+          ],
+          "failedCalls" : 0,
+          "limitHits" : 0,
+          "misses" : 1,
+          "retryWait" : 0,
+          "tail" : 8.03116025000054,
+          "wait" : 26.225284999993164
+        },
+        "index" : 0
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 7 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "7 calls · 2 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "1 gained · 2 lost · 3 faster · 120% of reference time (robust) · paired SE 0.119",
+              "outcome" : "regression",
+              "test" : "Paired questions"
+            }
+          ],
+          "failedCalls" : 2,
+          "limitHits" : 0,
+          "misses" : 2,
+          "retryWait" : 12.457200750010088,
+          "tail" : 14.55610849999357,
+          "wait" : 37.159519791661296
+        },
+        "index" : 1
+      }
+    ],
+    "effects" : [
+      {
+        "medianAbsolutePoints" : 9.371760218461933,
+        "pairs" : 1,
+        "setting" : "Reasoning allowance"
+      }
+    ],
+    "historyCount" : 0,
+    "limitingFactor" : "Model switching",
+    "measuredReplies" : 28,
+    "nextAction" : "Explore disabled dimensions or backends before judging convergence.",
+    "persistentPlateau" : false,
+    "preparation" : 22.747222500038333,
+    "rawSpace" : 3,
+    "repeatCount" : 0,
+    "requests" : 119.67416249995586,
+    "retryWait" : 12.457200750010088,
+    "reused" : 3,
+    "signals" : {
+      "applied" : 26,
+      "cacheFraction" : 0.7705685618729097,
+      "capped" : 0,
+      "changedAnswers" : 0,
+      "firstContent" : 2.574801312002819,
+      "firstReasoning" : 0.5486105419986416,
+      "floor" : 0,
+      "measured" : 28,
+      "p90Gap" : 0.13992854100069962,
+      "p90Seconds" : 10.110314624995226,
+      "probes" : 8,
+      "reasoningFraction" : 0.77625,
+      "repeatedPairs" : 0,
+      "rows" : 4,
+      "saturated" : 5,
+      "separating" : 3
+    },
+    "stop" : "Pilot limit",
+    "strategies" : [
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 46.752899375002016,
+        "strategy" : "Reference"
+      },
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 37.641940041663474,
+        "strategy" : "Coordinate"
+      }
+    ],
+    "warmup" : 2.533066083327867
+  },
+  "summary" : "Screening only · No deployable result",
+  "total" : 3,
+  "unstable" : false
+}

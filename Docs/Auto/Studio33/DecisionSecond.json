@@ -1,0 +1,165 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 3,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 3.3876382083180943,
+      "hits" : 6,
+      "index" : 0,
+      "peak" : 18.88134765625,
+      "rate" : 57.473741684268006,
+      "seconds" : 33.8077536666533
+    },
+    {
+      "complete" : true,
+      "first" : 2.2407279791659676,
+      "hits" : 4,
+      "index" : 2,
+      "peak" : 18.88134765625,
+      "rate" : 61.007206238775595,
+      "seconds" : 24.475976083311252
+    }
+  ],
+  "methods" : [
+    "Coordinate",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Tool routing",
+    "Reasoning",
+    "KV precision",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes",
+    "Adaptive token budget",
+    "Splash · Stock"
+  ],
+  "persistentMisses" : [
+
+  ],
+  "study" : {
+    "activation" : 20.44810054167465,
+    "activeSpace" : 3,
+    "agentEligible" : false,
+    "build" : 0,
+    "diagnostics" : [
+      {
+        "assessment" : {
+          "bottleneck" : "Response time",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 7 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "6 calls · 1 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            }
+          ],
+          "failedCalls" : 1,
+          "limitHits" : 0,
+          "misses" : 2,
+          "retryWait" : 5.676148791666492,
+          "tail" : 9.63809074999881,
+          "wait" : 33.8077536666533
+        },
+        "index" : 0
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Generation length",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 6 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "5 calls · 1 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "0 gained · 2 lost · 6 faster · 60% of reference time (robust) · paired SE 0.120",
+              "outcome" : "regression",
+              "test" : "Paired questions"
+            }
+          ],
+          "failedCalls" : 1,
+          "limitHits" : 0,
+          "misses" : 4,
+          "retryWait" : 2.703635083322297,
+          "tail" : 11.421999416663311,
+          "wait" : 24.475976083311252
+        },
+        "index" : 2
+      }
+    ],
+    "effects" : [
+      {
+        "medianAbsolutePoints" : 9.101266040826234,
+        "pairs" : 1,
+        "setting" : "Reasoning allowance"
+      }
+    ],
+    "historyCount" : 2,
+    "limitingFactor" : "Response time",
+    "measuredReplies" : 28,
+    "nextAction" : "Explore disabled dimensions or backends before judging convergence.",
+    "persistentPlateau" : false,
+    "preparation" : 23.175082166693755,
+    "rawSpace" : 3,
+    "repeatCount" : 0,
+    "requests" : 99.48488604163867,
+    "retryWait" : 8.379783874988789,
+    "reused" : 3,
+    "signals" : {
+      "applied" : 25,
+      "cacheFraction" : 0.7552550706822373,
+      "capped" : 1,
+      "changedAnswers" : 1,
+      "firstContent" : 2.3408366040021065,
+      "firstReasoning" : 0.6492489160009427,
+      "floor" : 2,
+      "measured" : 28,
+      "p90Gap" : 0.1517866249923827,
+      "p90Seconds" : 9.63809074999881,
+      "probes" : 8,
+      "reasoningFraction" : 0.6610894941634241,
+      "repeatedPairs" : 8,
+      "rows" : 4,
+      "saturated" : 4,
+      "separating" : 2
+    },
+    "stop" : "Pilot limit",
+    "strategies" : [
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 55.54853120833286,
+        "strategy" : "Reference"
+      },
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 25.002843000009307,
+        "strategy" : "Coordinate"
+      }
+    ],
+    "warmup" : 2.5512014583218843
+  },
+  "summary" : "Screening only · No deployable result",
+  "total" : 3,
+  "unstable" : false
+}

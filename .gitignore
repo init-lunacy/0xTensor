@@ -1,0 +1,46 @@
+# Swift and Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.app/
+*.dSYM/
+*.xcarchive/
+
+# Local tools and packaging
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+*.zip
+*.dmg
+*.log
+!Docs/Tests.log
+!Docs/Auto/OfflineTests.log
+
+# Machine-local settings, keys and experiment state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+.state/
+*.sqlite
+*.sqlite-*
+*.asset
+Library.v1
+
+# Local checkpoints and calibration captures
+*.gguf
+*.safetensors
+*.safetensors.index.json
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.metallib

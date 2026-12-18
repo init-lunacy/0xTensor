@@ -1,0 +1,218 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 4,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 1.8287951666789013,
+      "hits" : 7,
+      "index" : 2,
+      "peak" : 18.88134765625,
+      "rate" : 71.09999298511775,
+      "seconds" : 32.270083375056856
+    },
+    {
+      "complete" : true,
+      "first" : 2.117670208324853,
+      "hits" : 6,
+      "index" : 1,
+      "peak" : 18.88134765625,
+      "rate" : 52.75589796622489,
+      "seconds" : 30.093198749993462
+    },
+    {
+      "complete" : true,
+      "first" : 3.9227715208253358,
+      "hits" : 4,
+      "index" : 0,
+      "peak" : 18.88134765625,
+      "rate" : 75.31473520100712,
+      "seconds" : 38.65891249998822
+    }
+  ],
+  "methods" : [
+    "Automatic",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Reasoning",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes",
+    "Adaptive token budget"
+  ],
+  "persistentMisses" : [
+    "screen1-07",
+    "screen1-18"
+  ],
+  "study" : {
+    "activation" : 101.63188558333786,
+    "activeSpace" : 16,
+    "agentEligible" : false,
+    "build" : 0,
+    "diagnostics" : [
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 5 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "10 calls · 6 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            }
+          ],
+          "failedCalls" : 6,
+          "limitHits" : 0,
+          "misses" : 4,
+          "retryWait" : 25.62955691665411,
+          "tail" : 13.480450749993906,
+          "wait" : 38.65891249998822
+        },
+        "index" : 0
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 3 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "12 calls · 3 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "3 change in hits · faster on 6 of 8",
+              "outcome" : "uncertain",
+              "test" : "Paired pilot"
+            }
+          ],
+          "failedCalls" : 3,
+          "limitHits" : 0,
+          "misses" : 1,
+          "retryWait" : 21.23814625000523,
+          "tail" : 12.524856208328856,
+          "wait" : 32.270083375056856
+        },
+        "index" : 2
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 4 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "13 calls · 4 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "2 change in hits · faster on 7 of 8",
+              "outcome" : "uncertain",
+              "test" : "Paired pilot"
+            }
+          ],
+          "failedCalls" : 4,
+          "limitHits" : 0,
+          "misses" : 2,
+          "retryWait" : 14.887597708322573,
+          "tail" : 8.96520624999539,
+          "wait" : 30.093198749993462
+        },
+        "index" : 1
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 5 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "10 calls · 5 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "1 limits reached · 1 short budgets",
+              "outcome" : "limited",
+              "test" : "Generation budget"
+            },
+            {
+              "evidence" : "0 change in hits · faster on 2 of 8",
+              "outcome" : "uncertain",
+              "test" : "Paired pilot"
+            }
+          ],
+          "failedCalls" : 5,
+          "limitHits" : 1,
+          "misses" : 4,
+          "retryWait" : 34.68571350000275,
+          "tail" : 14.585172250008327,
+          "wait" : 49.37466670834692
+        },
+        "index" : 8
+      }
+    ],
+    "effects" : [
+      {
+        "medianAbsolutePoints" : 15.580089490113625,
+        "pairs" : 3,
+        "setting" : "Tool routing"
+      }
+    ],
+    "firstScreenGain" : 105.62528104167723,
+    "historyCount" : 0,
+    "limitingFactor" : "Tool failures",
+    "measuredReplies" : 50,
+    "nextAction" : "Explore disabled dimensions or backends before judging convergence.",
+    "persistentPlateau" : false,
+    "preparation" : 106.14387737492507,
+    "rawSpace" : 16,
+    "repeatCount" : 0,
+    "requests" : 192.68318200006615,
+    "retryWait" : 96.44101437498466,
+    "reused" : 4,
+    "stop" : "Pilot limit",
+    "strategies" : [
+      {
+        "attempts" : 2,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 157.37422495833016,
+        "strategy" : "Reference"
+      },
+      {
+        "attempts" : 2,
+        "gain" : 0.37189820404732454,
+        "improvements" : 2,
+        "seconds" : 63.084130750008626,
+        "strategy" : "Diagnosis"
+      }
+    ],
+    "warmup" : 4.327678708330495
+  },
+  "summary" : "Screening only · No deployable result",
+  "total" : 16,
+  "unstable" : false
+}

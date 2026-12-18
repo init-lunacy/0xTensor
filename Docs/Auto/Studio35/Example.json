@@ -1,0 +1,7 @@
+{
+  "formula": "uncertainty 1 progress - * gain progress * + 0.08 *",
+  "hypothesis": "Explore early, favor predicted utility later. The 96-case check looked promising, but the separate 480-case replication did not confirm an improvement. This is an example for review.",
+  "kind": "policy",
+  "title": "Conditional exploration · research example",
+  "parent": "d6d004519ebf2f6b971a8670055c11509e09e5860d3b4271e0e0ba6f578e9e87"
+}

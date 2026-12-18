@@ -1,0 +1,283 @@
+{
+  "chosen": 5,
+  "proposals": [
+    {
+      "formula": "uncertainty 1 progress - * 0.08 *",
+      "hypothesis": "Novel candidates may be most useful in the first few pilots.",
+      "kind": "policy",
+      "title": "Early exploration"
+    },
+    {
+      "formula": "uncertainty 0.055 * cost 0.045 * -",
+      "hypothesis": "A restart may be worth paying for when the prediction is uncertain.",
+      "kind": "policy",
+      "title": "Cost-aware exploration"
+    },
+    {
+      "formula": "nearby progress * 0.05 *",
+      "hypothesis": "Late exploration may benefit from one-setting changes.",
+      "kind": "policy",
+      "title": "Local refinement"
+    },
+    {
+      "formula": "conflict risk * 0.75 * neg",
+      "hypothesis": "When quality and latency conflict, a predicted quality drop may deserve a larger penalty.",
+      "kind": "policy",
+      "title": "Quality under conflict"
+    },
+    {
+      "formula": "restart build + 1 progress - * 0.035 * neg",
+      "hypothesis": "A small preference for request-only changes could save setup time early on.",
+      "kind": "policy",
+      "title": "Reversible steps"
+    },
+    {
+      "formula": "uncertainty 1 progress - * gain progress * + 0.08 *",
+      "hypothesis": "Favor information early and predicted utility late when the leader is uncertain.",
+      "kind": "policy",
+      "title": "Conditional exploration"
+    }
+  ],
+  "results": [
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 6,
+        "cases": 24,
+        "changed": 23,
+        "costPercent": 1.6305539236293853,
+        "families": {
+          "additive": 0,
+          "alternating": 0,
+          "burst": 1.9602173383779586,
+          "ceiling": 0,
+          "costly": 0.5881250605695527,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0.6977296898536167,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": 0,
+          "narrow": 0,
+          "needle": -0.10444087510643385,
+          "noisy": 3.2274133429564245,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 9.055557963900526,
+          "speedTrap": 0.03447005479569043,
+          "switched": 0,
+          "texture": 0,
+          "tradeoff": 0,
+          "unstructured": -0.31377614210913407
+        },
+        "proposed": 80.01824827330388,
+        "worse": 2
+      },
+      "id": "469a07dcdcb4d364988c897531ebba5d71bf86d8d20c3815487d436754ddf25f",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    },
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 5,
+        "cases": 24,
+        "changed": 21,
+        "costPercent": 1.064094869033383,
+        "families": {
+          "additive": 0,
+          "alternating": 0,
+          "burst": 1.9602173383779586,
+          "ceiling": 0,
+          "costly": 0.5881250605695527,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0.6977296898536167,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": 0,
+          "narrow": 0,
+          "needle": 0.3593512714251972,
+          "noisy": 0,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 0,
+          "speedTrap": 0.03447005479569043,
+          "switched": 0,
+          "texture": 0,
+          "tradeoff": 0,
+          "unstructured": 0
+        },
+        "proposed": 75.20507835601131,
+        "worse": 0
+      },
+      "id": "1b927e380b64138929441c5fcc10679b61356a50d7676a9c3c78e5ea07ebe55f",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    },
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 2,
+        "cases": 24,
+        "changed": 24,
+        "costPercent": -0.7356970232788029,
+        "families": {
+          "additive": 0,
+          "alternating": 0,
+          "burst": 0.3411224050837802,
+          "ceiling": 0,
+          "costly": 0,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": 0,
+          "narrow": 0.09922284240251145,
+          "needle": 0,
+          "noisy": 0,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 0,
+          "speedTrap": -1.026593524151238,
+          "switched": 0,
+          "texture": 0,
+          "tradeoff": 0,
+          "unstructured": -2.5442968501327385
+        },
+        "proposed": 72.37273332083346,
+        "worse": 2
+      },
+      "id": "03d7221c809c3dbd766ef674cac1bf1c0c1f9ead446087e9b2a62efe51d08279",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    },
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 0,
+        "cases": 24,
+        "changed": 0,
+        "costPercent": 0,
+        "families": {
+          "additive": 0,
+          "alternating": 0,
+          "burst": 0,
+          "ceiling": 0,
+          "costly": 0,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": 0,
+          "narrow": 0,
+          "needle": 0,
+          "noisy": 0,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 0,
+          "speedTrap": 0,
+          "switched": 0,
+          "texture": 0,
+          "tradeoff": 0,
+          "unstructured": 0
+        },
+        "proposed": 73.68236546541571,
+        "worse": 0
+      },
+      "id": "072bab82afa0e7a0105644aaaa9f473a12e33b0f43e8864e0ae2ea87d8da666f",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    },
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 3,
+        "cases": 24,
+        "changed": 22,
+        "costPercent": -0.5842937597029918,
+        "families": {
+          "additive": 0,
+          "alternating": -0.21840349994111818,
+          "burst": 0,
+          "ceiling": 0,
+          "costly": -3.389479608153863,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": -1.8881596045222864,
+          "narrow": 0.09922284240251145,
+          "needle": -0.5223201046849084,
+          "noisy": 0,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 9.055557963900526,
+          "speedTrap": -1.026593524151238,
+          "switched": 0,
+          "texture": 0.07477732832565209,
+          "tradeoff": 0,
+          "unstructured": -2.5442968501327385
+        },
+        "proposed": 73.53189064721026,
+        "worse": 6
+      },
+      "id": "2c4dbba6f37ce42eecf655bd0cecc1731a7ccf472375847bf1db5f2ba7255b63",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    },
+    {
+      "comparison": {
+        "baseline": 73.68236546541571,
+        "better": 6,
+        "cases": 24,
+        "changed": 22,
+        "costPercent": 1.566588224931209,
+        "families": {
+          "additive": 0,
+          "alternating": 0,
+          "burst": 1.9602173383779586,
+          "ceiling": 0,
+          "costly": 0.5881250605695527,
+          "coupled": 0,
+          "flat": 0,
+          "jagged": 0.6977296898536167,
+          "memory": 0,
+          "mirage": 0,
+          "mixed": 0,
+          "narrow": 0,
+          "needle": -0.10444087510643385,
+          "noisy": 3.2274133429564245,
+          "retries": 0,
+          "reversal": 0,
+          "saddle": 0,
+          "shards": 0,
+          "specialist": 9.055557963900526,
+          "speedTrap": 0.03447005479569043,
+          "switched": 0,
+          "texture": 0,
+          "tradeoff": 0,
+          "unstructured": -0.31377614210913407
+        },
+        "proposed": 80.01824827330388,
+        "worse": 2
+      },
+      "id": "d6d004519ebf2f6b971a8670055c11509e09e5860d3b4271e0e0ba6f578e9e87",
+      "method": "explore-v1",
+      "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+    }
+  ]
+}

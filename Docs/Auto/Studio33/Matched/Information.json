@@ -1,0 +1,326 @@
+[
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.13874162946428573,
+    "policy" : "fixed",
+    "population" : "weak",
+    "rankAgreement" : 0.6741071428571429,
+    "selectionRegret" : 0.04668950458587976
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.13988510443239796,
+    "policy" : "fixed",
+    "population" : "weak",
+    "rankAgreement" : 0.7327183314732143,
+    "selectionRegret" : 0.03341985955868731
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.14084298270089285,
+    "policy" : "fixed",
+    "population" : "weak",
+    "rankAgreement" : 0.7660260881696429,
+    "selectionRegret" : 0.02597934693528287
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.13874162946428573,
+    "policy" : "familyOnly",
+    "population" : "weak",
+    "rankAgreement" : 0.6741071428571429,
+    "selectionRegret" : 0.04668950458587976
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.14081184231505103,
+    "policy" : "familyOnly",
+    "population" : "weak",
+    "rankAgreement" : 0.7339390345982143,
+    "selectionRegret" : 0.033588800443336855
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.14085518973214287,
+    "policy" : "familyOnly",
+    "population" : "weak",
+    "rankAgreement" : 0.7648228236607143,
+    "selectionRegret" : 0.026689720806912422
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.13874162946428573,
+    "policy" : "adaptive",
+    "population" : "weak",
+    "rankAgreement" : 0.6741071428571429,
+    "selectionRegret" : 0.04668950458587976
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.18782635124362246,
+    "policy" : "adaptive",
+    "population" : "weak",
+    "rankAgreement" : 0.7652587890625,
+    "selectionRegret" : 0.028579053371763117
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.210546875,
+    "policy" : "adaptive",
+    "population" : "weak",
+    "rankAgreement" : 0.8074951171875,
+    "selectionRegret" : 0.021307226032705434
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.29520089285714285,
+    "policy" : "fixed",
+    "population" : "middle",
+    "rankAgreement" : 0.7610560825892857,
+    "selectionRegret" : 0.03954509681321924
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.29621980628188777,
+    "policy" : "fixed",
+    "population" : "middle",
+    "rankAgreement" : 0.8120989118303571,
+    "selectionRegret" : 0.027547513838456293
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.2963309151785714,
+    "policy" : "fixed",
+    "population" : "middle",
+    "rankAgreement" : 0.839599609375,
+    "selectionRegret" : 0.02186460156324781
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.29520089285714285,
+    "policy" : "familyOnly",
+    "population" : "middle",
+    "rankAgreement" : 0.7610560825892857,
+    "selectionRegret" : 0.03954509681321924
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.29605289381377553,
+    "policy" : "familyOnly",
+    "population" : "middle",
+    "rankAgreement" : 0.8120989118303571,
+    "selectionRegret" : 0.028011087453586922
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.29631522042410713,
+    "policy" : "familyOnly",
+    "population" : "middle",
+    "rankAgreement" : 0.837646484375,
+    "selectionRegret" : 0.022290664803104047
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.29520089285714285,
+    "policy" : "adaptive",
+    "population" : "middle",
+    "rankAgreement" : 0.7610560825892857,
+    "selectionRegret" : 0.03954509681321924
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.29372359295280615,
+    "policy" : "adaptive",
+    "population" : "middle",
+    "rankAgreement" : 0.8108258928571429,
+    "selectionRegret" : 0.02801387227210385
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.28836321149553573,
+    "policy" : "adaptive",
+    "population" : "middle",
+    "rankAgreement" : 0.836669921875,
+    "selectionRegret" : 0.022326076373364187
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.139739990234375,
+    "policy" : "fixed",
+    "population" : "strong",
+    "rankAgreement" : 0.6812220982142857,
+    "selectionRegret" : 0.04446430766724821
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.14207738759566327,
+    "policy" : "fixed",
+    "population" : "strong",
+    "rankAgreement" : 0.7371651785714286,
+    "selectionRegret" : 0.031928212238714504
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.14198346819196428,
+    "policy" : "fixed",
+    "population" : "strong",
+    "rankAgreement" : 0.7707693917410714,
+    "selectionRegret" : 0.025376540008890117
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.139739990234375,
+    "policy" : "familyOnly",
+    "population" : "strong",
+    "rankAgreement" : 0.6812220982142857,
+    "selectionRegret" : 0.04446430766724821
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.1424286511479592,
+    "policy" : "familyOnly",
+    "population" : "strong",
+    "rankAgreement" : 0.7369907924107143,
+    "selectionRegret" : 0.03164541886333132
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.14235491071428572,
+    "policy" : "familyOnly",
+    "population" : "strong",
+    "rankAgreement" : 0.7705601283482143,
+    "selectionRegret" : 0.0254858181991041
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.139739990234375,
+    "policy" : "adaptive",
+    "population" : "strong",
+    "rankAgreement" : 0.6812220982142857,
+    "selectionRegret" : 0.04446430766724821
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.1929134446747449,
+    "policy" : "adaptive",
+    "population" : "strong",
+    "rankAgreement" : 0.7742222377232143,
+    "selectionRegret" : 0.02224693159973679
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.21547154017857142,
+    "policy" : "adaptive",
+    "population" : "strong",
+    "rankAgreement" : 0.8142787388392857,
+    "selectionRegret" : 0.015232715330002616
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.3719874790736607,
+    "policy" : "fixed",
+    "population" : "specialist",
+    "rankAgreement" : 0.7389962332589286,
+    "selectionRegret" : 0.04886371695938443
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.3743149115114796,
+    "policy" : "fixed",
+    "population" : "specialist",
+    "rankAgreement" : 0.7936139787946429,
+    "selectionRegret" : 0.03162767875074404
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.3748256138392857,
+    "policy" : "fixed",
+    "population" : "specialist",
+    "rankAgreement" : 0.8184291294642857,
+    "selectionRegret" : 0.025312489975264564
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.3719874790736607,
+    "policy" : "familyOnly",
+    "population" : "specialist",
+    "rankAgreement" : 0.7389962332589286,
+    "selectionRegret" : 0.04886371695938443
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.3754085618622449,
+    "policy" : "familyOnly",
+    "population" : "specialist",
+    "rankAgreement" : 0.7915387834821429,
+    "selectionRegret" : 0.033335255961936046
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.3754638671875,
+    "policy" : "familyOnly",
+    "population" : "specialist",
+    "rankAgreement" : 0.8152029854910714,
+    "selectionRegret" : 0.02620086469647422
+  },
+  {
+    "cases" : 1024,
+    "items" : 8,
+    "pairSeparation" : 0.3719874790736607,
+    "policy" : "adaptive",
+    "population" : "specialist",
+    "rankAgreement" : 0.7389962332589286,
+    "selectionRegret" : 0.04886371695938443
+  },
+  {
+    "cases" : 1024,
+    "items" : 14,
+    "pairSeparation" : 0.37393375318877553,
+    "policy" : "adaptive",
+    "population" : "specialist",
+    "rankAgreement" : 0.7911028180803571,
+    "selectionRegret" : 0.03367428663057152
+  },
+  {
+    "cases" : 1024,
+    "items" : 20,
+    "pairSeparation" : 0.3722499302455357,
+    "policy" : "adaptive",
+    "population" : "specialist",
+    "rankAgreement" : 0.8157610212053571,
+    "selectionRegret" : 0.02672710822519246
+  }
+]

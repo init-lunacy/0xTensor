@@ -1,0 +1,145 @@
+{
+  "unresolved": 7,
+  "results": {
+    "1024": {
+      "discovered": 97.89400020901638,
+      "exact": 65
+    },
+    "1536": {
+      "discovered": 97.9930623180827,
+      "exact": 65
+    },
+    "2048": {
+      "discovered": 98.13365096666746,
+      "exact": 65
+    }
+  },
+  "extended": [
+    [
+      {
+        "found": 12.493447509843591,
+        "instance": 8701,
+        "optimum": 12.921337517302206,
+        "pilots": 1536,
+        "seconds": 59457.11061823028,
+        "terrain": "mirage"
+      },
+      {
+        "found": 12.493447509843591,
+        "instance": 8701,
+        "optimum": 12.921337517302206,
+        "pilots": 2048,
+        "seconds": 79355.31395457257,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 10.737220614154417,
+        "instance": 8703,
+        "optimum": 13.592582328929062,
+        "pilots": 1536,
+        "seconds": 74129.18494725841,
+        "terrain": "mirage"
+      },
+      {
+        "found": 10.737220614154417,
+        "instance": 8703,
+        "optimum": 13.592582328929062,
+        "pilots": 2048,
+        "seconds": 98735.99272245052,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 9.523354130417644,
+        "instance": 8709,
+        "optimum": 11.036928412960734,
+        "pilots": 1536,
+        "seconds": 68066.85114464568,
+        "terrain": "mirage"
+      },
+      {
+        "found": 9.523354130417644,
+        "instance": 8709,
+        "optimum": 11.036928412960734,
+        "pilots": 2048,
+        "seconds": 90724.50419932905,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 6.627680804187804,
+        "instance": 8711,
+        "optimum": 10.776788167648945,
+        "pilots": 1536,
+        "seconds": 54873.94151384962,
+        "terrain": "mirage"
+      },
+      {
+        "found": 7.64477626461651,
+        "instance": 8711,
+        "optimum": 10.776788167648945,
+        "pilots": 2048,
+        "seconds": 72761.95377323244,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 10.369433362576828,
+        "instance": 8800,
+        "optimum": 10.997553083816328,
+        "pilots": 1536,
+        "seconds": 54820.796536147216,
+        "terrain": "mirage"
+      },
+      {
+        "found": 10.369433362576828,
+        "instance": 8800,
+        "optimum": 10.997553083816328,
+        "pilots": 2048,
+        "seconds": 73107.48603729512,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 11.4641984440577,
+        "instance": 8804,
+        "optimum": 11.718180483801063,
+        "pilots": 1536,
+        "seconds": 60829.60150687063,
+        "terrain": "mirage"
+      },
+      {
+        "found": 11.4641984440577,
+        "instance": 8804,
+        "optimum": 11.718180483801063,
+        "pilots": 2048,
+        "seconds": 80821.76130963622,
+        "terrain": "mirage"
+      }
+    ],
+    [
+      {
+        "found": 3.3113664591986733,
+        "instance": 8811,
+        "optimum": 9.55464179410938,
+        "pilots": 1536,
+        "seconds": 69829.86183121716,
+        "terrain": "mirage"
+      },
+      {
+        "found": 3.4200876294985463,
+        "instance": 8811,
+        "optimum": 9.55464179410938,
+        "pilots": 2048,
+        "seconds": 92940.50043974418,
+        "terrain": "mirage"
+      }
+    ]
+  ]
+}

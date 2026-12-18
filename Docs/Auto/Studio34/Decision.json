@@ -1,0 +1,276 @@
+{
+  "agentReview" : false,
+  "checks" : [
+
+  ],
+  "coverage" : 2,
+  "frontier" : [
+    {
+      "complete" : true,
+      "first" : 1.8508218541683163,
+      "hits" : 5,
+      "index" : 1,
+      "peak" : 18.88134765625,
+      "rate" : 82.66418190379082,
+      "seconds" : 21.588237666670466
+    },
+    {
+      "complete" : true,
+      "first" : 2.7609941249829717,
+      "hits" : 5,
+      "index" : 0,
+      "peak" : 18.88134765625,
+      "rate" : 84.16825817917427,
+      "seconds" : 29.052133874996798
+    }
+  ],
+  "methods" : [
+    "Coordinate",
+    "Grid"
+  ],
+  "outstandingAxes" : [
+    "Tool routing",
+    "Reasoning",
+    "KV precision",
+    "State precision",
+    "Cached states",
+    "Draft verification",
+    "GPU share",
+    "Draft scale",
+    "Projection recipes",
+    "Adaptive token budget",
+    "Splash · Stock"
+  ],
+  "persistentMisses" : [
+    "measure2-42-0-sequence-1",
+    "measure2-42-0-scheduling-1",
+    "measure2-42-0-sets-1",
+    "measure2-42-1-edits-1",
+    "measure2-42-2-paths-2"
+  ],
+  "study" : {
+    "activation" : 32.80833729161532,
+    "activeSpace" : 3,
+    "agentEligible" : false,
+    "build" : 0,
+    "controlled" : {
+      "challenger" : 1,
+      "changes" : [
+        "Reasoning allowance · Standard → Half"
+      ],
+      "cost" : 115.73811141663464,
+      "decision" : "Starting profile comparison only. No slot changed.",
+      "estimate" : {
+        "accuracyDeltas" : [
+          -1,
+          0
+        ],
+        "aggregateDeltas" : [
+          -1.4124664199243355,
+          3.207611452742256
+        ],
+        "changed" : 2,
+        "gains" : 0,
+        "lossRiskUpper" : 0.4706794086011321,
+        "losses" : 1,
+        "orderEffects" : [
+          -2.5605312451436717,
+          -0.8395303096457596
+        ],
+        "questions" : 8,
+        "timePercent" : {
+          "lower" : -52.61537372743892,
+          "median" : 8.51602997758573,
+          "nominal" : 0.9296875,
+          "upper" : 33.9792675631853
+        },
+        "utility" : {
+          "lower" : -6.2521969746969575,
+          "median" : -1.3611366603738713,
+          "nominal" : 0.9296875,
+          "upper" : 3.7742474119388514
+        }
+      },
+      "order" : [
+        1,
+        0,
+        0,
+        1
+      ],
+      "reference" : 0,
+      "replace" : false,
+      "screen" : {
+        "accuracyDeltas" : [
+          0
+        ],
+        "aggregateDeltas" : [
+          3.31712268250201
+        ],
+        "changed" : 0,
+        "gains" : 0,
+        "lossRiskUpper" : 0.3123439780663695,
+        "losses" : 0,
+        "orderEffects" : [
+          3.1239639920594104
+        ],
+        "questions" : 8,
+        "timePercent" : {
+          "lower" : -70.61147773377193,
+          "median" : -31.074473253883504,
+          "nominal" : 0.9296875,
+          "upper" : 47.83609504747373
+        },
+        "utility" : {
+          "lower" : -3.9981883291825113,
+          "median" : 3.1239639920594104,
+          "nominal" : 0.9296875,
+          "upper" : 13.092653163385634
+        }
+      },
+      "settings" : [
+        "Reasoning allowance"
+      ]
+    },
+    "diagnostics" : [
+      {
+        "assessment" : {
+          "bottleneck" : "Tool failures",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 6 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "6 calls · 2 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            }
+          ],
+          "failedCalls" : 2,
+          "limitHits" : 0,
+          "misses" : 3,
+          "retryWait" : 8.861351250001462,
+          "tail" : 9.796611208323156,
+          "wait" : 29.052133874996798
+        },
+        "index" : 0
+      },
+      {
+        "assessment" : {
+          "bottleneck" : "Incorrect answers",
+          "checks" : [
+            {
+              "evidence" : "19334 MiB peak · 6 rate samples",
+              "outcome" : "confirmed",
+              "test" : "Resource limits"
+            },
+            {
+              "evidence" : "6 calls · 1 failed",
+              "outcome" : "regression",
+              "test" : "Tool use"
+            },
+            {
+              "evidence" : "0 gained · 0 lost · 6 faster · 66% of reference time (robust) · paired SE 0.097",
+              "outcome" : "uncertain",
+              "test" : "Paired questions"
+            }
+          ],
+          "failedCalls" : 1,
+          "limitHits" : 0,
+          "misses" : 3,
+          "retryWait" : 2.34342966665281,
+          "tail" : 7.286675416689832,
+          "wait" : 21.588237666670466
+        },
+        "index" : 1,
+        "paired" : {
+          "accuracyDeltas" : [
+            0
+          ],
+          "aggregateDeltas" : [
+            3.31712268250201
+          ],
+          "changed" : 0,
+          "gains" : 0,
+          "lossRiskUpper" : 0.3123439780663695,
+          "losses" : 0,
+          "orderEffects" : [
+            3.1239639920594104
+          ],
+          "questions" : 8,
+          "timePercent" : {
+            "lower" : -70.61147773377193,
+            "median" : -31.074473253883504,
+            "nominal" : 0.9296875,
+            "upper" : 47.83609504747373
+          },
+          "utility" : {
+            "lower" : -3.9981883291825113,
+            "median" : 3.1239639920594104,
+            "nominal" : 0.9296875,
+            "upper" : 13.092653163385634
+          }
+        }
+      }
+    ],
+    "effects" : [
+      {
+        "medianAbsolutePoints" : 3.3171226825020215,
+        "pairs" : 1,
+        "setting" : "Reasoning allowance"
+      }
+    ],
+    "firstScreenGain" : 84.90992875001393,
+    "historyCount" : 0,
+    "limitingFactor" : "Incorrect answers",
+    "measuredReplies" : 60,
+    "nextAction" : "Explore disabled dimensions or backends before judging convergence.",
+    "persistentPlateau" : false,
+    "preparation" : 36.75737154169474,
+    "rawSpace" : 3,
+    "repeatCount" : 0,
+    "requests" : 198.68263783329166,
+    "retryWait" : 11.204780916654272,
+    "reused" : 7,
+    "signals" : {
+      "applied" : 25,
+      "cacheFraction" : 0.7627438640654499,
+      "capped" : 0,
+      "changedAnswers" : 0,
+      "firstContent" : 1.9600045829865849,
+      "firstReasoning" : 0.5074649169982877,
+      "floor" : 3,
+      "measured" : 28,
+      "p90Gap" : 0.12065141700441018,
+      "p90Seconds" : 7.286675416689832,
+      "probes" : 8,
+      "reasoningFraction" : 0.687178472497032,
+      "repeatedPairs" : 0,
+      "rows" : 4,
+      "saturated" : 5,
+      "separating" : 0
+    },
+    "stop" : "Pilot limit",
+    "strategies" : [
+      {
+        "attempts" : 1,
+        "gain" : 0,
+        "improvements" : 0,
+        "seconds" : 62.98903654166497,
+        "strategy" : "Reference"
+      },
+      {
+        "attempts" : 1,
+        "gain" : 0.03317122682502022,
+        "improvements" : 1,
+        "seconds" : 21.92089220834896,
+        "strategy" : "Coordinate"
+      }
+    ],
+    "warmup" : 3.6499804583145306
+  },
+  "summary" : "Screening only · No deployable result",
+  "total" : 3,
+  "unstable" : false
+}

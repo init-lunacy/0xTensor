@@ -1,0 +1,203 @@
+{
+  "Curve128": {
+    "lowContrast": {
+      "delta": {
+        "gainPoints": 0.020630294644806355,
+        "paired95": [
+          -0.07344355286221158,
+          0.1277332309089931
+        ],
+        "timeChangePercent": 5.0589626025709915
+      },
+      "extended": 67,
+      "retained": 96.611,
+      "seconds": 6117.445462128698
+    },
+    "unconditional": {
+      "delta": {
+        "gainPoints": 0.5690521613344102,
+        "paired95": [
+          -0.0020536299253274743,
+          1.204831925902074
+        ],
+        "timeChangePercent": 61.17998554097444
+      },
+      "extended": 684,
+      "retained": 97.1595,
+      "seconds": 9385.298947445277
+    },
+    "weakBoth": {
+      "delta": {
+        "gainPoints": 0.0,
+        "paired95": [
+          0.0,
+          0.0
+        ],
+        "timeChangePercent": 1.3188665906535082
+      },
+      "extended": 18,
+      "retained": 96.5904,
+      "seconds": 5899.664581666523
+    },
+    "weakScore": {
+      "delta": {
+        "gainPoints": 0.43460092330823785,
+        "paired95": [
+          0.015496928735856286,
+          0.9040495544386578
+        ],
+        "timeChangePercent": 9.169133866381575
+      },
+      "extended": 110,
+      "retained": 97.025,
+      "seconds": 6356.775338642766
+    },
+    "weakTime": {
+      "delta": {
+        "gainPoints": 0.0,
+        "paired95": [
+          0.0,
+          0.0
+        ],
+        "timeChangePercent": 1.4423095930991967
+      },
+      "extended": 20,
+      "retained": 96.5904,
+      "seconds": 5906.852505632608
+    }
+  },
+  "conflict128": {
+    "lowContrast": {
+      "delta": {
+        "gainPoints": 0.2792336932358054,
+        "paired95": [
+          0.0,
+          0.8883526554617307
+        ],
+        "timeChangePercent": 0.6076983588430699
+      },
+      "extended": 2,
+      "retained": 78.3613,
+      "seconds": 4790.2067242078765
+    },
+    "unconditional": {
+      "delta": {
+        "gainPoints": 6.09733527528366,
+        "paired95": [
+          3.4139926703182626,
+          9.075512781619032
+        ],
+        "timeChangePercent": 79.17700085279466
+      },
+      "extended": 246,
+      "retained": 84.1794,
+      "seconds": 8531.105355845924
+    },
+    "weakBoth": {
+      "delta": {
+        "gainPoints": 4.638924262702218,
+        "paired95": [
+          2.7870834393431627,
+          6.776719680312682
+        ],
+        "timeChangePercent": 19.043048334487132
+      },
+      "extended": 55,
+      "retained": 82.721,
+      "seconds": 5667.963981922673
+    },
+    "weakScore": {
+      "delta": {
+        "gainPoints": 5.00650153720786,
+        "paired95": [
+          2.654283210590922,
+          7.510501086663266
+        ],
+        "timeChangePercent": 39.81118332836908
+      },
+      "extended": 123,
+      "retained": 83.0886,
+      "seconds": 6656.791492339587
+    },
+    "weakTime": {
+      "delta": {
+        "gainPoints": 4.724552336800446,
+        "paired95": [
+          2.866628503359244,
+          6.861217668202405
+        ],
+        "timeChangePercent": 19.77612317841428
+      },
+      "extended": 57,
+      "retained": 82.8066,
+      "seconds": 5702.867673230695
+    }
+  },
+  "stress128": {
+    "lowContrast": {
+      "delta": {
+        "gainPoints": 14.973136780367332,
+        "paired95": [
+          10.538029844189241,
+          19.60841379956233
+        ],
+        "timeChangePercent": 23.149360739901425
+      },
+      "extended": 89,
+      "retained": 82.7941,
+      "seconds": 7265.091045980127
+    },
+    "unconditional": {
+      "delta": {
+        "gainPoints": 15.349920980204978,
+        "paired95": [
+          10.910130033861304,
+          19.89030078890449
+        ],
+        "timeChangePercent": 49.59054390530447
+      },
+      "extended": 221,
+      "retained": 83.1709,
+      "seconds": 8824.965997063393
+    },
+    "weakBoth": {
+      "delta": {
+        "gainPoints": 14.858349618125356,
+        "paired95": [
+          10.508549876378195,
+          19.47345732906759
+        ],
+        "timeChangePercent": 23.593658759925948
+      },
+      "extended": 82,
+      "retained": 82.6793,
+      "seconds": 7291.302027081721
+    },
+    "weakScore": {
+      "delta": {
+        "gainPoints": 15.232666245624403,
+        "paired95": [
+          10.827505694620676,
+          19.82148104222103
+        ],
+        "timeChangePercent": 30.824557191674693
+      },
+      "extended": 116,
+      "retained": 83.0536,
+      "seconds": 7717.88268600891
+    },
+    "weakTime": {
+      "delta": {
+        "gainPoints": 14.858349618125356,
+        "paired95": [
+          10.508549876378195,
+          19.47345732906759
+        ],
+        "timeChangePercent": 23.593658759925948
+      },
+      "extended": 82,
+      "retained": 82.6793,
+      "seconds": 7291.302027081721
+    }
+  }
+}

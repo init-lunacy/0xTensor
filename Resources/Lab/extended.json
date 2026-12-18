@@ -1,0 +1,830 @@
+[
+  {
+    "id": "knowledge16",
+    "category": "knowledge",
+    "q": "Which continent contains the South Pole? Reply with just the answer, no punctuation.",
+    "answer": "Antarctica",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools03",
+    "category": "tools",
+    "q": "Use calculate to evaluate 654321 * 987. Return only the integer without commas.",
+    "answer": "645814827",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding07",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nprint(sum(i*i for i in range(9) if i%3==1))",
+    "answer": "66",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding11",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nm=[[2]*2 for i in range(3)];m[0][0]=7;print(sum(r[0] for r in m))",
+    "answer": "11",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic06",
+    "category": "logic",
+    "q": "At exactly 4:40, what is the smaller angle in degrees between the clock hands? Give only the answer.",
+    "answer": "100",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools13",
+    "category": "tools",
+    "q": "Use Python to find the greatest common divisor of 1482 and 1197. Give only the integer without separators.",
+    "answer": "57",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding08",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nd={i%3:i for i in range(8)};print(d[0]+d[2])",
+    "answer": "11",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math05",
+    "category": "math",
+    "q": "How many 4-digit positive integers use distinct digits from 1 through 7 and are divisible by 4? Return only the integer without units.",
+    "answer": "200",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math02",
+    "category": "math",
+    "q": "A price drops by 30 percent, then rises by 20 percent to 168. What was the original price? Return only the integer without units.",
+    "answer": "200",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic11",
+    "category": "logic",
+    "q": "In a language, not green is \"mi po\", green wall is \"po su\", and blue wall is \"ka su\". What word means blue? Give only the answer.",
+    "answer": "ka",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge19",
+    "category": "knowledge",
+    "q": "What is the hardest naturally occurring mineral on the Mohs scale? Reply with just the answer, no punctuation.",
+    "answer": "diamond",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic18",
+    "category": "logic",
+    "q": "The pattern starts A B C D E and repeats forever. Which letter is the 123rd? Give only the answer.",
+    "answer": "C",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools05",
+    "category": "tools",
+    "q": "Use calculate to evaluate 7416 / 24. Return only the integer without commas.",
+    "answer": "309",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools18",
+    "category": "tools",
+    "q": "Use SymPy to evaluate the derivative of x**3+2*x at x=4. Give only the integer.",
+    "answer": "50",
+    "tool": "SymPy",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge12",
+    "category": "knowledge",
+    "q": "In which year did the Berlin Wall fall? Reply with just the answer, no punctuation.",
+    "answer": "1989",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding05",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nprint(-17//5+17%5)",
+    "answer": "-2",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding03",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\na=[4,8,2,7,5];print(sum(a[::-2]))",
+    "answer": "11",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools06",
+    "category": "tools",
+    "q": "Use calculate to evaluate 103 * 317 + 1111. Return only the integer without commas.",
+    "answer": "33762",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic05",
+    "category": "logic",
+    "q": "Only one box holds a gem. The red box says \"blue has it\", blue says \"I do not have it\", gray says \"red does not have it\". Exactly one statement is true. Which box has it? Give only the answer.",
+    "answer": "red",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools20",
+    "category": "tools",
+    "q": "Use SymPy to simplify sqrt(1764). Give only the integer.",
+    "answer": "42",
+    "tool": "SymPy",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding04",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nx=[1,2]; y=[x,x]; y[0].append(4);print(len(y[1]))",
+    "answer": "3",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic10",
+    "category": "logic",
+    "q": "A race has 23 competitors. I pass the runner in 5th place, then two other runners pass me. What is my position as a number? Give only the answer.",
+    "answer": "7",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic19",
+    "category": "logic",
+    "q": "Light bags are forbidden on shelf 2. No heavy bags are allowed on shelf 1. A medium bag may go anywhere. How many valid placements of one bag of each type on two shelves if each shelf fits all three? Give only the answer.",
+    "answer": "2",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools17",
+    "category": "tools",
+    "q": "Use SymPy to solve 5*x+4=39 for x. Give only the integer.",
+    "answer": "7",
+    "tool": "SymPy",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic09",
+    "category": "logic",
+    "q": "Two bells ring every 18 and 24 minutes starting at 06:15 together. When do they next ring together? Use HH:MM. Give only the answer.",
+    "answer": "07:27",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools04",
+    "category": "tools",
+    "q": "Use calculate to evaluate (313 - 69) ** 2. Return only the integer without commas.",
+    "answer": "59536",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math06",
+    "category": "math",
+    "q": "How many distinct strings can be formed by permuting BANANA? Return only the integer without units.",
+    "answer": "60",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge09",
+    "category": "knowledge",
+    "q": "What is the largest organ of the human body by surface area among external organs? Reply with just the answer, no punctuation.",
+    "answer": "skin",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools09",
+    "category": "tools",
+    "q": "Use Python to sum the cubes of the first 30 positive integers. Give only the integer without separators.",
+    "answer": "216225",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding10",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nx=[2,3,2,3]; x.pop(1);print(x.index(3))",
+    "answer": "2",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools10",
+    "category": "tools",
+    "q": "Use Python to count positive multiples of 11 strictly below 789. Give only the integer without separators.",
+    "answer": "71",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic04",
+    "category": "logic",
+    "q": "Len got twice as many coins as Ari. Bea got 5 fewer than Len. Together they got 60 coins. How many did Bea get? Give only the answer.",
+    "answer": "21",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic03",
+    "category": "logic",
+    "q": "A light starts off. The sequence toggle, toggle, set on, toggle repeats 17 times. What is its final state, ON or OFF? Give only the answer.",
+    "answer": "off",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic14",
+    "category": "logic",
+    "q": "If a server restarts, its light turns amber. The light is not amber. Can the server have restarted under this rule? Use yes or no. Give only the answer.",
+    "answer": "no",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math13",
+    "category": "math",
+    "q": "Two positive numbers have sum 20 and product 91. What is the sum of their squares? Return only the integer without units.",
+    "answer": "218",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge01",
+    "category": "knowledge",
+    "q": "What city is the capital of New Zealand? Reply with just the answer, no punctuation.",
+    "answer": "Wellington",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools14",
+    "category": "tools",
+    "q": "Use Python to compute the number of unordered pairs of distinct elements in a set of size 57. Give only the integer without separators.",
+    "answer": "1596",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic01",
+    "category": "logic",
+    "q": "Mora finished after Sol. Teo finished before Sol but after Dia. Everyone finished at different times. Who was second? Give only the answer.",
+    "answer": "Teo",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic02",
+    "category": "logic",
+    "q": "A statement says every pine is a tree and some trees are tall. Does it follow that some pines are tall? Answer yes or no. Give only the answer.",
+    "answer": "no",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math01",
+    "category": "math",
+    "q": "A taxi charges 6 plus 2.50 per kilometre. How far can I travel for 41? Return only the integer without units.",
+    "answer": "14",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math04",
+    "category": "math",
+    "q": "What is the smallest positive integer leaving remainder 3 when divided by 8 and 2 when divided by 11? Return only the integer without units.",
+    "answer": "35",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge11",
+    "category": "knowledge",
+    "q": "Which common sorting algorithm repeatedly swaps adjacent out-of-order elements? Reply with just the answer, no punctuation.",
+    "answer": "bubble sort",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge03",
+    "category": "knowledge",
+    "q": "Which planet has the shortest orbital period in our solar system? Reply with just the answer, no punctuation.",
+    "answer": "Mercury",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools15",
+    "category": "tools",
+    "q": "Use Python to compute the sum of even integers from 32 through 200 inclusive. Give only the integer without separators.",
+    "answer": "9860",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math17",
+    "category": "math",
+    "q": "Five fair coins are flipped. What is the probability of at most one tail? Return only the reduced fraction.",
+    "answer": "3/16",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math09",
+    "category": "math",
+    "q": "Five consecutive odd integers sum to 235. What is the largest? Return only the integer without units.",
+    "answer": "51",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools08",
+    "category": "tools",
+    "q": "Use calculate to evaluate 23456 * 27 - 1234. Return only the integer without commas.",
+    "answer": "632078",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge02",
+    "category": "knowledge",
+    "q": "Which element has the symbol Sn? Reply with just the answer, no punctuation.",
+    "answer": "tin",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding01",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\na=[3,6,9];b=a[:];b[1]=2;a.append(4);print(sum(a)-sum(b))",
+    "answer": "8",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge08",
+    "category": "knowledge",
+    "q": "What is the square root of minus one usually denoted by in mathematics? Use one lowercase letter. Reply with just the answer, no punctuation.",
+    "answer": "i",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools19",
+    "category": "tools",
+    "q": "Use SymPy to find the larger real root of x**2-10*x+21=0. Give only the integer.",
+    "answer": "7",
+    "tool": "SymPy",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math16",
+    "category": "math",
+    "q": "A rectangle has area 96 and perimeter 40. What is the longer side? Return only the integer without units.",
+    "answer": "12",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic16",
+    "category": "logic",
+    "q": "Cora owns the flute, Nico owns the drum and Vivi owns the harp. Nico and Vivi swap. Cora then trades with the current drum owner. Who has the flute now? Give only the answer.",
+    "answer": "Vivi",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding09",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nx=17; y=4; x,y=y,x%y; print(10*x+y)",
+    "answer": "41",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge15",
+    "category": "knowledge",
+    "q": "Translate the Spanish word jueves into English. Reply with just the answer, no punctuation.",
+    "answer": "Thursday",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge14",
+    "category": "knowledge",
+    "q": "What is the name of the process that converts a liquid into a solid by cooling? Reply with just the answer, no punctuation.",
+    "answer": "freezing",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools01",
+    "category": "tools",
+    "q": "Use calculate to evaluate (8307 + 972) * 41. Return only the integer without commas.",
+    "answer": "380439",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge13",
+    "category": "knowledge",
+    "q": "What gas do plants take in for photosynthesis? Use its chemical formula. Reply with just the answer, no punctuation.",
+    "answer": "CO2",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools07",
+    "category": "tools",
+    "q": "Use calculate to evaluate (84 * 42 - 7) * 15. Return only the integer without commas.",
+    "answer": "52815",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding02",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nn=2\nfor i in range(1,5): n=n*2-i\nprint(n)",
+    "answer": "6",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge05",
+    "category": "knowledge",
+    "q": "What is the largest ocean by surface area? Omit the word ocean. Reply with just the answer, no punctuation.",
+    "answer": "Pacific",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic13",
+    "category": "logic",
+    "q": "A token starts on seat 3 of a 7-seat ring numbered 1 to 7. Move 20 seats forward then 9 backward. Where is it? Give only the answer.",
+    "answer": "7",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools16",
+    "category": "tools",
+    "q": "Use Python to compute the remainder of 7 to the power 23 divided by 101. Give only the integer without separators.",
+    "answer": "27",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math08",
+    "category": "math",
+    "q": "A right triangle has hypotenuse 25 and leg 7. What is its area? Return only the integer without units.",
+    "answer": "84",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding06",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\ns=\"abracadabra\"; print(s[2:9:2])",
+    "answer": "rcdb",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge18",
+    "category": "knowledge",
+    "q": "In music, how many semitones are in one octave in twelve-tone equal temperament? Reply with just the answer, no punctuation.",
+    "answer": "12",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools11",
+    "category": "tools",
+    "q": "Use Python to find the sum of the distinct prime factors of 462. Give only the integer without separators.",
+    "answer": "23",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge04",
+    "category": "knowledge",
+    "q": "Who wrote Pride and Prejudice? Full name. Reply with just the answer, no punctuation.",
+    "answer": "Jane Austen",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic15",
+    "category": "logic",
+    "q": "A row has 24 trees, 3 metres apart. How many metres from the first to the last? Give only the answer.",
+    "answer": "69",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic12",
+    "category": "logic",
+    "q": "North of E is T, three blocks away. W is two blocks west of T. What compass direction is E from W? Use NE, SE, NW or SW. Give only the answer.",
+    "answer": "SE",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools02",
+    "category": "tools",
+    "q": "Use calculate to evaluate 87291 - 567 * 43. Return only the integer without commas.",
+    "answer": "62910",
+    "tool": "Calculator",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic17",
+    "category": "logic",
+    "q": "Mail sent before 15:00 arrives two business days later. No holidays. A parcel is sent on Thursday at noon. What weekday is delivery? Give only the answer.",
+    "answer": "Monday",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic20",
+    "category": "logic",
+    "q": "A page numbering machine writes the page numbers 1 through 140 without leading zeroes. How many times does it type the digit 1? Give only the answer.",
+    "answer": "75",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge17",
+    "category": "knowledge",
+    "q": "What is the name for a polygon with twelve sides? Reply with just the answer, no punctuation.",
+    "answer": "dodecagon",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "tools12",
+    "category": "tools",
+    "q": "Use Python to count integers from 1 through 1600 inclusive that contain the digit 7. Give only the integer without separators.",
+    "answer": "385",
+    "tool": "Python",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "coding12",
+    "category": "coding",
+    "q": "Trace this Python. Return only the printed value.\nprint(sum(a*b for a,b in zip([4,1,6],[2,3,5])))",
+    "answer": "41",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge07",
+    "category": "knowledge",
+    "q": "What is the past tense of the English verb seek? Reply with just the answer, no punctuation.",
+    "answer": "sought",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math03",
+    "category": "math",
+    "q": "A tank fills in 6 hours with one tap and 9 with another. How many minutes to fill it together? Return only the integer without units.",
+    "answer": "216",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math10",
+    "category": "math",
+    "q": "How many nonnegative integer triples (a,b,c) satisfy a+b+c=15 and a at most 4? Return only the integer without units.",
+    "answer": "70",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic08",
+    "category": "logic",
+    "q": "There are 35 heads and 94 legs in a field of rabbits and chickens. How many rabbits? Give only the answer.",
+    "answer": "12",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge06",
+    "category": "knowledge",
+    "q": "What is the SI unit of electrical resistance? Spell it out. Reply with just the answer, no punctuation.",
+    "answer": "ohm",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math20",
+    "category": "math",
+    "q": "A jar has 2 white, 3 black and 5 blue beads. Pick two without replacement. What is the probability their colors differ? Return only the reduced fraction.",
+    "answer": "31/45",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math14",
+    "category": "math",
+    "q": "How many subsets of a 9-element set have odd size? Return only the integer without units.",
+    "answer": "256",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge20",
+    "category": "knowledge",
+    "q": "What is the standard three-letter currency code for the Japanese yen? Reply with just the answer, no punctuation.",
+    "answer": "JPY",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "logic07",
+    "category": "logic",
+    "q": "The day before yesterday was Saturday. What day is 17 days from today? Give only the answer.",
+    "answer": "Thursday",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math15",
+    "category": "math",
+    "q": "How many binary strings of length 8 have no consecutive ones? Return only the integer without units.",
+    "answer": "55",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math07",
+    "category": "math",
+    "q": "How many squares of all sizes are in a 6 by 6 chessboard? Return only the integer without units.",
+    "answer": "91",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math18",
+    "category": "math",
+    "q": "Roll two fair six-sided dice. Given that their sum is even, what is the probability that both are odd? Return only the reduced fraction.",
+    "answer": "1/2",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "knowledge10",
+    "category": "knowledge",
+    "q": "Which country contains the city of Marrakesh? Reply with just the answer, no punctuation.",
+    "answer": "Morocco",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math12",
+    "category": "math",
+    "q": "How many zeros are at the end of 125 factorial in decimal? Return only the integer without units.",
+    "answer": "31",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math19",
+    "category": "math",
+    "q": "Draw 2 cards uniformly from 5 hearts and 8 spades without replacement. What is the probability that both are spades? Return only the reduced fraction.",
+    "answer": "14/39",
+    "tool": "",
+    "media": "",
+    "tests": null
+  },
+  {
+    "id": "math11",
+    "category": "math",
+    "q": "What is the sum of the positive divisors of 96? Return only the integer without units.",
+    "answer": "252",
+    "tool": "",
+    "media": "",
+    "tests": null
+  }
+]

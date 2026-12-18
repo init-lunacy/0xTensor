@@ -1,0 +1,251 @@
+import AppKit
+import Foundation
+import OSLog
+import Observation
+
+struct EngineStats: Decodable, Sendable {
+    struct Weights: Decodable {
+        var released: Bool
+        var restoring: Bool
+        var idle_release_seconds: Int?
+    }
+    struct Memory: Decodable {
+        var current_bytes: Double
+        var peak_bytes: Double
+    }
+    struct Metrics: Decodable {
+        var decode_output_tokens: Int?
+        var decode_tokens_per_second: Double?
+        var draft_acceptance_rate: Double?
+    }
+    struct ActiveRequest: Decodable, Sendable {}
+    var active_requests: [ActiveRequest]?
+    var weights: Weights
+    var memory_actual: Memory
+    var maximum_context_tokens: Int
+    var memory_pressure: String
+    var thermal_state: String
+    var metrics: Metrics
+    static func read() async throws -> Self {
+        try JSONDecoder().decode(
+            Self.self, from: await Loopback.get(Loopback.engine.appending(path: "status")))
+    }
+}
+
+@MainActor @Observable final class Engine {
+    enum Phase: Equatable {
+        case stopped, checking, loading, online
+        case failed(String)
+    }
+    let root: URL
+    private(set) var profile = Profile()
+    private(set) var phase = Phase.stopped
+    private(set) var stats: EngineStats?
+    private(set) var owns = false
+    private(set) var started = Date()
+    private(set) var activity: [String] = []
+    @ObservationIgnored private var process: Process?
+    @ObservationIgnored private var monitor: Task<Void, Never>?
+    @ObservationIgnored private let log = Logger(subsystem: "local.heretic.MaxPlus", category: "Engine")
+    init() {
+        let path = Bundle.main.object(forInfoDictionaryKey: "MaxPlusDirectory") as? String ?? ""
+        root = URL(filePath: path).resolvingSymlinksInPath()
+    }
+    var online: Bool { phase == .online }
+    var loading: Bool { phase == .loading || phase == .checking }
+    var label: String {
+        switch phase {
+        case .online:
+            if stats?.weights.restoring == true { return "Waking up" }
+            return stats?.weights.released == true ? "Ready · Idle" : "Ready"
+        case .checking: return "Connecting"
+        case .loading: return "Loading model"
+        case .failed: return "Needs attention"
+        case .stopped: return "Stopped"
+        }
+    }
+    private func record(_ text: String) {
+        log.notice("\(text,privacy:.public)")
+        activity.insert(Date().formatted(date: .omitted, time: .standard) + "    " + text, at: 0)
+        activity = Array(activity.prefix(20))
+    }
+    func start(_ requested: Profile = .preferred, requireVacant: Bool = false) {
+        guard !loading, !online else { return }
+        monitor?.cancel()
+        profile = requested
+        started = Date()
+        phase = .checking
+        let path = root
+        monitor = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let active = try await Task.detached {
+                    try Listener.verifyInstallation(path)
+                    if requested.runtime == .stock {
+                        try Listener.verifyInstallation(
+                            requested.runtime.directory(path), manifestName: "Stock")
+                    }
+                    try requested.discovery?.verify()
+                    if let deployment = requested.deployment {
+                        try Listener.verifyInstallation(path, manifestName: "StudioRuntime")
+                        if requested.runtime == .stock {
+                            try Listener.verifyInstallation(
+                                requested.runtime.directory(path), manifestName: "StudioStock")
+                        }
+                        try deployment.verify(requested, root: path)
+                    } else {
+                        guard requested.weights.available(path),
+                            requested.discovery == nil || requested.weights == .focus
+                        else {
+                            throw AppFailure(
+                                "Missing weights. Open Model Studio to choose an installed model.")
+                        }
+                    }
+                    return try Listener.hasListener()
+                }.value
+                try Task.checkCancellation()
+                if active && (requireVacant || requested != Profile()) { throw Listener.conflict }
+                if !active {
+                    started = Date()
+                    try launch()
+                    phase = .loading
+                }
+                var misses = 0
+                while !Task.isCancelled {
+                    if let process, !process.isRunning {
+                        throw AppFailure(
+                            "Max Plus exited. Check that no other Swift model is loaded, then retry.")
+                    }
+                    do {
+                        if !online {
+                            try await Listener.confirm()
+                            try await Task.detached {
+                                try Listener.verify(at: path, runtime: requested.runtime)
+                            }.value
+                        }
+                        let fresh = try await EngineStats.read()
+                        try Task.checkCancellation()
+                        if !online {
+                            record(owns ? "Local engine started" : "Connected to existing Max Plus")
+                        }
+                        if let stats, stats.weights.released != fresh.weights.released {
+                            record(fresh.weights.released ? "Weights released" : "Weights restored")
+                        }
+                        stats = fresh
+                        phase = .online
+                        misses = 0
+                    } catch {
+                        try Task.checkCancellation()
+                        misses += 1
+                        if online && misses >= 2 {
+                            throw AppFailure(
+                                "The connection to Max Plus was lost. Reconnect to continue.")
+                        }
+                        if !online && ((active && misses > 6) || Date().timeIntervalSince(started) > 170)
+                        {
+                            throw AppFailure(
+                                active
+                                    ? "Cannot verify the running server. Close other builds using ports 8863 and 8864, then retry."
+                                    : "Loading timed out. Close memory-heavy apps or other local models and try again."
+                            )
+                        }
+                    }
+                    try await Task.sleep(for: online ? .seconds(5) : .seconds(1))
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                terminateOwned()
+                phase = .failed(error.localizedDescription)
+                record("Connection failed")
+            }
+        }
+    }
+    private func launch() throws {
+        guard let guardian = Bundle.main.url(forResource: "Guardian", withExtension: "zsh") else {
+            throw AppFailure("Missing launcher helper. Reinstall Max Plus.")
+        }
+        let task = Process()
+        task.executableURL = URL(filePath: "/bin/zsh")
+        task.currentDirectoryURL = root
+        task.arguments = ["-f", guardian.path, "Start Heretic Max Plus.command"]
+        if let deployment = profile.deployment {
+            try deployment.validate(profile)
+            task.arguments =
+                ["-f", guardian.path, "--profile"]
+                + (try deployment.backend.adapter.arguments(profile, deployment, root))
+        } else if profile != Profile() {
+            task.arguments =
+                [
+                    "-f", guardian.path, "--profile", profile.directory(root).path,
+                    profile.runtime.rawValue, profile.compactKV ? "nvfp4" : "int8",
+                    profile.weights == .adapter ? "yes" : "no", profile.key, profile.routing.rawValue,
+                ] + (profile.discovery?.launchArguments ?? [])
+        }
+        task.environment = [
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "HOME": NSHomeDirectory(),
+            "STUDIO_ALLOWANCE": String(profile.deployment?.allowance ?? 100),
+            "STUDIO_CONCISE": profile.deployment?.concise == true ? "1" : "0",
+            "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8", "USER": NSUserName(),
+        ]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        try task.run()
+        owns = true
+        process = task
+        record("Starting headless service")
+    }
+    private func terminateOwned() {
+        if let process, process.isRunning { process.terminate() }
+        process = nil
+        owns = false
+        stats = nil
+    }
+    func stop() {
+        monitor?.cancel()
+        monitor = nil
+        record(owns ? "Stopping owned service" : "Disconnected")
+        terminateOwned()
+        phase = .stopped
+    }
+    /// Only stop an app-managed, idle service. New launches must win both ports.
+    func drain() async throws {
+        guard !loading else { throw AppFailure("Wait for startup before switching.") }
+        if online {
+            guard owns else {
+                throw AppFailure("The web launcher owns this engine. Stop it before switching.")
+            }
+            let state = try await EngineStats.read()
+            guard state.active_requests?.isEmpty == true else {
+                throw AppFailure("The engine is in use. Finish the current reply first.")
+            }
+        }
+        let old = process
+        stop()
+        for _ in 0..<100 {
+            if old?.isRunning != true {
+                let active = try await Task.detached { try Listener.hasListener() }.value
+                if !active { return }
+            }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        throw AppFailure("The local server is still stopping. Please retry in a moment.")
+    }
+    func activate(_ next: Profile) async throws {
+        if online && next == profile { return }
+        try await drain()
+        try Task.checkCancellation()
+        start(next, requireVacant: true)
+        while loading { try await Task.sleep(for: .milliseconds(150)) }
+        if case .failed(let reason) = phase { throw AppFailure(reason) }
+        guard online, profile == next, owns else { throw AppFailure("Could not confirm this model.") }
+    }
+    func openWeb() {
+        guard online else { return }
+        NSWorkspace.shared.open(Loopback.web)
+    }
+}
+#if DEBUG
+    extension Engine {
+        func previewReady() { phase = .online }
+    }
+#endif

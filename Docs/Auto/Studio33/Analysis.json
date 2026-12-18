@@ -1,0 +1,114 @@
+{
+  "campaigns": 9136,
+  "transfer": {
+    "16": {
+      "positive": 42,
+      "negative": 33,
+      "ties": 565,
+      "paired95": [
+        -0.428,
+        1.82
+      ],
+      "previous": 52.573,
+      "current": 53.276,
+      "cases": 640
+    },
+    "64": {
+      "positive": 29,
+      "negative": 24,
+      "ties": 395,
+      "paired95": [
+        -0.105,
+        2.019
+      ],
+      "previous": 69.594,
+      "current": 70.47,
+      "cases": 448
+    },
+    "128": {
+      "positive": 29,
+      "negative": 25,
+      "ties": 394,
+      "paired95": [
+        -0.275,
+        1.896
+      ],
+      "previous": 70.008,
+      "current": 70.737,
+      "cases": 448
+    }
+  },
+  "diagnostic": {
+    "64": {
+      "found": 87.33864158093733,
+      "simulatedSeconds": 3209.4004270441733,
+      "exact": 30
+    },
+    "128": {
+      "found": 94.82536208838863,
+      "simulatedSeconds": 5951.423584009015,
+      "exact": 54
+    },
+    "192": {
+      "found": 96.34757507551286,
+      "simulatedSeconds": 8550.203538423164,
+      "exact": 60
+    },
+    "256": {
+      "found": 96.84007761269203,
+      "simulatedSeconds": 11165.331407376932,
+      "exact": 61
+    },
+    "384": {
+      "found": 97.0253425292017,
+      "simulatedSeconds": 16425.37837538703,
+      "exact": 62
+    },
+    "512": {
+      "found": 97.32061356837075,
+      "simulatedSeconds": 21741.266375662257,
+      "exact": 63
+    },
+    "768": {
+      "found": 97.75175006189176,
+      "simulatedSeconds": 32418.325654401524,
+      "exact": 65
+    },
+    "1024": {
+      "found": 97.89400020901638,
+      "simulatedSeconds": 43192.88625725708,
+      "exact": 65
+    }
+  },
+  "extended": {
+    "1024": {
+      "discovered": 97.89400020901638,
+      "exact": 65
+    },
+    "1536": {
+      "discovered": 97.9930623180827,
+      "exact": 65
+    },
+    "2048": {
+      "discovered": 98.13365096666746,
+      "exact": 65
+    }
+  },
+  "questionSelection": {
+    "fixed": {
+      "rankAgreement": 79.87060546875,
+      "selectionRegret": 2.463324462067134,
+      "pairSeparation": 23.849574497767854
+    },
+    "familyOnly": {
+      "rankAgreement": 79.705810546875,
+      "selectionRegret": 2.5166767126398697,
+      "pairSeparation": 23.874729701450892
+    },
+    "adaptive": {
+      "rankAgreement": 81.85511997767857,
+      "selectionRegret": 2.1398281490316173,
+      "pairSeparation": 27.165788922991073
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "comparison": {
+    "baseline": 77.4590235963702,
+    "better": 21,
+    "cases": 96,
+    "changed": 93,
+    "costPercent": 0.5218149072907519,
+    "families": {
+      "additive": 0,
+      "alternating": -0.8746825037192778,
+      "burst": -2.4483393588405455,
+      "ceiling": 3.291999572850809,
+      "costly": 0.3147878526350425,
+      "coupled": 0,
+      "flat": 0,
+      "jagged": -0.8897369072951662,
+      "memory": 0,
+      "mirage": -0.40511949110205947,
+      "mixed": -0.01587058343986314,
+      "narrow": 0.20917546203247284,
+      "needle": -0.12087279094268233,
+      "noisy": 2.015502374878725,
+      "retries": 0,
+      "reversal": 0.5269424911387404,
+      "saddle": -0.14368496309548462,
+      "shards": 0.5990195649747712,
+      "specialist": 0,
+      "speedTrap": -0.6893725870365159,
+      "switched": 0.36721402885479293,
+      "texture": 1.3618003593230732,
+      "tradeoff": 0,
+      "unstructured": 1.0231933751571027
+    },
+    "proposed": 79.4335617179887,
+    "worse": 12
+  },
+  "id": "d6d004519ebf2f6b971a8670055c11509e09e5860d3b4271e0e0ba6f578e9e87",
+  "method": "paired-v1",
+  "summary": "Simulation only. Scores are percentages of available improvement retained after validation. Family changes are mean utility points."
+}
