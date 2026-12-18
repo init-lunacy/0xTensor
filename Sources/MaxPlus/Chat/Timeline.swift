@@ -93,7 +93,7 @@ struct Exchange: View {
                 .padding(.leading, 54)
             HStack(spacing: 8) {
                 Bloom(size: 23, active: pending)
-                Text("Max Plus").font(.system(size: 14, weight: .semibold))
+                Text("0xTensor").font(.system(size: 14, weight: .semibold))
                 if let route = turn.routed, let effort = Effort(rawValue: route) {
                     Text(turn.effort == .auto ? "Auto · " + effort.label : effort.label).font(.caption)
                         .foregroundStyle(.secondary)

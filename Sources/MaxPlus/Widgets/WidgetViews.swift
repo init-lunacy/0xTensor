@@ -215,7 +215,7 @@ struct WidgetPreferences: View {
             SettingsGroup(
                 "Local answers",
                 note:
-                    "Max Plus can include native controls when they make a response easier to explore. Turn this off to view the original JSON."
+                    "0xTensor can include native controls when they make a response easier to explore. Turn this off to view the original JSON."
             ) {
                 SettingToggle("Interactive answers", "rectangle.3.group", $enabled)
             }

@@ -1,4 +1,4 @@
-# Contributing to Max Plus Studio
+# Contributing to 0xTensor
 
 Start with the [code map](Docs/Engineering.md#start-here) and [setup guide](Docs/GettingStarted.md). The native app, simulator and command-line tools share optimizer sources. A change to a search rule can affect all three.
 
@@ -34,3 +34,9 @@ A successful comparison exits silently. To generate new measurements, follow the
 Describe the user-visible change, how you checked it and which tests need local assets. Include a reason for any changed benchmark expectation. Label synthetic results and live measurements separately. Keep original evidence available when comparing revisions.
 
 Review the staged files for private paths, chats, credentials, deployment-specific bundles, model weights and raw calibration inputs. Use the [security guide](SECURITY.md) for sensitive reports.
+
+## Releases
+
+The [Mac workflow](.github/workflows/ci.yml) runs the Swift suite on pull requests and pushes to main. Documentation-only changes skip the Mac runner. A version tag such as `v3.5.0` runs the suite and [packages the public build](Build/dmg.zsh) on one Apple silicon runner. Only the tag job can publish a release. Update the bundle version in [metadata.py](Build/metadata.py) and review the [release notes](Build/Release.md) before tagging.
+
+Run `zsh Build/dmg.zsh` locally to test packaging. The builder verifies the app signature, exercises the bundled optimizer on 96 simulations and verifies the disk image and checksum. Never distribute a configured build. It records a local installation path.

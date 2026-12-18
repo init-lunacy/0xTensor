@@ -13,7 +13,7 @@ struct QuickMenu: View {
             store.locked ? "Locked" : state == .idle ? "Engine · " + store.engine.label : state.label,
             systemImage: store.locked ? "lock.fill" : state.symbol)
         Divider()
-        Button("Show Max Plus") { show() }.keyboardShortcut("0", modifiers: .command)
+        Button("Show 0xTensor") { show() }.keyboardShortcut("0", modifiers: .command)
         if !store.locked {
             Button("New chat") {
                 store.newChat()
@@ -31,17 +31,17 @@ struct QuickMenu: View {
                 Button("Stop response") { store.stop() }.keyboardShortcut(".", modifiers: .command)
             }
             Divider()
-            Button("Lock Max Plus") { store.lock() }
+            Button("Lock 0xTensor") { store.lock() }
         }
         Divider()
-        Button("Quit Max Plus") { NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
+        Button("Quit 0xTensor") { NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
     }
 }
 
 extension Engine {
     var diagnostics: String {
         var lines = [
-            "Max Plus 1.2 • macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
+            "0xTensor 3.5 • macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
             "Profile: " + profile.key, "Engine: " + label,
             "Launch: " + (owns ? "managed" : "external or stopped"),
         ]

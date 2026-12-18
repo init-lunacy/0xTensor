@@ -6,25 +6,36 @@ import plistlib
 import sys
 
 contents = Path(sys.argv[1]) / "Contents"
-backend = Path(sys.argv[2]).resolve()
+portable = sys.argv[2] == "--portable"
 plist = dict(
     CFBundleExecutable="MaxPlus",
     CFBundleIdentifier="local.heretic.MaxPlus.Studio35",
-    CFBundleName="Max Plus Studio 3.5",
-    CFBundleDisplayName="Max Plus Studio 3.5",
+    CFBundleName="0xTensor",
+    CFBundleDisplayName="0xTensor",
     CFBundlePackageType="APPL",
-    CFBundleShortVersionString="3.5",
-    CFBundleVersion="15",
+    CFBundleShortVersionString="3.5.0",
+    CFBundleVersion="16",
     CFBundleIconFile="Max.icns",
     NSPrincipalClass="NSApplication",
     NSHighResolutionCapable=True,
     LSMinimumSystemVersion="26.0",
     NSAppTransportSecurity={"NSAllowsLocalNetworking": True},
-    NSDocumentsFolderUsageDescription="Max Plus uses its local engine and model files in your Codex folder.",
+    NSDocumentsFolderUsageDescription="Max Plus uses its local engine and model files in your selected folder.",
     NSMicrophoneUsageDescription="Use the microphone when you start on-device dictation.",
     NSSpeechRecognitionUsageDescription="Recognize speech on this Mac without cloud transcription.",
-    MaxPlusDirectory=str(backend),
 )
+if portable:
+    # Use the reference runtime hashes even when building on a machine with its own installation.
+    reference = Path(__file__).parent / "Reference"
+    for name in ("Backend", "Stock", "StudioRuntime", "StudioStock"):
+        source = "StudioRuntime" if name == "StudioStock" else name
+        (contents / f"Resources/{name}.json").write_bytes((reference / f"{source}.json").read_bytes())
+    plist.update(CFBundleIdentifier="io.github.init-lunacy.0xtensor", MaxPlusPortable=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
+    sys.exit(0)
+
+backend = Path(sys.argv[2]).resolve()
+plist["MaxPlusDirectory"] = str(backend)
 llama = Path("/Applications/Docker.app/Contents/Resources/model-runner/bin/com.docker.llama-server")
 if llama.is_file():
     plist["StudioLlamaSHA"] = hashlib.sha256(llama.read_bytes()).hexdigest()

@@ -362,7 +362,7 @@ enum Panel: Identifiable {
     func unlock() async {
         do {
             if try await LAContext().evaluatePolicy(
-                .deviceOwnerAuthentication, localizedReason: "Unlock your Max Plus conversations")
+                .deviceOwnerAuthentication, localizedReason: "Unlock your 0xTensor conversations")
             {
                 locked = false
                 await start()

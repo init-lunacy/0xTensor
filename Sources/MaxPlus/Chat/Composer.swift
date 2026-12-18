@@ -18,7 +18,7 @@ struct Composer: View {
                 if store.draft.text.isEmpty {
                     Text(
                         store.mode == .browser
-                            ? "Paste a public HTTPS link and ask a question" : "Message Max Plus"
+                            ? "Paste a public HTTPS link and ask a question" : "Message 0xTensor"
                     )
                     .foregroundStyle(.tertiary).font(.system(size: 16)).padding(.top, 4).padding(
                         .leading, 5

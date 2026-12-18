@@ -151,14 +151,14 @@ export MAXPLUS_DISCOVERY_ROOT="$(cd '../Heretic Max Plus' && pwd -P)"
 swift test --disable-automatic-resolution -j 5
 "$MAXPLUS_DISCOVERY_ROOT/runtime/python/bin/python3" -B -m unittest Build.test_adapter Build.test_finite Build.test_discovery Build.test_studio_import Build.test_studio3
 zsh Build/bundle.zsh release
-zsh Benchmarks/check35.zsh "$PWD/.build/release-bundle/Max Plus Studio 3.5.app"
+zsh Benchmarks/check35.zsh "$PWD/.build/release-bundle/0xTensor.app"
 ```
 
 The last command checks the **newly built bundle** against the frozen 3.4 source and app, the original controller decision and the 3.5 proposal and replication evidence. Without an argument it checks the installed copy. The three opt-in tests for a live model and public sites are separate from the offline suite. Debug Autopilot audits using `--verify-auto` use a temporary experiment database.
 
 Keep `Package.resolved` under version control. The bundle script uses those locked revisions. It generates the app icon from `Build/Artwork.swift` when needed, includes licenses, sets the backend location in Info.plist, and writes SHA-256 hashes to Backend.json before signing. Default backend location is the sibling folder `../Heretic Max Plus`. Set `MAX_PLUS_HOME` to an absolute path when building for a relocated installation. Verify the engine and supporting folders first. The generated bundle is machine-specific.
 
-Quit the old copy before updating. Keep a backup of the existing app and encrypted library. Place the reviewed release bundle in `~/Applications/Max Plus Studio 3.5.app` to preserve the Desktop shortcut. Opening a bare SwiftPM executable skips required bundle resources.
+Quit the old copy before updating. Keep a backup of the existing app and encrypted library. Place the reviewed release bundle in `~/Applications/0xTensor.app` and update any shortcuts that point to the old name. Opening a bare SwiftPM executable skips required bundle resources.
 
 ## Verification
 
@@ -177,7 +177,7 @@ To capture fixture screenshots, quit any running Mac copy and use
 ```sh
 Build/bundle.zsh debug
 mkdir -p .build/shots
-MAXPLUS_SHOTS="$PWD/.build/shots" ".build/debug-bundle/Max Plus Studio 3.5.app/Contents/MacOS/MaxPlus" --preview
+MAXPLUS_SHOTS="$PWD/.build/shots" ".build/debug-bundle/0xTensor.app/Contents/MacOS/MaxPlus" --preview
 ```
 
 The preview driver exists in debug builds only. Its Studio screenshots may display the latest local run summary. The debug-only --exercise-lab flag executes real fixed test prompts with the ports empty. Adding --build-copy creates a local 4-bit, group-32 model copy. Neither flag is included in release builds. Release checks should also include a real conversation, a reply after idle release, cancellation and retry, a second launch and a check of engine ownership. Test managed cold start when neither port is occupied. Confirm clean shutdown with ⌘Q. Avoid stopping a user-owned server for this test.

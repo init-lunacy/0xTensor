@@ -2,7 +2,7 @@
 # Read-only checks on existing versions and recorded evidence.
 set -euo pipefail
 cd "${0:A:h:h}"
-app=${1:-"$HOME/Applications/Max Plus Studio 3.5.app"}
+app=${1:-"$HOME/Applications/0xTensor.app"}
 base=${2:-"$HOME/Applications/Max Plus Studio 3.4.app"}
 evidence="$PWD/Docs/Auto/Studio35"
 tools="$app/Contents/Helpers"

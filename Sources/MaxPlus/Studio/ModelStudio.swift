@@ -40,6 +40,7 @@ struct ModelStudio: View {
     @State private var failure: String?
     private var lab: OptimizationLab { store.lab }
     private var engine: Engine { store.engine }
+    private var standalone: Bool { engine.standalone }
     private enum Operation: Identifiable {
         case activate(Trial)
         case calibrate(Weights)
@@ -65,7 +66,9 @@ struct ModelStudio: View {
                 HStack {
                     Text(page.rawValue).font(.title2.weight(.semibold))
                     Spacer()
-                    Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+                    if !standalone {
+                        Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
+                    }
                 }.padding(20)
                 Divider()
                 Group {
@@ -88,13 +91,20 @@ struct ModelStudio: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .animation(reduce ? nil : Motion.reveal, value: page).disabled(
                         lab.running && page != .results && !(page == .autopilot && lab.studio.active))
-                Divider()
-                if page == .benchmark { benchmarkControls } else { controls }
-            }.frame(width: 526).background(Color(nsColor: .windowBackgroundColor))
-        }.frame(height: 620).tint(Color.iris)
+                if page == .benchmark {
+                    Divider()
+                    benchmarkControls
+                } else if !standalone {
+                    Divider()
+                    controls
+                }
+            }.frame(minWidth: 526, maxWidth: standalone ? .infinity : 526)
+                .background(Color(nsColor: .windowBackgroundColor))
+        }.frame(minHeight: 620, maxHeight: standalone ? .infinity : 620).tint(Color.iris)
             .onDisappear { lab.benchmark.cancel() }
             .onChange(of: page) { _, page in if page != .benchmark { lab.benchmark.cancel() } }
             .onAppear {
+                guard !standalone else { return }
                 lab.loadLastRun()
                 profile = engine.profile
                 effort = store.effort
@@ -181,10 +191,10 @@ struct ModelStudio: View {
     private var rail: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 9) {
-                Bloom(size: 29, active: lab.running)
+                Bloom(size: 29, active: lab.running || lab.benchmark.active)
                 Text("Model Studio 3.5").font(.headline)
-            }.padding(.vertical, 15).padding(.leading, 7)
-            ForEach(StudioPage.allCases) { item in
+            }.padding(.vertical, 15).padding(.leading, 7).padding(.top, standalone ? 18 : 0)
+            ForEach(standalone ? [.benchmark, .agents] : StudioPage.allCases) { item in
                 if item == .autopilot || item == .agents { Divider().padding(.vertical, 8) }
                 RailButton(
                     title: item == .benchmark ? "Benchmarks" : item.rawValue, icon: item.icon,
@@ -193,14 +203,18 @@ struct ModelStudio: View {
                 ) { page = item }
             }
             Spacer()
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    EngineDot(engine: engine)
-                    Text(engine.label).font(.callout.weight(.medium))
-                }
-                Text(engine.profile.label).font(.caption).foregroundStyle(.secondary)
-                Text(engine.profile.engineLabel).font(.caption).foregroundStyle(.secondary)
-            }.padding(9)
+            if standalone {
+                RuntimeConnection(engine: engine).disabled(lab.benchmark.active)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        EngineDot(engine: engine)
+                        Text(engine.label).font(.callout.weight(.medium))
+                    }
+                    Text(engine.profile.label).font(.caption).foregroundStyle(.secondary)
+                    Text(engine.profile.engineLabel).font(.caption).foregroundStyle(.secondary)
+                }.padding(9)
+            }
         }.padding(12)
     }
     private var agents: some View {

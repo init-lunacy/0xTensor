@@ -1,4 +1,4 @@
-# Max Plus Studio · Agent research
+# 0xTensor · Agent research
 
 **What might make the next search more informative?** A surprising time difference, a setting the search never tries or a new way to allocate precision could be a starting point. The examples below are invitations. The hypothesis, method, amount of exploration and explanation are yours.
 
@@ -64,7 +64,7 @@ A user can share one numeric summary from an open, completed Autopilot experimen
 ## File and CLI alternatives
 
 ```sh
-bench="$HOME/Applications/Max Plus Studio 3.5.app/Contents/Helpers/OptimizerBench"
+bench="$HOME/Applications/0xTensor.app/Contents/Helpers/OptimizerBench"
 "$bench" research guide
 "$bench" research check < proposal.json
 "$bench" research explore < policies.json

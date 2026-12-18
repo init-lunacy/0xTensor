@@ -47,8 +47,8 @@ struct PresenceIcon: View {
     var body: some View {
         let state = PresenceState.read(store)
         Image(systemName: store.locked ? "lock.fill" : state == .idle ? "sparkles" : state.symbol)
-            .accessibilityLabel("Max Plus · " + (store.locked ? "Locked" : state.label))
-            .help("Max Plus · " + (store.locked ? "Locked" : state.label))
+            .accessibilityLabel("0xTensor · " + (store.locked ? "Locked" : state.label))
+            .help("0xTensor · " + (store.locked ? "Locked" : state.label))
     }
 }
 
@@ -94,7 +94,7 @@ private struct PresenceCapsule: View {
         .overlay { RoundedRectangle(cornerRadius: 23).stroke(.white.opacity(0.13), lineWidth: 0.5) }
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: state)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Max Plus · " + state.label)
+        .accessibilityLabel("0xTensor · " + state.label)
     }
 }
 
@@ -219,7 +219,7 @@ private struct PresenceCapsule: View {
         panel.isReleasedWhenClosed = false
         panel.sharingType = .none
         panel.isExcludedFromWindowsMenu = true
-        panel.title = "Max Plus activity"
+        panel.title = "0xTensor activity"
         return panel
     }
 }

@@ -1,27 +1,32 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Docs/Media/studio-dark.jpg">
-  <img src="Docs/Media/studio.jpg" alt="Max Plus Studio for Mac. An example local chat plots twelve weeks of running distances in an interactive chart." width="100%">
+  <img src="Docs/Media/studio.jpg" alt="0xTensor for Mac. An example local chat plots twelve weeks of running distances in an interactive chart." width="100%">
 </picture>
 
 <p align="center">
-  <strong>Studio 3.5</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon
+  <strong>Model Studio 3.5</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 <p align="center">
-  <a href="#try-the-optimizer"><strong>Try it</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg"><strong>Download for Mac ↓</strong></a> &nbsp; · &nbsp;
   <a href="Docs/GettingStarted.md">Setup</a> &nbsp; · &nbsp;
   <a href="Docs/AgentGuide.md">Agents</a> &nbsp; · &nbsp;
   <a href="Docs/README.md">Docs</a>
 </p>
 
-**Max Plus Studio** is a SwiftUI app for chatting with local models and tuning them on your Mac. Choose how much you care about accuracy, response time and memory. Studio tests configurations against the same questions and shows you where each one gained or lost ground.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="Resources/Bloom.png">
+  <img src="Docs/Media/bloom.gif" align="right" width="74" height="74" alt="Ten petals turning independently, as they do while a comparison runs">
+</picture>
 
-> **What you can run from this repository**
+**0xTensor** is a native Mac app for chatting with local models and tuning them on Apple silicon. Choose how much you care about accuracy, response time and memory. Model Studio tests configurations against the same questions and shows you where each one gained or lost ground.
+
+> **Start offline.** Drag the app to Applications and choose **Benchmarks → Run comparison**. Benchmarks and Agent research work without weights. Live chat and tuning require a [separate Max Plus runtime and models](Docs/GettingStarted.md#required-local-layout).
 >
-> The optimizer, simulator and agent research tools work without model weights. Live chat and tuning require a separate Max Plus runtime and compatible model files. [Check the prerequisites](Docs/GettingStarted.md#build-the-native-app) before building the app.
+> The DMG is ad hoc signed and has no Apple notarization. [Install, check the download or build from source](Docs/GettingStarted.md#install-the-mac-app).
 
 ## Try the optimizer
 
-On a Mac with the macOS 26 SDK and Swift 6.2 or later, run these commands from the repository root.
+To try a policy of your own, import the [example proposal](Docs/Auto/Studio35/Proposal.json) in **Agent research** and click **Check proposal**. You can also run the same check from source with Swift 6.2 and the macOS 26 SDK.
 
 ```sh
 zsh Benchmarks/build.zsh
@@ -37,7 +42,7 @@ The app’s **Benchmarks** tab runs the separate comparison shown above. Each si
 
 ## Tune a model on your Mac
 
-Open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd>. Start in **Optimize** to set your priorities, then open **Autopilot** to choose a model and a search budget.
+With the [runtime connected](Docs/GettingStarted.md#connect-an-existing-runtime), open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd>. Start in **Optimize** to set your priorities, then open **Autopilot** to choose a model and a search budget.
 
 <p align="center">
   <a href="Docs/Media/priorities.jpg"><img src="Docs/Media/priorities.jpg" width="375" alt="Optimize with an accuracy floor, memory limit and adjustable priorities for five metrics"></a>
@@ -75,7 +80,7 @@ Use Exa, Wikipedia or your own SearXNG instance for web searches. Dictate a ques
 
 ![Agent research inbox showing a proposed policy awaiting review, with experiment context set to private](Docs/Media/research.jpg)
 
-Choose **Agent research → Copy MCP configuration**. Add the entry to a client that supports the Model Context Protocol (MCP). An agent can explore search policies, propose a new precision mix or leave an idea for review. The app rechecks each proposal locally. You decide whether to start a live experiment and whether to apply its result.
+Choose **Agent research → Copy MCP configuration**. Add the entry to a client that supports the Model Context Protocol (MCP). An agent can explore search policies, propose a new precision mix or leave an idea for review. The app rechecks each proposal locally. With a runtime connected, you decide whether to start a live experiment and whether to apply its result.
 
 [Read the agent guide](Docs/AgentGuide.md) · [Inspect the example client](Benchmarks/research_client.py) · [See the replication study](Docs/Auto/Studio35/Report.md)
 
@@ -89,3 +94,5 @@ Choose **Agent research → Copy MCP configuration**. Add the entry to a client 
 | Change the app or add a test | [Contributing](CONTRIBUTING.md) |
 
 <sub>Captured in the native Mac app with sample conversations. The benchmark panel shows a local simulation. The research inbox shows an inactive example. [Screenshot details](Docs/Media/README.md)</sub>
+
+[MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/latest)

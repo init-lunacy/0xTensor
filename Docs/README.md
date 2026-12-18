@@ -1,4 +1,4 @@
-# Max Plus Studio documentation
+# 0xTensor documentation
 
 [Project overview](../README.md) · [Getting started](GettingStarted.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 

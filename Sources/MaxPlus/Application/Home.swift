@@ -14,7 +14,7 @@ struct Home: View {
         ZStack {
             if store.locked {
                 ContentUnavailableView {
-                    Label("Max Plus is locked", systemImage: "lock.shield")
+                    Label("0xTensor is locked", systemImage: "lock.shield")
                 } actions: {
                     Button("Unlock") { Task { await store.unlock() } }.buttonStyle(.borderedProminent)
                 }
@@ -73,7 +73,7 @@ struct Home: View {
                                 Text(
                                     store.temporary
                                         ? "Temporary · No history or memory. The engine can still cache prompts."
-                                        : "Max Plus can make mistakes. Check important information."
+                                        : "0xTensor can make mistakes. Check important information."
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
                             }
@@ -226,7 +226,7 @@ struct Home: View {
                 Button("Memory…", systemImage: "brain") { store.panel = .memory }
                 Button("Open web app", systemImage: "safari") { store.engine.openWeb() }.disabled(
                     !store.engine.online)
-                Button("Lock Max Plus", systemImage: "lock") { store.lock() }
+                Button("Lock 0xTensor", systemImage: "lock") { store.lock() }
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 17, weight: .medium)).frame(

@@ -13,7 +13,7 @@
                 store.lab.show(autoRun)
             }
             try? await Task.sleep(for: .seconds(1))
-            guard let win = NSApp.windows.first(where: { $0.title == "Max Plus" }) ?? NSApp.keyWindow
+            guard let win = NSApp.windows.first(where: { $0.title == "0xTensor" }) ?? NSApp.keyWindow
             else { return }
             func capture(_ name: String) async {
                 try? await Task.sleep(for: .milliseconds(900))

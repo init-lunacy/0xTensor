@@ -41,3 +41,5 @@ Open any image at full resolution to read the controls. The conversation example
 ## Artwork
 
 These layouts use the [app icon artwork](../../Build/Artwork.swift) and native captures from the [debug preview flow](../../Sources/MaxPlus/Application/PreviewDriver.swift). The chat scenes used a separate set of sample conversations. The backgrounds, headings and window shadows are presentation artwork. The [1280 × 640 social preview](social.jpg) is available for repository settings.
+
+The [five-second loop](bloom.gif) renders the ten petals from [Bloom.swift](../../Sources/MaxPlus/Presence/Bloom.swift) at 20 frames per second. The README provides a [still image](../../Resources/Bloom.png) for viewers who prefer reduced motion.

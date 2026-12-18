@@ -37,7 +37,8 @@ struct EngineStats: Decodable, Sendable {
         case stopped, checking, loading, online
         case failed(String)
     }
-    let root: URL
+    private(set) var root: URL
+    private(set) var standalone = Bundle.main.object(forInfoDictionaryKey: "MaxPlusPortable") as? Bool == true
     private(set) var profile = Profile()
     private(set) var phase = Phase.stopped
     private(set) var stats: EngineStats?
@@ -51,6 +52,24 @@ struct EngineStats: Decodable, Sendable {
         let path = Bundle.main.object(forInfoDictionaryKey: "MaxPlusDirectory") as? String ?? ""
         root = URL(filePath: path).resolvingSymlinksInPath()
     }
+    /// Never persist or execute a folder supplied by a document or an agent.
+    func connectInstallation(_ folder: URL) async throws {
+        guard standalone else { return }
+        let path = folder.resolvingSymlinksInPath()
+        try await Task.detached {
+            let stock = RuntimeChoice.stock.directory(path)
+            try Listener.verifyInstallation(path)
+            try Listener.verifyInstallation(path, manifestName: "StudioRuntime")
+            try Listener.verifyInstallation(stock, manifestName: "Stock")
+            try Listener.verifyInstallation(stock, manifestName: "StudioStock")
+            guard Profile.preferred.weights.available(path) else {
+                throw AppFailure("Install the selected model and its draft before connecting.")
+            }
+        }.value
+        root = path
+        standalone = false
+    }
+
     var online: Bool { phase == .online }
     var loading: Bool { phase == .loading || phase == .checking }
     var label: String {
@@ -70,7 +89,7 @@ struct EngineStats: Decodable, Sendable {
         activity = Array(activity.prefix(20))
     }
     func start(_ requested: Profile = .preferred, requireVacant: Bool = false) {
-        guard !loading, !online else { return }
+        guard !standalone, !loading, !online else { return }
         monitor?.cancel()
         profile = requested
         started = Date()

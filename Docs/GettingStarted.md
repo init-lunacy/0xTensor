@@ -6,9 +6,40 @@ Choose the route that matches what you have. You can explore the search logic wi
 
 | What you have | What you can do |
 | --- | --- |
+| Apple silicon and macOS 26+ | [Install the Mac app](#install-the-mac-app) and run offline comparisons |
 | Source and Xcode | [Run a simulation](#run-a-simulation), check an agent proposal or run the Swift tests |
 | The installed app and its configured runtime | [Open Studio](#open-studio) and run live comparisons |
 | Source, the Max Plus installation and compatible weights | [Build the native app](#build-the-native-app) for that installation |
+
+## Install the Mac app
+
+[Download 0xTensor.dmg](https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg) · [Release notes and SHA-256](https://github.com/init-lunacy/0xTensor/releases/latest)
+
+The public build is ad hoc signed. Apple has not notarized it, so macOS may prevent it from opening. Review [Apple’s app security guidance](https://support.apple.com/en-us/102445) if you see a warning. You can also build the same app from source.
+
+1. Open the disk image and drag **0xTensor** onto **Applications**. Eject the disk and launch **0xTensor** from Applications.
+2. In **Benchmarks**, click **Run comparison**. The simulator runs on your Mac without a model, account or API key.
+3. Try **Agent research** to [connect an agent](AgentGuide.md) or import a [sample proposal](Auto/Studio35/Proposal.json) and select **Check proposal**.
+
+### Connect an existing runtime
+
+Only choose a trusted installation. **Connect runtime…** verifies files in **Heretic Max Plus** and the sibling **Swift Local** against the [reference hashes](../Build/Reference). A match lets the app open the local chat library and start the engine for this session. Quit and relaunch to return to offline Studio. Close other Studio builds before connecting because they share the chat library, research inbox and engine ports.
+
+The disk image omits the server, models and calibration inputs. It cannot turn an arbitrary model folder into a Max Plus installation. See the [required layout](#required-local-layout). For a reviewed local runtime at a different revision, the [configured build](#build-the-native-app) records your own hashes and also includes the runtime’s syntax highlighter and optional llama.cpp integration.
+
+### Verify or build the disk image
+
+To check the download, put both release files in the same folder and run the first command there. The checksum detects corruption. It does not establish who built the app.
+
+```sh
+shasum -a 256 -c 0xTensor.dmg.sha256
+```
+
+To build the public DMG yourself, use Xcode with Swift 6.2 or later and the macOS 26 SDK, plus Python 3. Run the following from the repository root. The output is in `.build/dist/`.
+
+```sh
+zsh Build/dmg.zsh
+```
 
 ## Run a simulation
 
@@ -28,7 +59,7 @@ To change the example, copy [Proposal.json](Auto/Studio35/Proposal.json), edit t
 
 ## Open Studio
 
-1. Launch **Max Plus Studio 3.5**. Allow file access to your configured installation if prompted. An existing encrypted chat library may require Keychain approval.
+1. Launch **0xTensor**. Allow file access to your configured installation if prompted. An existing encrypted chat library may require Keychain approval.
 2. Wait for **Ready**. In **Local**, try “Use the calculator to multiply 814 by 27.” The expected answer is **21,978**.
 3. Press **⌥⌘M** or choose **Model Studio** in the sidebar. **Benchmarks → Run comparison** exercises the simulator without switching the chat model.
 4. For live tuning, leave the shared web client idle and connect power. Follow the [Autopilot walkthrough](Auto/Autopilot.md). For a manual comparison, use [Optimize](Studio.md#choose-what-to-compare).
@@ -50,7 +81,7 @@ The release builder reads both runtime trees. The default chat profile uses Here
 
 ```text
 parent/
-├── Max Plus Studio 3.5/          this checkout, any folder name
+├── 0xTensor/          this checkout, any folder name
 ├── Heretic Max Plus/
 │   ├── Start Heretic Max Plus.command
 │   ├── app/                     engine, router and web assets
@@ -71,7 +102,7 @@ From the checkout root, with the layout above, run
 ```sh
 swift package resolve
 zsh Build/bundle.zsh release
-app="$PWD/.build/release-bundle/Max Plus Studio 3.5.app"
+app="$PWD/.build/release-bundle/0xTensor.app"
 codesign --verify --deep --strict "$app"
 open "$app"
 ```

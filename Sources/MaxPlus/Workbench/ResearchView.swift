@@ -16,8 +16,10 @@ struct ResearchView: View {
             } else {
                 connection
                 inbox
-                sharing
-                files
+                if !store.engine.standalone {
+                    sharing
+                    files
+                }
             }
             if let message = desk.message, !message.hasPrefix("Copied") {
                 Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
@@ -25,7 +27,7 @@ struct ResearchView: View {
         }
         .task {
             desk.refresh()
-            await studio.refresh()
+            if !store.engine.standalone { await studio.refresh() }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(3)) } catch { return }
                 if !desk.busy { desk.refresh() }
@@ -225,9 +227,11 @@ struct ResearchView: View {
                                 desk.check(p)
                             }
                             Spacer()
-                            Button("Review in Autopilot") { if desk.stage(in: studio) { configure() } }
-                                .disabled(desk.checked?.id != p.id).buttonStyle(.borderedProminent).tint(
-                                    Color.iris)
+                            if !store.engine.standalone {
+                                Button("Review in Autopilot") { if desk.stage(in: studio) { configure() } }
+                                    .disabled(desk.checked?.id != p.id).buttonStyle(.borderedProminent).tint(
+                                        Color.iris)
+                            }
                         }
                     }.padding(12)
                 }

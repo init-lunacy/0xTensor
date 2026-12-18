@@ -86,7 +86,7 @@ struct PromptEditor: NSViewRepresentable {
         view.isAutomaticDashSubstitutionEnabled = false
         view.isAutomaticTextReplacementEnabled = false
         view.delegate = context.coordinator
-        view.setAccessibilityLabel("Message Max Plus")
+        view.setAccessibilityLabel("Message 0xTensor")
         scroll.documentView = view
         return scroll
     }

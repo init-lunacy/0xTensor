@@ -9,14 +9,14 @@ struct Preferences: View {
 
     var body: some View {
         if store.locked {
-            ContentUnavailableView("Max Plus is locked", systemImage: "lock").frame(
+            ContentUnavailableView("0xTensor is locked", systemImage: "lock").frame(
                 width: 460, height: 320)
         } else {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 9) {
                         Bloom(size: 28)
-                        Text("Max Plus").font(.headline)
+                        Text("0xTensor").font(.headline)
                     }.padding(.horizontal, 9).padding(.bottom, 16)
                     ForEach(SettingsPage.allCases) { tab in
                         if tab == .about { Spacer() }
@@ -86,7 +86,7 @@ private struct GeneralSettings: View {
                 note:
                     "The display indicator shows activity without revealing chat text. It follows your Mac’s Reduce Motion setting."
             ) {
-                SettingToggle("Show Max Plus in the menu bar", "menubar.rectangle", $menuBar)
+                SettingToggle("Show 0xTensor in the menu bar", "menubar.rectangle", $menuBar)
                 SettingDivider()
                 PresenceSettings()
             }
@@ -153,7 +153,7 @@ private struct AboutSettings: View {
     var body: some View {
         VStack(spacing: 14) {
             Bloom(size: 78, active: hover).onHover { hover = $0 }
-            Text("Max Plus").font(.system(size: 27, weight: .semibold, design: .rounded))
+            Text("0xTensor").font(.system(size: 27, weight: .semibold, design: .rounded))
             let version =
                 Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             Text("Version \(version ?? "—")  ·  Apple silicon").foregroundStyle(.secondary)

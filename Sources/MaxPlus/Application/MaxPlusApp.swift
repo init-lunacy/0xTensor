@@ -14,7 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateNow
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag { sender.windows.first { $0.title == "Max Plus" }?.makeKeyAndOrderFront(nil) }
+        if !flag { sender.windows.first { $0.title == "0xTensor" }?.makeKeyAndOrderFront(nil) }
         return true
     }
 }
@@ -30,11 +30,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ])
     }
     var body: some Scene {
-        Window("Max Plus", id: "main") {
-            Home().background { PresenceObserver() }.environment(store)
+        Window("0xTensor", id: "main") {
+            Group {
+                if store.engine.standalone {
+                    ModelStudio(page: .benchmark)
+                } else {
+                    Home().background { PresenceObserver() }
+                }
+            }.environment(store)
                 .preferredColorScheme(scheme)
-                .task {
+                .task(id: store.engine.standalone) {
                     delegate.workspace = store
+                    guard !store.engine.standalone else { return }
                     #if DEBUG
                         if CommandLine.arguments.contains("--verify-auto") {
                             await AutoCheck.run(store)
@@ -60,49 +67,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
         }.windowStyle(.hiddenTitleBar).defaultSize(width: 1130, height: 770)
             .commands {
-                CommandGroup(replacing: .newItem) {
-                    Button("New Chat") { store.newChat() }.keyboardShortcut("n").disabled(store.locked)
-                    Button("Attach Files…") { store.pick() }.keyboardShortcut("o").disabled(store.locked)
-                    Button("Export Chat…") { if let c = store.current { store.export(c) } }
-                        .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(
-                            store.locked || store.current == nil)
-                }
-                CommandMenu("Chat") {
-                    Button("Toggle Sidebar") { sidebar.toggle() }.keyboardShortcut(
-                        "s", modifiers: [.command, .control])
-                    Button("Search Chats") {
-                        sidebar = true
-                        store.focusSearch = true
-                    }.keyboardShortcut("k")
-                    Button("Focus Composer") { store.focusTicket += 1 }.keyboardShortcut("l")
-                    Divider()
-                    Button("Stop Response") { store.stop() }.keyboardShortcut(.escape, modifiers: [])
-                        .disabled(!store.busy)
-                    Button("Temporary Chat") { store.requestTemporary() }.keyboardShortcut(
-                        "n", modifiers: [.command, .shift]
-                    ).disabled(store.busy || store.locked)
-                    Button("Model Studio…") { store.panel = .studio }.keyboardShortcut(
-                        "m", modifiers: [.command, .option]
-                    ).disabled(store.locked || !store.ready)
-                    Button("Memory…") { store.panel = .memory }.keyboardShortcut(
-                        "m", modifiers: [.command, .shift]
-                    ).disabled(store.locked || !store.ready)
-                    Button("Engine Status…") { store.panel = .status }.keyboardShortcut(
-                        "i", modifiers: [.command, .option]
-                    ).disabled(store.locked)
-                    Divider()
-                    Button("Open Web App") { store.engine.openWeb() }.disabled(
-                        !store.engine.online || store.locked)
-                    Button("Lock Max Plus") { store.lock() }.keyboardShortcut(
-                        "l", modifiers: [.command, .shift])
+                if !store.engine.standalone {
+                    CommandGroup(replacing: .newItem) {
+                        Button("New Chat") { store.newChat() }.keyboardShortcut("n").disabled(store.locked)
+                        Button("Attach Files…") { store.pick() }.keyboardShortcut("o").disabled(store.locked)
+                        Button("Export Chat…") { if let c = store.current { store.export(c) } }
+                            .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(
+                                store.locked || store.current == nil)
+                    }
+                    CommandMenu("Chat") {
+                        Button("Toggle Sidebar") { sidebar.toggle() }.keyboardShortcut(
+                            "s", modifiers: [.command, .control])
+                        Button("Search Chats") {
+                            sidebar = true
+                            store.focusSearch = true
+                        }.keyboardShortcut("k")
+                        Button("Focus Composer") { store.focusTicket += 1 }.keyboardShortcut("l")
+                        Divider()
+                        Button("Stop Response") { store.stop() }.keyboardShortcut(.escape, modifiers: [])
+                            .disabled(!store.busy)
+                        Button("Temporary Chat") { store.requestTemporary() }.keyboardShortcut(
+                            "n", modifiers: [.command, .shift]
+                        ).disabled(store.busy || store.locked)
+                        Button("Model Studio…") { store.panel = .studio }.keyboardShortcut(
+                            "m", modifiers: [.command, .option]
+                        ).disabled(store.locked || !store.ready)
+                        Button("Memory…") { store.panel = .memory }.keyboardShortcut(
+                            "m", modifiers: [.command, .shift]
+                        ).disabled(store.locked || !store.ready)
+                        Button("Engine Status…") { store.panel = .status }.keyboardShortcut(
+                            "i", modifiers: [.command, .option]
+                        ).disabled(store.locked)
+                        Divider()
+                        Button("Open Web App") { store.engine.openWeb() }.disabled(
+                            !store.engine.online || store.locked)
+                        Button("Lock 0xTensor") { store.lock() }.keyboardShortcut(
+                            "l", modifiers: [.command, .shift])
+                    }
                 }
             }
-        MenuBarExtra(isInserted: $menuBar) {
+        MenuBarExtra(isInserted: store.engine.standalone ? .constant(false) : $menuBar) {
             QuickMenu().environment(store)
         } label: {
             PresenceIcon().environment(store)
         }
-        Settings { Preferences().environment(store).preferredColorScheme(scheme) }
+        Settings {
+            if store.engine.standalone {
+                RuntimeConnection(engine: store.engine).padding(24).frame(width: 320)
+            } else {
+                Preferences().environment(store).preferredColorScheme(scheme)
+            }
+        }
     }
     private var scheme: ColorScheme? {
         appearance == "Dark" ? .dark : appearance == "Light" ? .light : nil
