@@ -19,7 +19,7 @@ case "${2:-configured}" in
     ;;
   *) echo "Expected configured or portable" >&2; exit 2 ;;
 esac
-swift build -c "$mode" --disable-automatic-resolution -j 5 -Xswiftc -file-prefix-map -Xswiftc "$PWD=."
+swift build -c "$mode" --disable-automatic-resolution -j 5
 if [[ ! -e Resources/Max.icns || ! -e Resources/Bloom.png ]]; then
   swift Build/Artwork.swift
   iconutil -c icns .build/Max.iconset -o Resources/Max.icns
@@ -32,7 +32,9 @@ mkdir -p "$assets/Routing"
 cp Resources/Routing/*.py "$assets/Routing/"
 cp Build/{Calibrate,Discovery,StudioImport,LlamaHost}.py Docs/AgentGuide.md "$assets/"
 cat LICENSE .build/checkouts/{swift-markdown-ui/LICENSE,swift-cmark/COPYING,NetworkImage/LICENSE} > "$assets/Notices.txt"
-if [[ "$backend" != --portable ]]; then
+if [[ "$backend" == --portable ]]; then
+  zsh Build/Distribution/Fetch.zsh "$assets/Distribution"
+else
   cp "$backend/runtime/server/chat-assets/highlight-11.12.0.min.js" "$assets/highlight.js"
   cat "$backend/runtime/THIRD_PARTY_NOTICES" >> "$assets/Notices.txt"
 fi

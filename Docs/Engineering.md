@@ -1,6 +1,6 @@
-# Max Plus engineering guide
+# 0xTensor engineering guide
 
-The Mac application is a SwiftUI executable with AppKit integration. It serves as a second client to the existing Heretic Max Plus installation. The inference engine, reasoning policy, local tools, and browser-based front end remain in that installation. Never route generation straight to port 8864. The Max Plus behavior lives on 8863.
+The Mac application is a SwiftUI executable with AppKit integration. The native and web clients share the local router on port 8863. It owns reasoning policy, tool calls and access to the inference engine on port 8864. Send chat requests through the router.
 
 ## Start here
 
@@ -10,6 +10,9 @@ The Mac app owns interaction and engine access. The optimizer chooses the next j
 
 | To change | Start here | Boundary to keep |
 | --- | --- | --- |
+| First launch | [FirstRun](../Sources/MaxPlus/Setup/FirstRun.swift) → [LocalSetup](../Sources/MaxPlus/Setup/LocalSetup.swift) → [Bootstrap](../Build/Distribution/Bootstrap.zsh) | The UI owns selection, cancellation and startup. The signed bundle supplies Python and pins both engine archives. |
+| Model installation | [Downloads](../Build/Distribution/Downloads.py) → [Install](../Build/Distribution/Install.py) → [Listener](../Sources/MaxPlus/Engine/Listener.swift) | Resume by digest, assemble profiles with APFS clones, check the edited shards and publish atomically. Managed and external installations have distinct service manifests. |
+| Local tools and web chat | [Service](../Service/app/server.py) | Only the portable build ships this copy. Configured builds continue to use their original service. |
 | Chat, attachments or memory | [Workspace](../Sources/MaxPlus/Application/Workspace.swift) → [ChatContext](../Sources/MaxPlus/Chat/ChatContext.swift) → [Transport](../Sources/MaxPlus/Engine/Transport.swift) | The workspace owns the active turn and ordered saves. Only saved local chats with memory enabled can use recall. |
 | Network policy | [PrivateHTTP](../Sources/MaxPlus/Engine/PrivateHTTP.swift), [SearchBridge](../Sources/MaxPlus/Search/SearchBridge.swift), [LocalSpeechClient](../Sources/MaxPlus/Voice/LocalSpeechClient.swift) | Every service has a separate session. Redirects, cookies and credential storage are disabled. Only local destinations bypass proxies. |
 | Studio navigation and review | [ModelStudio](../Sources/MaxPlus/Studio/ModelStudio.swift) → [StudioView](../Sources/MaxPlus/Workbench/StudioView.swift) → [CampaignSetup](../Sources/MaxPlus/Workbench/CampaignSetup.swift) or [StudioResults](../Sources/MaxPlus/Workbench/StudioResults.swift) | Model and engine selections stay staged through confirmation. |

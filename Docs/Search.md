@@ -11,7 +11,7 @@ Open **Settings → Web search** or **Model Studio → Search**. Choose a provid
 | Web with Wikipedia | The English Wikipedia search API |
 | Web with local SearXNG | Your service on 127.0.0.1, which can forward queries to other providers |
 | Deep research | Exa, independently of the Web selection |
-| Browser | An isolated Brave session visits external links |
+| Browser | A fresh browser session visits external links using Chrome Headless Shell in the managed installation |
 
 ![Web provider settings](Media/search.jpg)
 

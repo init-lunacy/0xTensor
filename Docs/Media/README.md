@@ -1,6 +1,8 @@
-# Studio 3.5 in pictures
+# 0xTensor in pictures
 
 [Overview](../../README.md) · [Guides](../README.md)
+
+These screenshots show the 3.5 interface. In the current app, **Model Studio** is the tuning workspace, **Max Plus** is the tuned profile, and **Adaptive** names the 3.2 search strategy.
 
 Open any image at full resolution to read the controls. The conversation examples use fictional data in the native SwiftUI views. The comparison panel shows the actual output of a local simulation. The research proposal is an inactive example.
 

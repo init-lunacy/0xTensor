@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Getting started](GettingStarted.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
-## Using Studio 3.5
+## Using 0xTensor
 
 | Goal | Guide |
 | --- | --- |
@@ -21,7 +21,7 @@ Start with the [code map](Engineering.md#start-here). It traces a request from t
 
 - [Calibration](Calibration.md) covers model-specific inputs, checkpoint integrity and numerical verification.
 - [Auto Tune](Auto/Guide.md) and [Discover](Auto/Discovery.md) describe the earlier workflows retained for comparing older experiments.
-- [Dependency references](../THIRD_PARTY.md) identify pinned Swift packages and separate runtime components.
+- [Dependency references](../THIRD_PARTY.md) identify pinned Swift packages and the bundled runtime and downloaded components.
 
 ## Research and verification
 

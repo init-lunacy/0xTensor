@@ -1,0 +1,23 @@
+0xTensor • Max Plus support files, revision 1
+
+The base Swift Imprint checkpoint and DFlash2 draft are downloaded separately.
+Their model cards and licenses stay with the models. These additional resources
+retain their upstream terms. See the included Apache 2.0 license, the Heretic
+notice, adapter provenance, Splash notices and the SymPy and mpmath licenses.
+
+Model edits
+Swift Qwen4 by ukisai and Qwen, with the Imprint Labs MLX quantization.
+OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic at 957ef262b83d3512d6b193741c1046c667105d21
+OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF at 6e756eda6afacf513878395e435ba72364288f1d
+unsloth/Qwen4-35B-A3B-GGUF at 3260a77d6f04ad2a5b227b1915b6a1d148140fad
+
+0xTensor converted the adapter into PEFT layout, extracted the 44 edited
+projection tensors and the corresponding importance vectors, and fitted
+separate affine quantizations. The selector adjustment was fitted using
+synthetic examples. No base model shard is included in this pack.
+
+Runtime changes
+Splash 1.8.2 by incoai, dc47951c3e2b778f3acae00dfd598eaa1be59c1b.
+The tuned Metal library modifies draft candidate selection. The separate
+adapter host raises the supported adapter rank to 304. The original library
+is also retained. See LICENSE, THIRD_PARTY_NOTICES and rank.patch.

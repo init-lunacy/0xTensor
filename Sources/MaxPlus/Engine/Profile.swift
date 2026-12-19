@@ -5,6 +5,7 @@ enum Weights: String, Codable, CaseIterable, Identifiable, Sendable {
     case focus, imprint, m4, apex32, adapter
     case q4g32, q4g64, q8g32, q8g64
     var id: Self { self }
+    var displayName: String { self == .focus ? "Max Plus" : label }
     var label: String {
         switch self {
         case .focus: "Heretic Focus"

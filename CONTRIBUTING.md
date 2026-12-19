@@ -7,6 +7,7 @@ Start with the [code map](Docs/Engineering.md#start-here) and [setup guide](Docs
 On macOS 26 with Swift 6.2 or later and the macOS 26 SDK, run these commands from the project root. Swift Package Manager can fetch missing dependencies at the revisions in [Package.resolved](Package.resolved).
 
 ```sh
+python3 -B Build/Distribution/test_install.py
 swift test --disable-automatic-resolution -j 5
 zsh Benchmarks/build.zsh
 .build/OptimizerBench research check < Docs/Auto/Studio35/Proposal.json
@@ -24,6 +25,7 @@ A successful comparison exits silently. To generate new measurements, follow the
 
 ## Where changes belong
 
+- **First launch** — [Setup](Sources/MaxPlus/Setup) owns selection and progress. [Distribution](Build/Distribution) owns dependency pins, downloads and assembly. Test resume, verification failures and existing installations before changing the catalog. Build a clean disk image with `zsh Build/dmg.zsh`.
 - **Interface** — Start in [ModelStudio](Sources/MaxPlus/Studio/ModelStudio.swift) for navigation and [Workbench](Sources/MaxPlus/Workbench) for individual workflows. Check light and dark appearance, keyboard navigation and reduced motion. Use sample data for screenshots.
 - **Search behavior** — Keep decisions replayable from a saved campaign. Preserve older revisions, proposal identities and tie breaks. Keep protected answers out of candidate selection.
 - **New controls** — Check capability admission, translation to the running engine and the returned measurements. Include a supported case and a rejected one.

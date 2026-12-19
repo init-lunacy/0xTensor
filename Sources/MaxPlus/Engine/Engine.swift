@@ -62,7 +62,8 @@ struct EngineStats: Decodable, Sendable {
             try Listener.verifyInstallation(path, manifestName: "StudioRuntime")
             try Listener.verifyInstallation(stock, manifestName: "Stock")
             try Listener.verifyInstallation(stock, manifestName: "StudioStock")
-            guard Profile.preferred.weights.available(path) else {
+            guard Profile.preferred.weights.available(path),
+                FileManager.default.isReadableFile(atPath: stock.appending(path: "models/Qwen4-35B-A3B-DFlash2/model.safetensors").path) else {
                 throw AppFailure("Install the selected model and its draft before connecting.")
             }
         }.value

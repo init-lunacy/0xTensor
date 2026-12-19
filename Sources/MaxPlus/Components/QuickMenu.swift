@@ -41,7 +41,7 @@ struct QuickMenu: View {
 extension Engine {
     var diagnostics: String {
         var lines = [
-            "0xTensor 3.5 • macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
+            "0xTensor " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " • macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
             "Profile: " + profile.key, "Engine: " + label,
             "Launch: " + (owns ? "managed" : "external or stopped"),
         ]

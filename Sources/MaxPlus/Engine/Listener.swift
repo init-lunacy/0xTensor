@@ -57,7 +57,9 @@ enum Listener {
         else { throw conflict }
     }
     static func verifyInstallation(_ root: URL, manifestName: String = "Backend") throws {
-        guard let manifest = Bundle.main.url(forResource: manifestName, withExtension: "json") else {
+        let managed = manifestName == "Backend" && root.standardizedFileURL.path == LocalInstallation.root.standardizedFileURL.path
+        let resource = managed ? "ManagedBackend" : manifestName
+        guard let manifest = Bundle.main.url(forResource: resource, withExtension: "json") else {
             throw AppFailure("Rebuild Max Plus to restore its integrity manifest.")
         }
         let names = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifest))
@@ -78,7 +80,8 @@ enum Listener {
     }
     static func confirm() async throws {
         let html = try await Loopback.get(Loopback.web)
-        guard String(decoding: html, as: UTF8.self).contains("<title>Heretic Max Plus</title>") else {
+        let page = String(decoding: html, as: UTF8.self)
+        guard page.contains("<title>Heretic Max Plus</title>") || page.contains("<title>0xTensor</title>") else {
             throw conflict
         }
         let models = try await Loopback.get(Loopback.web.appending(path: "v1/models"))

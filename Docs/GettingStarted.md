@@ -6,7 +6,7 @@ Choose the route that matches what you have. You can explore the search logic wi
 
 | What you have | What you can do |
 | --- | --- |
-| Apple silicon and macOS 26+ | [Install the Mac app](#install-the-mac-app) and run offline comparisons |
+| Apple silicon and macOS 26+ | [Install the Mac app](#install-the-mac-app) and choose a model or run offline comparisons |
 | Source and Xcode | [Run a simulation](#run-a-simulation), check an agent proposal or run the Swift tests |
 | The installed app and its configured runtime | [Open Studio](#open-studio) and run live comparisons |
 | Source, the Max Plus installation and compatible weights | [Build the native app](#build-the-native-app) for that installation |
@@ -18,14 +18,23 @@ Choose the route that matches what you have. You can explore the search logic wi
 The public build is ad hoc signed. Apple has not notarized it, so macOS may prevent it from opening. Review [Apple’s app security guidance](https://support.apple.com/en-us/102445) if you see a warning. You can also build the same app from source.
 
 1. Open the disk image and drag **0xTensor** onto **Applications**. Eject the disk and launch **0xTensor** from Applications.
-2. In **Benchmarks**, click **Run comparison**. The simulator runs on your Mac without a model, account or API key.
-3. Try **Agent research** to [connect an agent](AgentGuide.md) or import a [sample proposal](Auto/Studio35/Proposal.json) and select **Check proposal**.
+2. Choose **Max Plus** for the calibrated profile with Heretic edits, or **Swift Imprint** for the original checkpoint. The edits can make Max Plus less likely to refuse requests. Both share the same Swift Qwen4 35B-A3B base, vision encoder and DFlash2 draft.
+3. Click **Download and start**. Allow 48 GB of free space on the internal APFS volume and 32 GB or more of unified memory. The first download is about 29 GB. Pause and resume from this window if needed.
+4. Once chat says **Ready**, try “Use Python to calculate 814 × 27.” Look for **21,978**. On subsequent launches, the app checks your installation and starts the saved profile automatically.
+
+**Model Studio** is the workspace for tuning, testing and switching models. Press **⌥⌘M** and use **Model & engine** to switch between installed profiles. Choose **Autopilot** for a guided comparison, or **Weight editor** to build a separate calibrated copy. The **Benchmarks** tab compares search strategies. For example, **Adaptive** is optimizer revision 3.2 and **Controlled** is revision 3.4. Those numbers identify research methods in saved experiments.
+
+**Explore offline** skips setup. Run **Benchmarks → Run comparison** or open **Agent research** to [connect an agent](AgentGuide.md). Use **Set up local AI…** to return to the picker.
+
+### What setup installs
+
+The disk image contains the runtime, tuned Metal library, tool service and local web app. Setup downloads the original model and draft from Hugging Face, the projection pack from GitHub, and browser components from PyPI and Google. See [sources and notices](../THIRD_PARTY.md). Downloads are checked against a [pinned catalog](../Build/Distribution/Catalog.json). The app shares unchanged model files using APFS clones. Finder may report a larger logical size than the additional space used.
+
+The managed installation lives in `~/Library/Application Support/0xTensor/Local-v1`. Its parent holds partial downloads until setup succeeds. Chat history and experiment records are [stored separately](../SECURITY.md). Local chat works offline after setup. Web, Browser and Deep research require network access. The optional llama.cpp integration for GGUF is available in the configured build.
 
 ### Connect an existing runtime
 
-Only choose a trusted installation. **Connect runtime…** verifies files in **Heretic Max Plus** and the sibling **Swift Local** against the [reference hashes](../Build/Reference). A match lets the app open the local chat library and start the engine for this session. Quit and relaunch to return to offline Studio. Close other Studio builds before connecting because they share the chat library, research inbox and engine ports.
-
-The disk image omits the server, models and calibration inputs. It cannot turn an arbitrary model folder into a Max Plus installation. See the [required layout](#required-local-layout). For a reviewed local runtime at a different revision, the [configured build](#build-the-native-app) records your own hashes and also includes the runtime’s syntax highlighter and optional llama.cpp integration.
+If you already have the original layout, select **Use an existing installation…** and choose the **Heretic Max Plus** folder. 0xTensor checks the [reference hashes](../Build/Reference) for both engine trees. This choice applies to the current session. Quit other builds before connecting because they share the chat library, research inbox and engine ports.
 
 ### Verify or build the disk image
 
@@ -71,7 +80,7 @@ To change the example, copy [Proposal.json](Auto/Studio35/Proposal.json), edit t
 
 ## Build the native app
 
-**This checkout contains the Mac client and optimizer.** The model server, its web frontend, inference runtimes, model weights and calibration inputs are separate. If you only have this repository, use the simulation or [Swift tests](../CONTRIBUTING.md#run-the-checks). Importing a GGUF does not replace the runtime.
+This section covers the developer build for an existing installation. To build the public app with guided setup, follow [Verify or build the disk image](#verify-or-build-the-disk-image) instead. The configured build also supports a local llama.cpp binary if detected at build time.
 
 The reference environment is an Apple M4 with 32 GB of unified memory. The app targets macOS 26 or later. Use full Xcode with the macOS 26 SDK, Swift 6.2 or later, Python 3 and the macOS signing tools. The first Swift package build needs access to the pinned dependencies or a populated cache.
 

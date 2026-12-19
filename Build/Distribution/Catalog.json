@@ -1,0 +1,182 @@
+[
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/LICENSE",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/LICENSE",
+    "bytes": 11358,
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/README.md",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/README.md",
+    "bytes": 13949,
+    "sha256": "84d1b48a903c18e4434a7c124e83812f83ca308cefc4bdfda38dfa98e0d98634"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/chat_template.jinja",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/chat_template.jinja",
+    "bytes": 11897,
+    "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/config.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/config.json",
+    "bytes": 161322,
+    "sha256": "912f24cee4ff8ba58b52070fb1532e474d4951d1835912d16561fd3667109ead"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/generation_config.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/generation_config.json",
+    "bytes": 201,
+    "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/merges.txt",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/merges.txt",
+    "bytes": 3600846,
+    "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00001-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00001-of-00011.safetensors",
+    "bytes": 719630909,
+    "sha256": "cb445b2c99339734749c01de8d7df41eee09c8f6806280c26667a107784b3592"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00002-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00002-of-00011.safetensors",
+    "bytes": 3764917612,
+    "sha256": "47c04c0c606ab881939602ce71e6cf12c4b8dd61dd039d6b77aba21c4df6db02"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00003-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00003-of-00011.safetensors",
+    "bytes": 3146845652,
+    "sha256": "d5679fc850de152c34e05cb942268537de636fc75d9f1c90239dd26387322483"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00004-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00004-of-00011.safetensors",
+    "bytes": 3146845754,
+    "sha256": "c5def45da0e8033f42e8494ab0d3e0afa71a855f3dd25b5d87131aeafd86818e"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00005-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00005-of-00011.safetensors",
+    "bytes": 3146845686,
+    "sha256": "5e8051efa6c00d05972f5cb023e9d969638bd215581a858af989c7dcaf3a7770"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00006-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00006-of-00011.safetensors",
+    "bytes": 3146845766,
+    "sha256": "8531bbb1a025c9b909435de20c3852730910a25a79fde172b98914c3c1247341"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00007-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00007-of-00011.safetensors",
+    "bytes": 4402318347,
+    "sha256": "1e8f898d0bd6e952cdc64ac175c0b7dd342c35d7d9723cea6a5bd30ad01c4dda"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00008-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00008-of-00011.safetensors",
+    "bytes": 4563619092,
+    "sha256": "c5cbcf585271f7f5c045db36a0cf95430f3d5bea7686ba17a824c1ae8b348a2e"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00009-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00009-of-00011.safetensors",
+    "bytes": 15879316,
+    "sha256": "6f4c55f6ac47718a5aeb2235601473585224db0b06f80e619d8f66d0dac78f7b"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00010-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00010-of-00011.safetensors",
+    "bytes": 15815010,
+    "sha256": "34e0464fe3e9eb57403da7faf97da5b28ba9a2bb057173f61f808ce944eced35"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model-00011-of-00011.safetensors",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model-00011-of-00011.safetensors",
+    "bytes": 901138655,
+    "sha256": "d55df445fc14e33ecd458177031f8775dfc6e71231f335c4d3b100c0d1236cb7"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/model.safetensors.index.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/model.safetensors.index.json",
+    "bytes": 229852,
+    "sha256": "2c8a970be113b02acc6bfee6b274527580a20b61fb989504280080da13b38684"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/preprocessor_config.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/preprocessor_config.json",
+    "bytes": 348,
+    "sha256": "d97bcdfe0b0a01e46f7c4e6d550d4595983fac843aefbcab943c6aab927a590c"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/tokenizer.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/tokenizer.json",
+    "bytes": 13305274,
+    "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/tokenizer_config.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/tokenizer_config.json",
+    "bytes": 8645,
+    "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/video_preprocessor_config.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/video_preprocessor_config.json",
+    "bytes": 343,
+    "sha256": "3c916525051d7301c1fb55589edabb7350826f5fda53501d006b97d069bc7bc0"
+  },
+  {
+    "url": "https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint/resolve/850a546b7ede6a9eae97eeb4a4250415ff7501cb/vocab.json",
+    "path": "Swift-Qwen4-35B-A3B-MLX-Imprint/vocab.json",
+    "bytes": 6970804,
+    "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+  },
+  {
+    "url": "https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/resolve/c5a9152602aa9af9165e518f1df3aa09688217fe/LICENSE",
+    "path": "Qwen4-35B-A3B-DFlash2/LICENSE",
+    "bytes": 11338,
+    "sha256": "a627d1cd8b9abccee0c3ac29ad065ca794927b6c3b5e88680dbc0c9c8655c075"
+  },
+  {
+    "url": "https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/resolve/c5a9152602aa9af9165e518f1df3aa09688217fe/README.md",
+    "path": "Qwen4-35B-A3B-DFlash2/README.md",
+    "bytes": 2726,
+    "sha256": "fc3353bbfc184d0c358fa8089c13263ec286d0ee86e34b8bbc057379dbc792b3"
+  },
+  {
+    "url": "https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/resolve/c5a9152602aa9af9165e518f1df3aa09688217fe/config.json",
+    "path": "Qwen4-35B-A3B-DFlash2/config.json",
+    "bytes": 2072,
+    "sha256": "62812584d0cb5a1824a8141d7996cd546a97df952fe785a8e6e0c07e96a0801f"
+  },
+  {
+    "url": "https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/resolve/c5a9152602aa9af9165e518f1df3aa09688217fe/model.safetensors",
+    "path": "Qwen4-35B-A3B-DFlash2/model.safetensors",
+    "bytes": 790326328,
+    "sha256": "9b707b7f542bedc150929ccaa303f1d9a86214d9ea8dabdb24f09189373881a1"
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/8d/61/7c70264114d9a465261ad6c8d2ec9d57084e9ed102483e0b427c0b51a5ab/playwright-1.66.0-py3-none-macosx_11_0_arm64.whl",
+    "path": "browser.whl",
+    "bytes": 48852668,
+    "sha256": "b54c2f7908be95aa443ff74fd1c0f842ca87b0bef008652c339e5ae27e48bf9d"
+  },
+  {
+    "url": "https://storage.googleapis.com/chrome-for-testing-public/160.0.8195.19/mac-arm64/chrome-headless-shell-mac-arm64.zip",
+    "path": "headless.zip",
+    "bytes": 107615226,
+    "sha256": "b3d3f679305164de15141ae6d47ee77684aeaf27df18385e0e511601e38ca3da"
+  },
+  {
+    "url": "https://github.com/init-lunacy/0xTensor/releases/download/components-1/Projections.tar.gz",
+    "path": "Projections.tar.gz",
+    "bytes": 1062452797,
+    "sha256": "9864b3d0ad70764c088dae35f9b026fdbe69da7bf304c8d6f0299dbaeb2bf3a0"
+  }
+]

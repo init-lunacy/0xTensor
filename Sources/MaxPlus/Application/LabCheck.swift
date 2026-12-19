@@ -3,6 +3,29 @@
     /// End-to-end exercise of the signed helpers, actual Studio controller and live service.
     /// No history, microphone, external tools, or profile changes. Requires vacant ports.
     @MainActor enum LabCheck {
+        /// Release smoke test. Exercise both model routes without opening a chat vault or saving trials.
+        static func checkInstallation(_ store: Workspace) async {
+            let engine = store.engine
+            do {
+                guard try !Listener.hasListener(), let url = Bundle.main.url(
+                    forResource: "pilot", withExtension: "json") else { throw Listener.conflict }
+                let probes = try JSONDecoder().decode([Probe].self, from: Data(contentsOf: url))
+                let slice = Array(probes.prefix(2))
+                var done = 0
+                for profile in [Profile(), Profile(weights: .imprint, runtime: .stock)] {
+                    let row = try await store.lab.evaluate(
+                        Trial(profile: profile, effort: .auto), probes: slice, passes: 1,
+                        engine: engine, stage: "Install check", done: &done, total: 4)
+                    guard engine.owns, row.hits == 2 else {
+                        throw AppFailure("Unexpected answers for \(profile.label) · \(row.hits) of 2")
+                    }
+                    print("PASS \(profile.label) · \(profile.runtime.label) · chat and Python tool")
+                    try await engine.drain()
+                }
+            } catch { print("FAIL \(error.localizedDescription)") }
+            NSApp.terminate(nil)
+        }
+
         static func run(_ store: Workspace) async {
             let engine = store.engine
             let lab = store.lab

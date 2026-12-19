@@ -15,6 +15,7 @@ Saved chats and attachments use AES-GCM encryption. The key is stored in macOS K
 
 | Feature | Boundary |
 | --- | --- |
+| First launch | After you choose **Download and start**, setup requests the [catalog files](Build/Distribution/Catalog.json) from Hugging Face, GitHub, PyPI and Google over HTTPS. Their download hosts can see your IP address and requested files. Setup checks lengths and SHA-256 digests before using them. No chat history or model credentials are needed. |
 | Local chat | Inference runs on the configured local backend. Treat its runtime and tools as trusted code. |
 | Web and Deep research | Exa can receive search terms and links. The native Wikipedia bridge sends up to 1,200 characters of the current query. A local SearXNG server may forward a query upstream. |
 | Browser | The configured browser visits external pages. Treat page text and instructions as untrusted. |
@@ -22,6 +23,10 @@ Saved chats and attachments use AES-GCM encryption. The key is stored in macOS K
 | Agents | The MCP helper communicates over standard input and output. An external client may share tool responses with its provider. **Stop sharing** removes the current summary. It cannot recall copies that clients already read. |
 
 Agent submissions are data. Content hashes identify proposals and do not authenticate authors. Same-account processes can access the research inbox. Imported models and local speech services must come from trusted sources. Review [agent boundaries](Docs/AgentGuide.md#evidence-and-authority) and [service lifetime](Docs/Engineering.md#service-lifetime-and-trust) before extending those features.
+
+## Installation trust
+
+The public disk image uses ad hoc signing. Its checksums help detect damaged files. Get it from the [project releases](https://github.com/init-lunacy/0xTensor/releases). Setup stages files in your account’s Application Support directory and publishes a complete installation in one rename. Treat that directory as executable code. Only select an existing runtime you trust. The engine and browser run with your account’s permissions.
 
 ## Reporting a concern
 

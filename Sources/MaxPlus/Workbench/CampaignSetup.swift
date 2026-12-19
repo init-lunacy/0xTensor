@@ -44,7 +44,7 @@ struct CampaignSetup: View {
                         selection: Binding(get: { studio.options.source }, set: { studio.select($0) })
                     ) {
                         ForEach(Weights.allCases.filter { $0.available(store.engine.root) }) { w in
-                            Text(w.label).tag(StudioSource.installed(w))
+                            Text(w.displayName).tag(StudioSource.installed(w))
                         }
                         if !studio.imports.isEmpty { Divider() }
                         ForEach(studio.imports) { model in

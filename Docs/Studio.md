@@ -1,8 +1,8 @@
-# Model Studio 3.5
+# Model Studio
 
 [Documentation](README.md) · [Setup](GettingStarted.md) · [Autopilot](Auto/Autopilot.md)
 
-Open the studio from the sidebar, the model name, or ⌥⌘M. The Max Plus default uses **Heretic Focus**, **M4 tuned**, **INT8** and **Auto** thinking. The native and web clients share one inference service. A model switch also affects any open web tabs. Finish any web turns first.
+Open the studio from the sidebar, the model name, or ⌥⌘M. **Max Plus** is the tuned profile called **Heretic Focus** in older records. Its defaults are **M4 tuned**, **INT8** and **Auto** thinking. The native and web clients share one inference service. A model switch also affects any open web tabs. Finish any web turns first.
 
 ![Model and engine controls](Media/model.jpg)
 
@@ -44,7 +44,7 @@ This editor supports the saved projection calibration workflow. It cannot train 
 
 ## Other local options
 
-- [Search](Search.md) changes Web mode. Deep research uses Exa. Browser uses isolated Brave.
+- [Search](Search.md) changes Web mode. Deep research uses Exa. Browser uses an isolated browser session.
 - [Voice](Voice.md) lives in Settings. Use the speaker under a reply to read aloud and the microphone beside the composer to dictate. Local server mode needs a running, compatible speech service.
 - [Interactive answers](Widgets.md) can be enabled in the composer or Settings. The model may supply native charts, controls and checklists. Controls operate locally and return no data to the model. Invalid payloads appear as code.
 - [Presence](Presence.md) explains optional menu bar and top-of-screen activity. Both are off by default. The overlay uses a native panel below the safe area.

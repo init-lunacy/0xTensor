@@ -98,7 +98,11 @@ struct BenchmarkScores: View {
     let result: BenchmarkResult
     private func label(_ name: String) -> String {
         switch name {
-        case "3.0", "3.1", "3.2", "3.3", "3.4": return "Studio " + name
+        case "3.0": return "Portfolio"
+        case "3.1": return "Cost-aware"
+        case "3.2": return "Adaptive"
+        case "3.3": return "Observed"
+        case "3.4": return "Controlled"
         case "coordinate": return "Coordinate"
         case "random": return "Random"
         default: return name.capitalized
@@ -132,7 +136,7 @@ struct BenchmarkScores: View {
                 DisclosureGroup("Search details") {
                     ForEach(result.scores) { s in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(label(s.id)).fontWeight(.semibold)
+                            Text(label(s.id) + " · " + s.id).fontWeight(.semibold)
                             Text(
                                 "\(s.exact)/\(s.possible) exact optima · \(s.missedStops) costly early stops"
                             )
@@ -157,12 +161,12 @@ struct BenchmarkScores: View {
                                 let score = BenchmarkResult.Score(
                                     name, rows.filter { $0.method == name })
                                 Text(
-                                    name + "  "
+                                    label(name) + "  "
                                         + (score.possible == 0
                                             ? "—"
                                             : score.recovered.formatted(
                                                 .percent.precision(.fractionLength(1))))
-                                ).frame(width: 95, alignment: .trailing)
+                                ).frame(width: 120, alignment: .trailing)
                             }
                         }.font(.caption.monospacedDigit()).padding(.vertical, 3)
                     }

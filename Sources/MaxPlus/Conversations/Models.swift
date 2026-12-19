@@ -25,7 +25,7 @@ enum ChatMode: String, Codable, CaseIterable, Identifiable {
         case .web: "Exa receives search terms and public links derived from this message."
         case .deep: "Exa receives multiple searches and URLs. Max Plus checks passages locally."
         case .browser:
-            "Include a public HTTPS link. An isolated Brave session visits the site without signing in."
+            "Include a public HTTPS link. An isolated browser session visits the site without signing in."
         }
     }
 }

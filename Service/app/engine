@@ -1,0 +1,16 @@
+#!/bin/zsh
+set -eu
+cd "${0:A:h:h}"
+umask 077
+export SPLASH_DATA_DIR="$PWD/.state"
+export PYTHONDONTWRITEBYTECODE=1
+export HF_HUB_OFFLINE=1
+exec "$PWD/runtime/python/bin/python3" -I -B "$PWD/runtime/install/launcher.py" serve \
+  --model imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint \
+  --model-dir "$PWD/../Heretic Focus/models/Heretic-Focus" \
+  --draft-model "$PWD/../Swift Local/models/Qwen4-35B-A3B-DFlash2" \
+  --offline --host 127.0.0.1 --port 8864 --served-model-name swift-heretic-max --announce-served-name \
+  --max-context 64K --max-concurrent-requests 1 --gpu-share 100 \
+  --weights original --max-memory 22G --kv-format int8 --state-format bf16 --cached-states exact \
+  --max-cache-disk 6G --cache-history-spacing 4K --persistent-cache --cache-dir "$PWD/.state/prefix" \
+  --default-reasoning-effort high --strict-thinking auto --idle-release 10m "$@"

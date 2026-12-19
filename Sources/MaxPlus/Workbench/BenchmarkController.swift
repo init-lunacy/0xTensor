@@ -42,7 +42,7 @@ import Observation
     func export() {
         guard let result else { return }
         let save = NSSavePanel()
-        save.nameFieldStringValue = "Studio 3.5 benchmark.jsonl"
+        save.nameFieldStringValue = "0xTensor benchmark.jsonl"
         guard save.runModal() == .OK, let file = save.url else { return }
         do { try result.raw.write(to: file, options: .atomic) } catch {
             issue = error.localizedDescription

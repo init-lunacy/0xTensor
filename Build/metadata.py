@@ -13,8 +13,8 @@ plist = dict(
     CFBundleName="0xTensor",
     CFBundleDisplayName="0xTensor",
     CFBundlePackageType="APPL",
-    CFBundleShortVersionString="3.5.0",
-    CFBundleVersion="16",
+    CFBundleShortVersionString="3.6.0",
+    CFBundleVersion="17",
     CFBundleIconFile="Max.icns",
     NSPrincipalClass="NSApplication",
     NSHighResolutionCapable=True,
@@ -30,6 +30,12 @@ if portable:
     for name in ("Backend", "Stock", "StudioRuntime", "StudioStock"):
         source = "StudioRuntime" if name == "StudioStock" else name
         (contents / f"Resources/{name}.json").write_bytes((reference / f"{source}.json").read_bytes())
+    managed = json.loads((reference / "Backend.json").read_text())
+    service = contents / "Resources/Distribution/Service"
+    for path in sorted(service.rglob("*")):
+        if path.is_file():
+            managed[str(path.relative_to(service))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    (contents / "Resources/ManagedBackend.json").write_text(json.dumps(managed, sort_keys=True))
     plist.update(CFBundleIdentifier="io.github.init-lunacy.0xtensor", MaxPlusPortable=True)
     (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
     sys.exit(0)

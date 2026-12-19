@@ -192,7 +192,7 @@ struct ModelStudio: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 9) {
                 Bloom(size: 29, active: lab.running || lab.benchmark.active)
-                Text("Model Studio 3.5").font(.headline)
+                Text("Model Studio").font(.headline)
             }.padding(.vertical, 15).padding(.leading, 7).padding(.top, standalone ? 18 : 0)
             ForEach(standalone ? [.benchmark, .agents] : StudioPage.allCases) { item in
                 if item == .autopilot || item == .agents { Divider().padding(.vertical, 8) }
@@ -204,7 +204,11 @@ struct ModelStudio: View {
             }
             Spacer()
             if standalone {
-                RuntimeConnection(engine: engine).disabled(lab.benchmark.active)
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Offline", systemImage: "desktopcomputer").font(.headline)
+                    Button("Set up local AI…") { store.setup.offline = false }
+                        .disabled(lab.benchmark.active)
+                }.padding(9)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

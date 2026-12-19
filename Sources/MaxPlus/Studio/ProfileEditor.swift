@@ -16,7 +16,7 @@ struct ProfileEditor: View {
                     Picker("Weights", selection: $profile.weights) {
                         ForEach(Weights.allCases.filter { !$0.custom || $0.available(engine.root) }) {
                             item in
-                            Text(item.label).tag(item).disabled(!item.available(engine.root))
+                            Text(item.displayName).tag(item).disabled(!item.available(engine.root))
                         }
                     }
                     Text(profile.weights.detail).foregroundStyle(.secondary)

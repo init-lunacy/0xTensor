@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: Workspace?
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let workspace else { return .terminateNow }
+        workspace.setup.cancel()
         workspace.voice.stop()
         workspace.lab.shutdown()
         workspace.stop()
@@ -33,7 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Window("0xTensor", id: "main") {
             Group {
                 if store.engine.standalone {
-                    ModelStudio(page: .benchmark)
+                    if store.setup.offline { ModelStudio(page: .benchmark) }
+                    else { FirstRun() }
                 } else {
                     Home().background { PresenceObserver() }
                 }
@@ -43,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     delegate.workspace = store
                     guard !store.engine.standalone else { return }
                     #if DEBUG
+                        if CommandLine.arguments.contains("--check-installation") {
+                            await LabCheck.checkInstallation(store)
+                            return
+                        }
                         if CommandLine.arguments.contains("--verify-auto") {
                             await AutoCheck.run(store)
                             return
@@ -113,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         Settings {
             if store.engine.standalone {
-                RuntimeConnection(engine: store.engine).padding(24).frame(width: 320)
+                Text("Finish setup in the 0xTensor window to configure chat and tools.").padding(28)
             } else {
                 Preferences().environment(store).preferredColorScheme(scheme)
             }

@@ -17,6 +17,7 @@ enum Panel: Identifiable {
 
 @MainActor @Observable final class Workspace {
     let engine = Engine()
+    let setup = LocalSetup()
     let voice = VoiceCenter()
     let lab = OptimizationLab()
     let vault: Vault

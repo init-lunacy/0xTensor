@@ -37,7 +37,7 @@ struct SearchPreferences: View {
         SettingsList {
             SettingsGroup(
                 "Web provider",
-                note: "Deep research uses Exa. Browser opens links in an isolated Brave session."
+                note: "Deep research uses Exa. Browser opens links in an isolated browser session."
             ) {
                 ForEach(SearchProvider.allCases) { item in
                     if item != .exa { SettingDivider() }

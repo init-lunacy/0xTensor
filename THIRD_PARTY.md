@@ -8,6 +8,20 @@ The native app pins its Swift dependencies in [Package.resolved](Package.resolve
 | [swift-cmark](https://github.com/swiftlang/swift-cmark/blob/08ddb528923cc1a6527e02b7a1aee9e516ca749a/COPYING) | 0.9.0 | Markdown parsing |
 | [NetworkImage](https://github.com/gonzalezreal/NetworkImage/blob/2849f5323265386e200484b0d0f896e73c3411b9/LICENSE) | 6.0.1 | Transitive dependency of MarkdownUI |
 
-The full application uses a separately installed Max Plus runtime, stock and tuned engine files, local model assets and a local Highlight.js 11.12.0 asset. The optional GGUF integration uses an existing llama.cpp binary. The [setup guide](Docs/GettingStarted.md) describes their locations. These components and model weights are outside the source package.
+## Bundled runtime
+
+The [MIT license](LICENSE) covers original 0xTensor code. Each upstream component keeps its own license. [Splash 1.8.2](https://github.com/incoai/splash/releases/tag/1.8.2) provides the Metal engine, Python runtime, web assets and Highlight.js. The [adapted chat page](Service/app/chat.html) retains the [Apache 2.0 license](Service/LICENSE) and [upstream notices](Service/THIRD_PARTY_NOTICES).
+
+The [versioned support files](https://github.com/init-lunacy/0xTensor/releases/tag/components-1) supply the tuned Metal library, adapter host, [SymPy](https://github.com/sympy/sympy) and [mpmath](https://github.com/mpmath/mpmath) with their licenses. The [change notice](Build/Distribution/NOTICE.txt) identifies upstream revisions and modifications. The build verifies both [runtime hashes](Build/Distribution/Runtime.sha256).
+
+## Downloaded during setup
+
+| Component | Source and purpose |
+| --- | --- |
+| Model | [Imprint Labs Swift Qwen4 35B-A3B](https://huggingface.co/imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint) is shared by both profiles. [DFlash2](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2) supplies draft tokens. Setup keeps their model cards and licenses. |
+| Max Plus | The projection pack contains edits derived from [Heretic](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic), [Heretic GGUF](https://huggingface.co/OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GGUF) and [Unsloth Qwen4](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF). Setup reconstructs the tuned profile locally and preserves the original checkpoint. |
+| Browser | [Playwright 1.66.0](https://pypi.org/project/playwright/1.66.0/) provides its driver and Node executable. [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) supplies Chrome Headless Shell 160.0.8195.19 directly from Google. |
+
+The [download catalog](Build/Distribution/Catalog.json) pins file locations, sizes and SHA-256 digests. See the [setup guide](Docs/GettingStarted.md) for storage paths. The optional [llama.cpp](https://github.com/ggml-org/llama.cpp) integration uses an existing binary in a configured build.
 
 The native app artwork comes from [Artwork.swift](Build/Artwork.swift). The [gallery](Docs/Media/README.md) describes the sources for the marketing screenshots.

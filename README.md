@@ -4,7 +4,7 @@
 </picture>
 
 <p align="center">
-  <strong>Model Studio 3.5</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  <strong>0xTensor</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 <p align="center">
   <a href="https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg"><strong>Download for Mac ↓</strong></a> &nbsp; · &nbsp;
@@ -20,9 +20,15 @@
 
 **0xTensor** is a native Mac app for chatting with local models and tuning them on Apple silicon. Choose how much you care about accuracy, response time and memory. Model Studio tests configurations against the same questions and shows you where each one gained or lost ground.
 
-> **Start offline.** Drag the app to Applications and choose **Benchmarks → Run comparison**. Benchmarks and Agent research work without weights. Live chat and tuning require a [separate Max Plus runtime and models](Docs/GettingStarted.md#required-local-layout).
->
-> The DMG is ad hoc signed and has no Apple notarization. [Install, check the download or build from source](Docs/GettingStarted.md#install-the-mac-app).
+## From download to first chat
+
+1. [Download the DMG](https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg), drag **0xTensor** into Applications and open it.
+2. Choose **Max Plus** for the tuned profile or **Swift Imprint** for the original checkpoint. Both use Swift Qwen4 35B-A3B.
+3. Click **Download and start**. 0xTensor sets up both profiles, the local engine, vision, math tools and browser. When chat opens, try “Use Python to sum the first 100 squares.”
+
+**For local chat** you’ll need an Apple silicon Mac with macOS 26+, at least 32 GB of unified memory, 48 GB of free APFS storage and a 29 GB first download. Both profiles share the same base weights. No Terminal, Homebrew or model account is needed. Choose **Explore offline** to try Benchmarks and Agent research without the download.
+
+The app is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [Sources and licenses](THIRD_PARTY.md)
 
 ## Try the optimizer
 
@@ -34,7 +40,7 @@ zsh Benchmarks/build.zsh
   < Docs/Auto/Studio35/Proposal.json
 ```
 
-This compares a proposed search policy with the standard Studio 3.4 planner across **96 paired simulations**. In the [recorded result](Docs/Auto/Studio35/Check.json), the proposal did better in 21 cases, worse in 12 and tied in 63. A [larger replication](Docs/Auto/Studio35/Report.md) found no reliable gain, so the original planner stayed in place.
+This compares a proposed search policy with the Controlled planner (revision 3.4) across **96 paired simulations**. In the [recorded result](Docs/Auto/Studio35/Check.json), the proposal did better in 21 cases, worse in 12 and tied in 63. A [larger replication](Docs/Auto/Studio35/Report.md) found no reliable gain, so the original planner stayed in place.
 
 ![Optimizer Bench comparing seven search strategies on 32 simulated problems. The bars show how much of the possible improvement each strategy retained.](Docs/Media/bench.jpg)
 
@@ -42,7 +48,7 @@ The app’s **Benchmarks** tab runs the separate comparison shown above. Each si
 
 ## Tune a model on your Mac
 
-With the [runtime connected](Docs/GettingStarted.md#connect-an-existing-runtime), open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd>. Start in **Optimize** to set your priorities, then open **Autopilot** to choose a model and a search budget.
+After setup, open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd>. Start in **Optimize** to set your priorities, then open **Autopilot** to choose a model and a search budget.
 
 <p align="center">
   <a href="Docs/Media/priorities.jpg"><img src="Docs/Media/priorities.jpg" width="375" alt="Optimize with an accuracy floor, memory limit and adjustable priorities for five metrics"></a>
@@ -80,7 +86,7 @@ Use Exa, Wikipedia or your own SearXNG instance for web searches. Dictate a ques
 
 ![Agent research inbox showing a proposed policy awaiting review, with experiment context set to private](Docs/Media/research.jpg)
 
-Choose **Agent research → Copy MCP configuration**. Add the entry to a client that supports the Model Context Protocol (MCP). An agent can explore search policies, propose a new precision mix or leave an idea for review. The app rechecks each proposal locally. With a runtime connected, you decide whether to start a live experiment and whether to apply its result.
+Choose **Agent research → Copy MCP configuration**. Add the entry to a client that supports the Model Context Protocol (MCP). An agent can explore search policies, propose a new precision mix or leave an idea for review. The app rechecks each proposal locally. After setup, you decide whether to start a live experiment and whether to apply its result.
 
 [Read the agent guide](Docs/AgentGuide.md) · [Inspect the example client](Benchmarks/research_client.py) · [See the replication study](Docs/Auto/Studio35/Report.md)
 
