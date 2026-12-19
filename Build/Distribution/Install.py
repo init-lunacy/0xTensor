@@ -15,7 +15,7 @@ from pathlib import Path
 
 RESOURCES = Path(__file__).resolve().parent
 sys.path.insert(0, str(RESOURCES))
-from Downloads import digest, download, emit
+from Downloads import check_cancelled, digest, download, emit, request_cancel
 
 TARGET = "Swift-Qwen4-35B-A3B-MLX-Imprint"
 INDEX = "model.safetensors.index.json"
@@ -33,6 +33,7 @@ def clone(source, destination):
 def unpack(archive, folder):
     with tarfile.open(archive, "r:gz") as files:
         for entry in files:
+            check_cancelled()
             if not entry.isfile():
                 raise ValueError("Unexpected component in the support package.")
             files.extract(entry, folder, filter="data")
@@ -63,6 +64,7 @@ def strip_projections(source, destination, replaced):
         for start, end in runs:
             src.seek(8 + length + start)
             while start < end:
+                check_cancelled()
                 block = src.read(min(16 << 20, end - start))
                 if not block:
                     raise ValueError("Truncated model data.")
@@ -165,12 +167,8 @@ def install(home, stock):
         emit("Ready", ready=True)
 
 
-def cancel(*_):
-    raise SystemExit(130)
-
-
 if __name__ == "__main__":
-    signal.signal(signal.SIGTERM, cancel)
+    signal.signal(signal.SIGTERM, request_cancel)
     try:
         install(Path(sys.argv[1]), Path(sys.argv[2]))
     except Exception as error:

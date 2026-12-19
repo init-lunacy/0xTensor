@@ -10,7 +10,23 @@ from urllib.parse import urlsplit
 HOSTS = {"huggingface.co", "github.com", "storage.googleapis.com", "files.pythonhosted.org"}
 
 
+# A signal can arrive inside Popen, before the parent owns the child handle.
+# Raise only at checkpoints where an active transfer is covered by finally.
+_cancelled = False
+
+
+def request_cancel(*_):
+    global _cancelled
+    _cancelled = True
+
+
+def check_cancelled():
+    if _cancelled:
+        raise SystemExit(130)
+
+
 def emit(message, **detail):
+    check_cancelled()
     print(json.dumps(dict(message=message, **detail)), flush=True)
 
 
@@ -18,6 +34,7 @@ def digest(path):
     with path.open("rb") as handle:
         checksum = hashlib.sha256()
         while chunk := handle.read(8 << 20):
+            check_cancelled()
             checksum.update(chunk)
         return checksum.hexdigest()
 
@@ -44,6 +61,7 @@ def transfer(item, destination, progress):
         destination.unlink()
     part = destination.with_suffix(".part")
     for attempt in range(3):
+        check_cancelled()
         if size(part) >= expected:
             if size(part) == expected and digest(part) == item["sha256"]:
                 part.rename(destination)
@@ -58,11 +76,13 @@ def transfer(item, destination, progress):
         with subprocess.Popen(command, stderr=subprocess.DEVNULL) as process:
             try:
                 while process.poll() is None:
+                    check_cancelled()
                     progress(size(part))
                     time.sleep(0.35)
             finally:
                 if process.poll() is None:
                     process.terminate()
+        check_cancelled()
         if size(part) == expected:
             if digest(part) == item["sha256"]:
                 part.rename(destination)

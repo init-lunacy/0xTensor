@@ -39,6 +39,20 @@ class InstallerTests(unittest.TestCase):
                 Downloads.transfer(self.item, dest, lambda _: None)
                 self.assertEqual(dest.read_bytes(), b"valid")
 
+    def test_pause_during_spawn_reaps_the_transfer(self):
+        with patch("Downloads._cancelled", False), patch("Downloads.subprocess.Popen") as launch:
+            process = launch.return_value.__enter__.return_value
+            process.poll.return_value = None
+            def interrupt(*args, **kwargs):
+                Downloads.request_cancel()
+                return launch.return_value
+            launch.side_effect = interrupt
+            with self.assertRaises(SystemExit) as stopped:
+                Downloads.transfer(self.item, self.folder / "data", lambda _: self.fail())
+            self.assertEqual(stopped.exception.code, 130)
+            process.terminate.assert_called_once()
+            launch.return_value.__exit__.assert_called_once()
+
     def test_small_files_allow_redirects_but_reject_wrong_content(self):
         dest = self.folder / "tiny"
         part = dest.with_suffix(".part")
