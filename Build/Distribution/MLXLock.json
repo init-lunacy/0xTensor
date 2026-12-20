@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "provider": "mlx-lm-0.32.2-metal-0.33.0-cp313",
+  "wheels": [
+    {
+      "name": "mlx_lm-0.32.2-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/d1/4f/000eefdeb41388782b47e7f39904cf2d9e7e49a60df5e172097c358dba8e/mlx_lm-0.32.2-py3-none-any.whl",
+      "bytes": 546040,
+      "sha256": "5c0991248cfff5872503d74f466d2532dd8cb7fb3670cb9be7a06d7305dadc04"
+    },
+    {
+      "name": "mlx-0.33.0-cp313-cp313-macosx_26_0_arm64.whl",
+      "url": "https://files.pythonhosted.org/packages/d8/4c/0372d5252988a86aa5d24031e3bca49a3e1d6e06044905528dc822162790/mlx-0.33.0-cp313-cp313-macosx_26_0_arm64.whl",
+      "bytes": 682457,
+      "sha256": "d27ded162714cfd4af4a38b07814fc6924846cde823f60efe8dd9e92a17a1b57"
+    },
+    {
+      "name": "mlx_metal-0.33.0-py3-none-macosx_26_0_arm64.whl",
+      "url": "https://files.pythonhosted.org/packages/ca/61/cf1053951a27d0026b634f4ad46b860ff082404c44836e24a6af7ea80d0e/mlx_metal-0.33.0-py3-none-macosx_26_0_arm64.whl",
+      "bytes": 82398488,
+      "sha256": "a9d7fdb8586e99280ab25e3d9b978a00951f8147e8f23e2cec54c85bbd299fb7"
+    },
+    {
+      "name": "sentencepiece-0.2.3-cp313-cp313-macosx_11_0_arm64.whl",
+      "url": "https://files.pythonhosted.org/packages/4e/86/7ccc32fa2059e6d9217e31fe6d502dcb24a5760013f850292f59b85dc115/sentencepiece-0.2.3-cp313-cp313-macosx_11_0_arm64.whl",
+      "bytes": 1426935,
+      "sha256": "80fe42d6ecd3860ee43327de31687f222af8e93f7d66e248d241cf9a0466eb73"
+    },
+    {
+      "name": "protobuf-7.37.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "url": "https://files.pythonhosted.org/packages/ec/5e/92e4f253cdc5a3c5ff1ddddef8342294480e75d7fd36cf3b0329ee21fa67/protobuf-7.37.1-cp310-abi3-macosx_10_9_universal2.whl",
+      "bytes": 486514,
+      "sha256": "e68478a816f168492354ee05fea56fd114ecf3d19014a9e8bd2afb15ecb82713"
+    }
+  ]
+}

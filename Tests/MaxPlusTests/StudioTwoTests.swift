@@ -72,6 +72,8 @@ private func completed(
         recurrent: false)
     options.source = .imported(asset)
     options.backends = StudioBackend.allCases
+    #expect(throws: AppFailure.self) { try ParameterSpace(options) } // MLX-LM cannot load GGUF.
+    options.backends = [.tuned, .stock, .llama]
     let imported = try ParameterSpace(options)
     #expect(!options.supported.contains(.weights) && !options.supported.contains(.cache))
     let all = try (0..<imported.count).map { try imported.trial($0) }

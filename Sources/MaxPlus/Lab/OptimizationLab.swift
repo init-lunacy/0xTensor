@@ -127,7 +127,7 @@ import UniformTypeIdentifiers
     func perform(
         _ store: Workspace, restore: Bool, body: @escaping @MainActor () async throws -> Void
     ) {
-        guard !running, !store.busy, !store.locked, !store.importing, !store.engine.loading, store.ready
+        guard !running, !store.busy, !store.locked, !store.importing, !store.engine.loading, !store.setup.running, store.ready
         else {
             issue = "Finish the current task before starting another."
             return
@@ -139,11 +139,15 @@ import UniformTypeIdentifiers
         let engine = store.engine
         let before = engine.profile
         let wasOnline = engine.online
+        let activityID = UUID()
+        store.presence.begin(id: activityID, category: .tune)
         job = Task {
             let activity = ProcessInfo.processInfo.beginActivity(
                 options: [.userInitiated, .idleSystemSleepDisabled],
                 reason: "Measuring local model performance")
             defer {
+                store.presence.finish(id: activityID, outcome:
+                    Task.isCancelled || closing ? .cancelled : issue == nil ? .succeeded : .failed)
                 ProcessInfo.processInfo.endActivity(activity)
                 running = false
                 job = nil

@@ -8,12 +8,14 @@ On macOS 26 with Swift 6.2 or later and the macOS 26 SDK, run these commands fro
 
 ```sh
 python3 -B Build/Distribution/test_install.py
+python3 -B Build/test_llama_portable.py
+python3 -B Build/test_mlx_provider.py
 swift test --disable-automatic-resolution -j 5
 zsh Benchmarks/build.zsh
 .build/OptimizerBench research check < Docs/Auto/Studio35/Proposal.json
 ```
 
-The checkout includes the recorded fixtures used by the default tests. Four optional tests require separate inputs or services. See [build 15 verification](Docs/Build15.md) for the expected coverage. The [full installation checks](Docs/Engineering.md#building-locally) need additional runtime trees and the preserved 3.4 reference.
+The checkout includes the recorded fixtures used by the default tests. Optional tests require separate inputs or services. Set `MAXPLUS_HUB_LIVE_TEST=1` to include a public catalog query and a tiny verified download. See [build 15 verification](Docs/Build15.md) for the expected coverage. The [full installation checks](Docs/Engineering.md#building-locally) need additional runtime trees and the preserved 3.4 reference.
 
 To verify the recorded 3.5 analysis independently, use Python 3 from the project root.
 
@@ -39,6 +41,6 @@ Review the staged files for private paths, chats, credentials, deployment-specif
 
 ## Releases
 
-The [Mac workflow](.github/workflows/ci.yml) runs the Swift suite on pull requests and pushes to main. Documentation-only changes skip the Mac runner. A version tag such as `v3.5.0` runs the suite and [packages the public build](Build/dmg.zsh) on one Apple silicon runner. Only the tag job can publish a release. Update the bundle version in [metadata.py](Build/metadata.py) and review the [release notes](Build/Release.md) before tagging.
+The [Mac workflow](.github/workflows/ci.yml) runs the Swift suite on pull requests and pushes to main. Documentation-only changes skip the Mac runner. A version tag such as `v3.5.0` runs the suite and [packages the public build](Build/dmg.zsh) on one Apple silicon runner. The tag job publishes a new release automatically. For a prerelease created from an already tested portable image, publish the exact image and its checksum against the tested commit. If that prerelease already exists, the tag job verifies its download and leaves the assets intact. Update the bundle version in [metadata.py](Build/metadata.py) and review the [release notes](Build/Release.md) before tagging.
 
 Run `zsh Build/dmg.zsh` locally to test packaging. The builder verifies the app signature, exercises the bundled optimizer on 96 simulations and verifies the disk image and checksum. Never distribute a configured build. It records a local installation path.

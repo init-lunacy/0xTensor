@@ -38,7 +38,8 @@ struct EngineStats: Decodable, Sendable {
         case failed(String)
     }
     private(set) var root: URL
-    private(set) var standalone = Bundle.main.object(forInfoDictionaryKey: "MaxPlusPortable") as? Bool == true
+    private(set) var standalone =
+        Bundle.main.object(forInfoDictionaryKey: "MaxPlusPortable") as? Bool == true
     private(set) var profile = Profile()
     private(set) var phase = Phase.stopped
     private(set) var stats: EngineStats?
@@ -53,21 +54,18 @@ struct EngineStats: Decodable, Sendable {
         root = URL(filePath: path).resolvingSymlinksInPath()
     }
     /// Never persist or execute a folder supplied by a document or an agent.
-    func connectInstallation(_ folder: URL) async throws {
+    func connectInstallation(_ folder: URL, selecting: Profile? = nil) async throws {
         guard standalone else { return }
         let path = folder.resolvingSymlinksInPath()
+        let selected = selecting ?? Profile.preferred
         try await Task.detached {
-            let stock = RuntimeChoice.stock.directory(path)
-            try Listener.verifyInstallation(path)
-            try Listener.verifyInstallation(path, manifestName: "StudioRuntime")
-            try Listener.verifyInstallation(stock, manifestName: "Stock")
-            try Listener.verifyInstallation(stock, manifestName: "StudioStock")
-            guard Profile.preferred.weights.available(path),
-                FileManager.default.isReadableFile(atPath: stock.appending(path: "models/Qwen4-35B-A3B-DFlash2/model.safetensors").path) else {
-                throw AppFailure("Install the selected model and its draft before connecting.")
-            }
+            try RuntimeIntegrity.verify(path, stock: true)
+            // Explicit switches already hashed the import in ModelCatalog.
+            try selected.verifyModel(at: path, thorough: selecting == nil)
         }.value
+        try Task.checkCancellation()
         root = path
+        if let selecting { profile = selecting }
         standalone = false
     }
 
@@ -100,27 +98,10 @@ struct EngineStats: Decodable, Sendable {
             guard let self else { return }
             do {
                 let active = try await Task.detached {
-                    try Listener.verifyInstallation(path)
-                    if requested.runtime == .stock {
-                        try Listener.verifyInstallation(
-                            requested.runtime.directory(path), manifestName: "Stock")
-                    }
-                    try requested.discovery?.verify()
-                    if let deployment = requested.deployment {
-                        try Listener.verifyInstallation(path, manifestName: "StudioRuntime")
-                        if requested.runtime == .stock {
-                            try Listener.verifyInstallation(
-                                requested.runtime.directory(path), manifestName: "StudioStock")
-                        }
-                        try deployment.verify(requested, root: path)
-                    } else {
-                        guard requested.weights.available(path),
-                            requested.discovery == nil || requested.weights == .focus
-                        else {
-                            throw AppFailure(
-                                "Missing weights. Open Model Studio to choose an installed model.")
-                        }
-                    }
+                    try RuntimeIntegrity.verify(
+                        path, stock: requested.runtime == .stock,
+                        studio: requested.deployment != nil)
+                    try requested.verifyModel(at: path)
                     return try Listener.hasListener()
                 }.value
                 try Task.checkCancellation()
@@ -138,10 +119,10 @@ struct EngineStats: Decodable, Sendable {
                     }
                     do {
                         if !online {
-                            try await Listener.confirm()
                             try await Task.detached {
                                 try Listener.verify(at: path, runtime: requested.runtime)
                             }.value
+                            try await Listener.confirm()
                         }
                         let fresh = try await EngineStats.read()
                         try Task.checkCancellation()
@@ -187,26 +168,8 @@ struct EngineStats: Decodable, Sendable {
         let task = Process()
         task.executableURL = URL(filePath: "/bin/zsh")
         task.currentDirectoryURL = root
-        task.arguments = ["-f", guardian.path, "Start Heretic Max Plus.command"]
-        if let deployment = profile.deployment {
-            try deployment.validate(profile)
-            task.arguments =
-                ["-f", guardian.path, "--profile"]
-                + (try deployment.backend.adapter.arguments(profile, deployment, root))
-        } else if profile != Profile() {
-            task.arguments =
-                [
-                    "-f", guardian.path, "--profile", profile.directory(root).path,
-                    profile.runtime.rawValue, profile.compactKV ? "nvfp4" : "int8",
-                    profile.weights == .adapter ? "yes" : "no", profile.key, profile.routing.rawValue,
-                ] + (profile.discovery?.launchArguments ?? [])
-        }
-        task.environment = [
-            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "HOME": NSHomeDirectory(),
-            "STUDIO_ALLOWANCE": String(profile.deployment?.allowance ?? 100),
-            "STUDIO_CONCISE": profile.deployment?.concise == true ? "1" : "0",
-            "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8", "USER": NSUserName(),
-        ]
+        task.arguments = ["-f", guardian.path] + (try profile.guardianArguments(at: root))
+        task.environment = profile.launchEnvironment(home: NSHomeDirectory())
         task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
         try task.run()
@@ -241,14 +204,7 @@ struct EngineStats: Decodable, Sendable {
         }
         let old = process
         stop()
-        for _ in 0..<100 {
-            if old?.isRunning != true {
-                let active = try await Task.detached { try Listener.hasListener() }.value
-                if !active { return }
-            }
-            try await Task.sleep(for: .milliseconds(150))
-        }
-        throw AppFailure("The local server is still stopping. Please retry in a moment.")
+        try await Listener.waitForShutdown(of: old)
     }
     func activate(_ next: Profile) async throws {
         if online && next == profile { return }

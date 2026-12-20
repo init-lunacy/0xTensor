@@ -1,13 +1,34 @@
-# Menu bar and activity indicator
+# Presence and background completion
 
-[Documentation](README.md) · [Voice](Voice.md)
+Presence is an event-driven, content-free companion to the workspace. The menu bar, top-of-display capsule and native completion alerts read the same operation state. Neither surface creates an inference request or a status polling loop.
 
-In **Settings → General**, turn on **Show Max Plus in the menu bar** or **Show activity at the top of the display**. Both are optional.
+## Lifecycle hooks
 
-The bloom reproduces the original artwork's ten Bezier petals and palette in SwiftUI. Each petal has its own shallow 3D hinge and phase. Only active blooms schedule animation frames (at most 30 fps); idle, background and Reduce Motion use a still mark. The app icon artwork is unchanged.
+`Workspace.presence` owns `PresenceCenter`. Generate a UUID for each real operation and retain it through cancellation and failure:
 
-The native menu bar label reports lock, thinking, voice, optimization and engine states. Its menu includes New Chat, Model Studio, engine status and stopping a response with standard keyboard shortcuts.
+```swift
+let id = UUID()
+store.presence.begin(id: id, category: .catalog)
+store.presence.update(id: id, progress: 0.4) // optional; 0…1
+store.presence.finish(id: id, outcome: .succeeded) // or .failed / .cancelled
+```
 
-The top activity indicator is off by default. Enable **Show activity at the top of the display** in General preferences. It uses public AppKit APIs in a click-through, nonactivating NSPanel. It never becomes the key window or intercepts typing. Placement uses the main window's screen (or the system main screen), clamps to visible display bounds and stays below both the menu bar and camera safe area. Display changes trigger repositioning. It works on screens without a notch and in full-screen spaces.
+Categories are `.chat`, `.setup`, `.tune`, and `.catalog`. Begin and finish belong at the actual operation boundary; a disappearing view or `busy == false` is not evidence of success. Unknown or already finished IDs are ignored. IDs cannot be reused within an app session. Progress is clamped; nonfinite and unknown progress become indeterminate. Setup and optimization progress also bridge from their existing observed state. There is no timer for progress.
 
-Only fixed activity labels appear; no user text, transcripts, filenames or model paths enter the indicator. The panel is excluded from window sharing as defense in depth (this is not a guarantee against every screen-capture mechanism). Lock, idle, disabling the preference, session deactivation, sleep and observer removal hide it. Screen and session notification tokens are released with the presenter.
+Only category, operation ID, progress and outcome cross this boundary. Do not add prompts, response previews, conversation titles, filenames, download URLs, model paths or raw errors. Failure details stay in the main app. Failed and successful operations briefly remain in the capsule; cancelled operations disappear quietly. Remaining active work takes priority over a completion. Ready and voice-ready states do not occupy the top of the screen.
+
+## Display and control center
+
+`PresenceObserver` must be attached outside the setup/main-workspace conditional. It owns one nonactivating, click-through AppKit panel and the notification delegate. The panel follows the main display and respects the screen’s menu bar and camera safe area. It never steals keyboard focus; it is excluded from screen sharing. The original Bloom petals animate only for active work, settle when done, and honor Reduce Motion. The panel uses the same system preference for its entrance.
+
+`MenuBarExtra` uses `.menuBarExtraStyle(.window)` to host `QuickMenu`. The control center shows the selected model, actual engine state, memory, context, last measured decode rate, thermal state and memory pressure. Missing metrics remain unavailable. Stop buttons act on the current response, optimization or setup. Unload calls the engine’s existing `drain()` boundary: only an owned, idle engine can stop, and the engine rechecks active requests. An external engine remains under its launcher’s control. Unload stops the owned service; it is not an unsupported weights-only API.
+
+## Native notification policy
+
+Each category is off by default. Opting in and granting macOS permission are separate explicit controls in Settings. Permission is requested only by the “Allow macOS notifications…” button. Native delivery is available in the bundled app, not a SwiftPM test executable.
+
+Only real success and failure outcomes qualify. Delivery requires all of: category opted in, OS authorization, another application active, workspace unlocked, and the macOS user session active. Gates are rechecked after the authorization await. Notifications contain a fixed category summary and no sound. Foreground presentation is suppressed. Each operation ID is attempted once; lock and sleep remove this session’s pending and delivered presence alerts. Clicking an alert opens the main window; normal unlocking still applies. System Focus, banner preferences and notification scheduling remain under macOS control.
+
+## Verification
+
+`swift test --filter Presence` covers lifecycle identity/deduplication, unknown callbacks, true cancellation, progress bounds, concurrent work priority and each notification privacy gate. Manual bundled-app checks remain necessary for permission prompts, banners, click-to-reopen, screen locking, multiple displays, camera placement and Reduce Motion. Source and unit tests cannot verify those OS presentation details.

@@ -150,7 +150,7 @@ enum ChatClient {
     static func finish(_ partial: Turn, elapsed: Double, purpose: Purpose) throws -> Turn {
         var turn = partial
         turn.seconds = elapsed
-        if turn.answer.isEmpty {
+        if turn.answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             guard purpose == .benchmark else {
                 throw AppFailure("No answer came back. Try again or increase thinking.")
             }

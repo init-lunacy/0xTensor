@@ -3,7 +3,11 @@
 set -eu
 unsetopt BG_NICE
 umask 077
-[[ $# == 6 || $# == 9 || $# == 15 || $# == 16 ]]
+# Validate the adapter's complete argument shape before touching ports or files.
+case "${2:-}:$#" in
+  tuned:6|stock:6|tuned:9|stock:9|tuned:15|stock:15|mlx:12|llama:15|llama:16) ;;
+  *) exit 2 ;;
+esac
 model=$1
 variant=$2
 format=$3
@@ -31,7 +35,7 @@ fi
 [[ "$key" =~ '^[a-zA-Z0-9-]+$' && ( -f "$model/config.json" || ( "$model" == *.gguf && -f "$model" ) ) ]]
 [[ "$format" == int8 || "$format" == nvfp4 || "$format" == bf16 ]]
 case "$variant" in
-  llama) runtime="$PWD/runtime" ;;
+  llama|mlx) runtime="$PWD/runtime" ;;
   tuned) runtime="$PWD/runtime" ;;
   stock) runtime="${PWD:h}/Swift Local/runtime" ;;
   *) exit 2 ;;
@@ -61,7 +65,13 @@ trap 'exit 0' INT TERM HUP
 export SPLASH_DATA_DIR="$PWD/.state/studio35/$key"
 export PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1
 mkdir -p "$SPLASH_DATA_DIR"
-if [[ "$variant" == llama ]]; then
+if [[ "$variant" == mlx ]]; then
+  [[ "$route" != standard && "$adapter" == no && -f "$model/config.json" ]]
+  export STUDIO_TEXT_ONLY=1
+  "$runtime/python/bin/python3" -I -B "${0:A:h}/MLXHost.py" --model "$model" \
+    --home "$HOME/Library/Application Support/0xTensor/Providers" --port 8864 --context 8192 &
+elif [[ "$variant" == llama ]]; then
+  export STUDIO_CONTEXT=8192
   [[ "$route" != standard && "$adapter" == no && "$model" == *.gguf ]]
   "$runtime/python/bin/python3" -I -B "${0:A:h}/LlamaHost.py" "$model" "${13}" "${14}" "${15}" "${16:-${14}}" &
 else

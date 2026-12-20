@@ -30,12 +30,18 @@ enum StudioHardware {
     }
     static var chip: String { MTLCreateSystemDefaultDevice()?.name ?? "Unknown Metal device" }
     static var llamaAvailable: Bool {
-        Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") != nil
-            && FileManager.default.isExecutableFile(atPath: LlamaBackend.binary)
+        let manager = FileManager.default
+        guard manager.isExecutableFile(atPath: LlamaBackend.binary) else { return false }
+        if LlamaBackend.bundled {
+            guard let resources = Bundle.main.resourceURL else { return false }
+            return manager.isReadableFile(atPath: resources.appending(path: "Llama.json").path)
+        }
+        return Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") != nil
     }
     static func availability(_ source: StudioSource) -> [StudioBackend] {
         StudioBackend.allCases.filter { backend in
             if backend == .llama && !llamaAvailable { return false }
+            if backend == .mlxLM && Bundle.main.url(forResource: "MLXLock", withExtension: "json", subdirectory: "Distribution") == nil { return false }
             return backend.adapter.accepts(source)
         }
     }
@@ -55,13 +61,7 @@ enum StudioHardware {
         return device
     }
     static func stamp(_ options: StudioOptions, root: URL) throws -> DeviceStamp {
-        try Listener.verifyInstallation(root)
-        try Listener.verifyInstallation(root, manifestName: "StudioRuntime")
-        if options.backends.contains(.stock) {
-            try Listener.verifyInstallation(RuntimeChoice.stock.directory(root), manifestName: "Stock")
-            try Listener.verifyInstallation(
-                RuntimeChoice.stock.directory(root), manifestName: "StudioStock")
-        }
+        try RuntimeIntegrity.verify(root, stock: options.backends.contains(.stock))
         if options.backends.contains(.llama) {
             try Deployment(source: options.source, backend: .llama).verifyLlama()
         }
@@ -80,7 +80,8 @@ enum StudioHardware {
         }
         var dependencies = [String]()
         for resource in [
-            "Backend.json", "Stock.json", "StudioRuntime.json", "StudioStock.json", "StudioImport.py",
+            RuntimeIntegrity.backend(at: root) + ".json", "Stock.json", "StudioRuntime.json",
+            "StudioStock.json", "StudioImport.py", "Guardian.zsh",
             "Managed.zsh", "Adapter.py", "LlamaHost.py", "Discovery.py", "Calibrate.py",
             "Routing/apex.py", "Routing/experiment.py", "Routing/finite.py", "Routing/compatibility.py",
             "Routing/accelerate.py",
@@ -90,12 +91,21 @@ enum StudioHardware {
             }
             dependencies.append(StudioFiles.digest(try Data(contentsOf: base.appending(path: resource))))
         }
-        dependencies.append(Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") as? String ?? "-")
+        if LlamaBackend.bundled, let resources = Bundle.main.resourceURL {
+            dependencies.append(StudioFiles.digest(try Data(contentsOf: resources.appending(path: "Llama.json"))))
+        } else {
+            dependencies.append(Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") as? String ?? "-")
+        }
+        if options.backends.contains(.mlxLM), let resources = Bundle.main.resourceURL {
+            for file in ["MLXHost.py", "Distribution/MLX.py", "Distribution/MLXLock.json"] {
+                dependencies.append(StudioFiles.digest(try Data(contentsOf: resources.appending(path: file))))
+            }
+        }
         var inputs = [options.source.id]
-        var directories = [
+        var directories: [URL] = options.source.asset == nil ? [
             Weights.focus.directory(root),
             root.deletingLastPathComponent().appending(path: "Swift Local/models/Qwen4-35B-A3B-DFlash2"),
-        ]
+        ] : []
         if options.source.asset == nil {
             guard options.source.weights.available(root) else {
                 throw AppFailure("Starting checkpoint is missing.")

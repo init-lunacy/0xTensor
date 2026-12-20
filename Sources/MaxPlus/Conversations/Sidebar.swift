@@ -181,6 +181,7 @@ struct Sidebar: View {
     private var footer: some View {
         VStack(spacing: 2) {
             Divider().padding(.bottom, 6)
+            shortcut("Models", "square.stack.3d.up", "⌥⌘L") { store.panel = .models }.disabled(!store.ready)
             shortcut("Model Studio", "slider.horizontal.3", "⌥⌘M") { store.panel = .studio }
                 .disabled(!store.ready)
             shortcut("Memory", "brain", "⇧⌘M") { store.panel = .memory }.disabled(!store.ready)

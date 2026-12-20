@@ -4,10 +4,11 @@
 </picture>
 
 <p align="center">
-  <strong>0xTensor</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  <strong>0xTensor 4.0 Beta 1</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 <p align="center">
-  <a href="https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg"><strong>Download for Mac ↓</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg"><strong>Download the beta for Mac ↓</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1">Release notes</a> &nbsp; · &nbsp;
   <a href="Docs/GettingStarted.md">Setup</a> &nbsp; · &nbsp;
   <a href="Docs/AgentGuide.md">Agents</a> &nbsp; · &nbsp;
   <a href="Docs/README.md">Docs</a>
@@ -20,15 +21,32 @@
 
 **0xTensor** is a native Mac app for chatting with local models and tuning them on Apple silicon. Choose how much you care about accuracy, response time and memory. Model Studio tests configurations against the same questions and shows you where each one gained or lost ground.
 
+**Before you install** · Apple silicon, macOS 26 or later. This beta is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [SHA-256](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Stable release](https://github.com/init-lunacy/0xTensor/releases/latest)
+
 ## From download to first chat
 
-1. [Download the DMG](https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg), drag **0xTensor** into Applications and open it.
-2. Choose **Max Plus** for the tuned profile or **Swift Imprint** for the original checkpoint. Both use Swift Qwen4 35B-A3B.
-3. Click **Download and start**. 0xTensor sets up both profiles, the local engine, vision, math tools and browser. When chat opens, try “Use Python to sum the first 100 squares.”
+<p align="center">
+  <a href="Docs/Media/install-4.png"><img src="Docs/Media/install-4.png" width="400" alt="Disk image layout with 0xTensor on the left and Applications on the right"></a>
+  <a href="Docs/Media/setup-4.png"><img src="Docs/Media/setup-4.png" width="400" alt="First launch offers Max Plus, Swift Imprint, Hugging Face and offline exploration"></a>
+</p>
 
-**For local chat** you’ll need an Apple silicon Mac with macOS 26+, at least 32 GB of unified memory, 48 GB of free APFS storage and a 29 GB first download. Both profiles share the same base weights. No Terminal, Homebrew or model account is needed. Choose **Explore offline** to try Benchmarks and Agent research without the download.
+1. [Download the disk image](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg), drag **0xTensor** to **Applications**, eject the disk and open the app. No Terminal or Homebrew required.
+2. Choose one of the paths below. The app handles the runtime and downloads.
+3. When chat says **Ready**, try “What is 814 × 27?” The answer is **21,978**. With Max Plus, click the activity indicator to inspect the calculation.
 
-The app is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [Sources and licenses](THIRD_PARTY.md)
+| Start with | Best for | What you need |
+| --- | --- | --- |
+| **Max Plus** or **Swift Imprint** | Chat with images, PDFs, local tools and the full tuning workflow | 32 GB unified memory, 48 GB free on APFS and a shared 29 GB download |
+| **Browse Hugging Face models** | Smaller text models in GGUF or MLX-LM format | Space for the model plus about 4 GB for setup. [Check compatibility](Docs/EngineProviders.md) |
+| **Explore offline** | Compare optimization strategies before installing a model | No model download |
+
+## Find a model that fits
+
+Open **Models** and search Hugging Face. **Fits my Mac** estimates memory and storage for variants on the current page. Compare two options, review the license and select **Install**. After the download, choose **Library → Test and use**. The app checks for a local reply before saving the new default.
+
+[![0xTensor showing two GGUF quantizations with download sizes and estimated memory use on an Apple M4](Docs/Media/models-4.png)](Docs/GettingStarted.md#choose-a-smaller-model-in-40)
+
+[Browse and install models](Docs/Hub.md) · [Updates and repair](Docs/Updates.md) · [4.0 verification results](Docs/Verification40.md)
 
 ## Try the optimizer
 
@@ -52,7 +70,7 @@ After setup, open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kb
 
 <p align="center">
   <a href="Docs/Media/priorities.jpg"><img src="Docs/Media/priorities.jpg" width="375" alt="Optimize with an accuracy floor, memory limit and adjustable priorities for five metrics"></a>
-  <a href="Docs/Media/autopilot.jpg"><img src="Docs/Media/autopilot.jpg" width="375" alt="Autopilot with Heretic Focus, two Splash engines and a Balanced budget of 16 pilots"></a>
+  <a href="Docs/Media/autopilot.jpg"><img src="Docs/Media/autopilot.jpg" width="375" alt="Autopilot with Max Plus, two Splash engines and a Balanced budget of 16 pilots"></a>
 </p>
 
 1. **Screen a few settings.** Choose **Quick** and turn off **Protected benchmark** for a short trial. Studio can show promising settings, but this run cannot select a replacement.
@@ -66,6 +84,11 @@ On the [M4 test machine](Docs/Auto/Studio34/Report.md#live-m4-audit), halving th
 ## Chat with files and code
 
 Ask a question about a PDF, attach an image or use the local calculator, Python and SymPy tools. With **Settings → Answers → Interactive answers** enabled, a reply can include charts, sliders or checklists. You can explore them without sending another message.
+
+<p align="center">
+  <a href="Docs/Media/building-4.png"><img src="Docs/Media/building-4.png" width="400" alt="The app shows a chart placeholder while the answer streams"></a>
+  <a href="Docs/Media/chart-4.png"><img src="Docs/Media/chart-4.png" width="400" alt="The completed weekly distance chart with interactive point selection"></a>
+</p>
 
 ![A sample Swift conversation in dark mode with syntax highlighting, a copy button and pinned chats](Docs/Media/code.jpg)
 
@@ -99,6 +122,6 @@ Choose **Agent research → Copy MCP configuration**. Add the entry to a client 
 | Reproduce the measurements | [Evidence by version](Docs/README.md#research-and-verification) |
 | Change the app or add a test | [Contributing](CONTRIBUTING.md) |
 
-<sub>Captured in the native Mac app with sample conversations. The benchmark panel shows a local simulation. The research inbox shows an inactive example. [Screenshot details](Docs/Media/README.md)</sub>
+<sub>Captured in the native Mac app with sample conversations. The benchmark panel shows a local simulation. The research inbox is shown for illustration. [Screenshot details](Docs/Media/README.md)</sub>
 
-[MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/latest)
+[MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1)

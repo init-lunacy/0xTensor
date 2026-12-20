@@ -55,7 +55,7 @@ struct BuiltArtifacts {
             let script = Bundle.main.url(
                 forResource: recipe == nil ? "Calibrate" : "Discovery", withExtension: "py")
         else { throw AppFailure("The calibration tool is missing.") }
-        try await Task.detached { try Listener.verifyInstallation(root) }.value
+        try await Task.detached { try RuntimeIntegrity.verify(root, studio: false) }.value
         try Task.checkCancellation()
         let process = Process()
         let pipe = Pipe()

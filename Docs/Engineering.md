@@ -10,8 +10,12 @@ The Mac app owns interaction and engine access. The optimizer chooses the next j
 
 | To change | Start here | Boundary to keep |
 | --- | --- | --- |
+| Model discovery | [ModelBrowser](../Sources/MaxPlus/Models/ModelBrowser.swift) → [ModelDiscovery](../Sources/MaxPlus/Models/ModelDiscovery.swift) → [HubClient](../Sources/MaxPlus/Hub/HubClient.swift) | Requests identify a specific publisher and revision. The hardware fit check is a planning estimate. |
+| Installation and switching | [ModelCatalog](../Sources/MaxPlus/Models/ModelCatalog.swift) → [ModelImport](../Sources/MaxPlus/Workbench/ModelImport.swift) → [Backends](../Sources/MaxPlus/Optimizer/Backends.swift) | Downloads resume separately from import. Activate a default baseline only after a local probe. Optimized profiles retain the protected gate. |
+| Activity and completion | [PresenceCenter](../Sources/MaxPlus/Presence/PresenceCenter.swift) → [System integration](Presence.md) | Send operation IDs, state and progress only. |
+| App updates | [Updates](../Sources/MaxPlus/Updates/Updates.swift) → [Distribution](Distribution.md) | A trusted key enables Sparkle. Model files have an independent lifecycle. |
 | First launch | [FirstRun](../Sources/MaxPlus/Setup/FirstRun.swift) → [LocalSetup](../Sources/MaxPlus/Setup/LocalSetup.swift) → [Bootstrap](../Build/Distribution/Bootstrap.zsh) | The UI owns selection, cancellation and startup. The signed bundle supplies Python and pins both engine archives. |
-| Model installation | [Downloads](../Build/Distribution/Downloads.py) → [Install](../Build/Distribution/Install.py) → [Listener](../Sources/MaxPlus/Engine/Listener.swift) | Resume by digest, assemble profiles with APFS clones, check the edited shards and publish atomically. Managed and external installations have distinct service manifests. |
+| Model installation | [Downloads](../Build/Distribution/Downloads.py) → [Install](../Build/Distribution/Install.py) → [RuntimeIntegrity](../Sources/MaxPlus/Engine/RuntimeIntegrity.swift) | Resume by digest, assemble profiles with APFS clones, check the edited shards and publish atomically. Managed and external installations have distinct service manifests. |
 | Local tools and web chat | [Service](../Service/app/server.py) | Only the portable build ships this copy. Configured builds continue to use their original service. |
 | Chat, attachments or memory | [Workspace](../Sources/MaxPlus/Application/Workspace.swift) → [ChatContext](../Sources/MaxPlus/Chat/ChatContext.swift) → [Transport](../Sources/MaxPlus/Engine/Transport.swift) | The workspace owns the active turn and ordered saves. Only saved local chats with memory enabled can use recall. |
 | Network policy | [PrivateHTTP](../Sources/MaxPlus/Engine/PrivateHTTP.swift), [SearchBridge](../Sources/MaxPlus/Search/SearchBridge.swift), [LocalSpeechClient](../Sources/MaxPlus/Voice/LocalSpeechClient.swift) | Every service has a separate session. Redirects, cookies and credential storage are disabled. Only local destinations bypass proxies. |
@@ -132,6 +136,14 @@ Follow a run from `Studio/AutoView.swift` through `AutoOptions.protected` and `O
 6. `Preferences/Preferences.swift` owns the settings, curated memory, and engine status views. `Components/` provides shared controls, appearance, file actions, previews and the menu bar item.
 
 ## Service lifetime and trust
+
+| Step | Owner | Contract |
+| --- | --- | --- |
+| Verify files | [RuntimeIntegrity](../Sources/MaxPlus/Engine/RuntimeIntegrity.swift) | Use the managed service manifest for Local and Core. Studio fingerprints the same manifest. Verify stock components when selected. |
+| Select and launch | [EngineLaunch](../Sources/MaxPlus/Engine/EngineLaunch.swift) → [Guardian](../Resources/Guardian.zsh) → [Managed](../Resources/Managed.zsh) | The default profile uses the headless launcher. Each other profile produces a typed adapter argument list. Test the actual shell boundary when adding a backend. |
+| Admit a connection | [Listener](../Sources/MaxPlus/Engine/Listener.swift) | Bind the router to 8863 and the selected runtime to 8864. Check loopback, process owner, working directory and the binary for each role. |
+| Exchange a turn | [Transport](../Sources/MaxPlus/Engine/Transport.swift) → [Evidence](../Sources/MaxPlus/Optimizer/Evidence.swift) | Commit only terminal streams. Measured Studio turns must confirm the requested policy before the evaluator accepts them. |
+| Switch or repair | [Engine](../Sources/MaxPlus/Engine/Engine.swift) → [LocalSetup](../Sources/MaxPlus/Setup/LocalSetup.swift) | Drain owned idle engines and wait for both sockets. After a failed repair, recheck files before attempting to restore the previous profile. |
 
 `Engine/Engine.swift` checks the build-time manifest, reuses a verified running server or launches the packaged guardian from the backend directory with fixed arguments. The guardian runs the original launcher with `--headless` and watches its parent. Stop, quit or loss of the parent asks the owned launcher to clean up. Disconnect leaves independently launched processes alone. The existing engine enforces the 64K context, 22 GiB memory budget, INT8 KV, BF16 state, DFlash2, persistent cache and ten-minute idle release.
 

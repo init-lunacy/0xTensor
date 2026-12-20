@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: Workspace?
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let workspace else { return .terminateNow }
+        workspace.catalog.pause()
         workspace.setup.cancel()
         workspace.voice.stop()
         workspace.lab.shutdown()
@@ -37,12 +38,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if store.setup.offline { ModelStudio(page: .benchmark) }
                     else { FirstRun() }
                 } else {
-                    Home().background { PresenceObserver() }
+                    Home()
                 }
-            }.environment(store)
+            }.background { PresenceObserver() }.environment(store)
                 .preferredColorScheme(scheme)
                 .task(id: store.engine.standalone) {
                     delegate.workspace = store
+                    #if DEBUG
+                    if CommandLine.arguments.contains("--experience-preview") {
+                        await ExperiencePreview.run(store)
+                        return
+                    }
+                    #endif
+                    store.updates.attach(to: store)
                     guard !store.engine.standalone else { return }
                     #if DEBUG
                         if CommandLine.arguments.contains("--check-installation") {
@@ -64,6 +72,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     #endif
                     await store.start()
                 }
+                .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in
+                    store.checkpointResponse()
+                }
                 .onReceive(
                     NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
                 ) { _ in
@@ -73,8 +84,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
         }.windowStyle(.hiddenTitleBar).defaultSize(width: 1130, height: 770)
             .commands {
+                CommandGroup(after: .appInfo) {
+                    Button("Check for Updates…") {
+                        Task {
+                            await store.updates.check()
+                            if store.updates.available != nil && !store.updates.busy {
+                                store.updates.review()
+                            } else {
+                                let alert = NSAlert()
+                                alert.messageText = store.updates.message ?? "Finish active work before updating."
+                                alert.runModal()
+                            }
+                        }
+                    }.disabled(store.updates.checking)
+                }
                 if !store.engine.standalone {
                     CommandGroup(replacing: .newItem) {
+                        Button("Models…") { store.panel = .models }.keyboardShortcut("l", modifiers: [.command, .option]).disabled(store.locked || !store.ready)
                         Button("New Chat") { store.newChat() }.keyboardShortcut("n").disabled(store.locked)
                         Button("Attach Files…") { store.pick() }.keyboardShortcut("o").disabled(store.locked)
                         Button("Export Chat…") { if let c = store.current { store.export(c) } }
@@ -116,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             QuickMenu().environment(store)
         } label: {
             PresenceIcon().environment(store)
-        }
+        }.menuBarExtraStyle(.window)
         Settings {
             if store.engine.standalone {
                 Text("Finish setup in the 0xTensor window to configure chat and tools.").padding(28)

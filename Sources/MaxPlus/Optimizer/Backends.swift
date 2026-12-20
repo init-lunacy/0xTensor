@@ -3,9 +3,10 @@ import Foundation
 struct ModelAsset: Codable, Hashable, Sendable, Identifiable {
     let id, family: String
     let gguf, splash, nvfp4, recurrent: Bool
+    var nativeMLX: Bool { family == "MLX-LM" && !gguf && !splash && !nvfp4 && !recurrent }
     var valid: Bool {
         StudioFiles.isDigest(id)
-            && !family.isEmpty && family.count < 100 && (gguf || splash)
+            && !family.isEmpty && family.count < 100 && (gguf || splash || nativeMLX)
     }
     var directory: URL { StudioFiles.models.appending(path: id) }
     var target: URL { directory.appending(path: gguf ? "model.gguf" : "target") }
@@ -82,18 +83,20 @@ enum StudioSource: Codable, Hashable, Sendable, Identifiable {
 }
 
 enum StudioBackend: String, Codable, CaseIterable, Sendable {
-    case tuned, stock, llama
+    case tuned, stock, llama, mlxLM
     var label: String {
         switch self {
         case .tuned: "Splash · M4"
         case .stock: "Splash · Stock"
         case .llama: "llama.cpp · Metal"
+        case .mlxLM: "MLX-LM · Metal"
         }
     }
     var adapter: any BackendAdapter {
         switch self {
         case .tuned, .stock: SplashBackend(id: self)
         case .llama: LlamaBackend()
+        case .mlxLM: MLXTextBackend()
         }
     }
 }
@@ -129,10 +132,59 @@ struct SplashBackend: BackendAdapter {
     }
 }
 
+struct MLXTextBackend: BackendAdapter {
+    let id = StudioBackend.mlxLM
+    func accepts(_ source: StudioSource) -> Bool { source.valid && source.asset?.nativeMLX == true }
+    // This provider has no draft, quantization editor or reasoning-budget switch.
+    func axes(_ source: StudioSource) -> [StudioAxis] { [.routing] }
+    func arguments(_ p: Profile, _ d: Deployment, _ root: URL) throws -> [String] {
+        guard let asset = d.source.asset, asset.nativeMLX else { throw AppFailure("Choose an MLX-LM text model.") }
+        return [asset.target.path, "mlx", "int8", "no", p.key, p.routing.rawValue, "0", "auto", "100", "-", "none", "exact"]
+    }
+}
+
 struct LlamaBackend: BackendAdapter {
     let id = StudioBackend.llama
-    static let binary =
+    static let dockerBinary =
         "/Applications/Docker.app/Contents/Resources/model-runner/bin/com.docker.llama-server"
+    static var bundled: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "StudioLlamaBundled") as? Bool == true
+    }
+    static var binary: String {
+        if bundled {
+            return Bundle.main.bundleURL.appending(path: "Contents/Frameworks/llama/llama-server").path
+        }
+        return dockerBinary
+    }
+    /// The outer application signature seals the manifest; every inner component is pinned after signing.
+    static func verifyComponents(folder: URL, manifest: URL) throws {
+        let manager = FileManager.default
+        let metadata = try folder.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
+        guard metadata.isSymbolicLink != true, metadata.isDirectory == true else {
+            throw AppFailure("Bundled llama.cpp is unavailable.")
+        }
+        let pins = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifest))
+        let files = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        guard !pins.isEmpty, pins["llama-server"] != nil,
+            Set(files.map(\.lastPathComponent)) == Set(pins.keys) else {
+            throw AppFailure("Bundled llama.cpp inventory changed.")
+        }
+        for (name, pin) in pins {
+            guard !name.isEmpty, name != ".", name != "..", !name.contains("/"),
+                pin.count == 64, pin.allSatisfy({ $0.isHexDigit }) else {
+                throw AppFailure("Invalid llama.cpp manifest.")
+            }
+            let file = folder.appending(path: name)
+            let values = try file.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+            guard values.isSymbolicLink != true, values.isRegularFile == true,
+                StudioFiles.digest(try Data(contentsOf: file, options: .mappedIfSafe)) == pin else {
+                throw AppFailure("Bundled llama.cpp component changed.")
+            }
+        }
+        guard manager.isExecutableFile(atPath: folder.appending(path: "llama-server").path) else {
+            throw AppFailure("Bundled llama.cpp is not executable.")
+        }
+    }
     func accepts(_ source: StudioSource) -> Bool { source.valid && source.asset?.gguf == true }
     func axes(_ source: StudioSource) -> [StudioAxis] { [.routing, .threads, .batch, .flash] }
     func arguments(_ p: Profile, _ d: Deployment, _ root: URL) throws -> [String] {
@@ -165,6 +217,7 @@ struct Deployment: Codable, Hashable, Sendable {
             + (concise == true ? "-brief" : "") + overrides
     }
     var details: String {
+        if backend == .mlxLM { return "MLX-LM · Metal · 8K text" }
         if backend == .llama {
             return
                 "\(backend.label) · \(threads) threads · batch \(batch) · micro \(microbatch ?? batch) · flash \(flash ? "on":"off")"
@@ -187,14 +240,15 @@ struct Deployment: Codable, Hashable, Sendable {
             profile.discovery?.target == nil || axes.contains(.weights),
             (profile.discovery?.selector ?? 0) == 0 || axes.contains(.selector),
             backend != .llama || (profile.discovery == nil && concise == nil),
+            backend != .mlxLM || (profile.discovery == nil && concise == nil && allowance == nil),
             [2, 4, 6, 8].contains(threads), [128, 256, 512].contains(batch),
             backend == .llama || (threads == 4 && batch == 512 && flash)
         else { throw AppFailure("This model and backend do not support the selected parameters.") }
     }
-    func verify(_ p: Profile, root: URL) throws {
+    func verify(_ p: Profile, root: URL, thorough: Bool = false) throws {
         try validate(p)
         if let a = source.asset {
-            guard try ModelAsset.load(a.directory) == a else {
+            guard try ModelAsset.load(a.directory, thorough: thorough) == a else {
                 throw AppFailure("Model manifest mismatch.")
             }
         } else if !source.weights.available(root) {
@@ -205,6 +259,15 @@ struct Deployment: Codable, Hashable, Sendable {
         }
     }
     func verifyLlama() throws {
+        if LlamaBackend.bundled {
+            guard let resources = Bundle.main.resourceURL else {
+                throw AppFailure("Missing llama.cpp resources.")
+            }
+            try LlamaBackend.verifyComponents(
+                folder: Bundle.main.bundleURL.appending(path: "Contents/Frameworks/llama"),
+                manifest: resources.appending(path: "Llama.json"))
+            return
+        }
         guard let pin = Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") as? String,
             !pin.isEmpty,
             StudioFiles.digest(

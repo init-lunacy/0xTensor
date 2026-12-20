@@ -2,6 +2,10 @@
 
 import ctypes
 import http.client
+import hashlib
+import os
+import plistlib
+import stat
 import json
 import signal
 import socket
@@ -13,7 +17,50 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-BINARY = "/Applications/Docker.app/Contents/Resources/model-runner/bin/com.docker.llama-server"
+DOCKER_BINARY = "/Applications/Docker.app/Contents/Resources/model-runner/bin/com.docker.llama-server"
+
+
+def digest_file(path):
+    value = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        for block in iter(lambda: source.read(1 << 20), b""):
+            value.update(block)
+    return value.hexdigest()
+
+
+def verified_binary(resources=None):
+    resources = Path(resources) if resources else Path(__file__).resolve().parent
+    info = resources.parent / "Info.plist"
+    metadata = plistlib.loads(info.read_bytes()) if info.is_file() else {}
+    if metadata.get("StudioLlamaBundled") is True:
+        folder = resources.parent / "Frameworks/llama"
+        if folder.is_symlink() or not folder.is_dir():
+            raise ValueError("Bundled llama.cpp is unavailable")
+        manifest = json.loads((resources / "Llama.json").read_text())
+        if not isinstance(manifest, dict) or "llama-server" not in manifest or not manifest:
+            raise ValueError("Invalid llama.cpp manifest")
+        entries = list(folder.iterdir())
+        if {entry.name for entry in entries} != set(manifest):
+            raise ValueError("Bundled llama.cpp inventory changed")
+        for name, digest in manifest.items():
+            if not isinstance(name, str) or Path(name).name != name or name in (".", ".."):
+                raise ValueError("Invalid llama.cpp manifest path")
+            path = folder / name
+            if path.is_symlink() or not path.is_file() or not isinstance(digest, str):
+                raise ValueError("Invalid llama.cpp component")
+            if digest_file(path) != digest:
+                raise ValueError("Bundled llama.cpp component changed")
+        binary = folder / "llama-server"
+    else:
+        binary = Path(DOCKER_BINARY)
+        pin = metadata.get("StudioLlamaSHA")
+        if not pin or not binary.is_file():
+            raise ValueError("The configured Docker llama.cpp engine is unavailable")
+        if digest_file(binary) != pin:
+            raise ValueError("The configured Docker llama.cpp engine changed")
+    if not os.access(binary, os.X_OK):
+        raise ValueError("llama.cpp is not executable")
+    return str(binary)
 PORT = 8864
 
 
@@ -22,6 +69,26 @@ class PrivateConnection(http.client.HTTPConnection):
         self.sock = socket.socket(socket.AF_UNIX)
         self.sock.settimeout(self.timeout)
         self.sock.connect(str(self.host_path))
+
+
+def effective_context(props):
+    value = props.get("default_generation_settings", {}).get("n_ctx")
+    if type(value) is not int or not 1 <= value <= 1 << 24:
+        raise ValueError("Cannot confirm llama.cpp context capacity")
+    return min(value, 8192)
+
+
+def read_context(path):
+    connection = PrivateConnection("localhost", timeout=5)
+    connection.host_path = path
+    try:
+        connection.request("GET", "/props")
+        response = connection.getresponse()
+        if response.status != 200:
+            raise ValueError("Cannot confirm llama.cpp context capacity")
+        return effective_context(json.load(response))
+    finally:
+        connection.close()
 
 
 def adapt(data):
@@ -74,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def permitted(self):
         return (
-            self.headers.get("Host") == f"127.0.0.1:{PORT}" and self.headers.get("Origin") is None
+            self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}" and self.headers.get("Origin") is None
         )
 
     def do_GET(self):
@@ -91,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
                     "weights": {"released": False, "restoring": False},
                     "active_requests": [{}] if srv.gate.locked() else [],
                     "memory_actual": {"current_bytes": srv.current, "peak_bytes": srv.peak},
-                    "maximum_context_tokens": 8192,
+                    "maximum_context_tokens": srv.context,
                     "thermal_state": "unreported",
                     "memory_pressure": "unreported",
                     "metrics": {},
@@ -144,7 +211,10 @@ class Handler(BaseHTTPRequestHandler):
             self.server.gate.release()
 
 
-def main(model, threads, batch, flash, microbatch=None):
+def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=None):
+    binary = verified_binary(resources)
+    if not isinstance(port, int) or not 1024 <= port <= 65535:
+        raise ValueError("Invalid adapter port")
     microbatch = batch if microbatch is None else microbatch
     if Path(model).stat().st_size > 22 << 30:
         raise ValueError("GGUF exceeds the 22 GiB engine budget.")
@@ -159,7 +229,7 @@ def main(model, threads, batch, flash, microbatch=None):
         path = Path(tmp) / "llama.sock"
         child = subprocess.Popen(
             [
-                BINARY,
+                binary,
                 "--model",
                 model,
                 "--host",
@@ -182,7 +252,8 @@ def main(model, threads, batch, flash, microbatch=None):
                 microbatch,
                 "--flash-attn",
                 flash,
-            ]
+            ],
+            env={k: v for k, v in os.environ.items() if not k.startswith(("DYLD_", "GGML_", "LLAMA_"))},
         )
         try:
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
@@ -190,6 +261,9 @@ def main(model, threads, batch, flash, microbatch=None):
                 if child.poll() is not None:
                     raise RuntimeError("This llama.cpp build rejected the checkpoint.")
                 if path.exists():
+                    details = path.lstat()
+                    if not stat.S_ISSOCK(details.st_mode) or details.st_uid != os.getuid():
+                        raise RuntimeError("Untrusted llama.cpp socket")
                     c = PrivateConnection("localhost", timeout=1)
                     c.host_path = path
                     try:
@@ -203,8 +277,10 @@ def main(model, threads, batch, flash, microbatch=None):
                 time.sleep(0.2)
             else:
                 raise RuntimeError("Model load timed out")
-            with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as srv:
+            with ThreadingHTTPServer(("127.0.0.1", port), Handler) as srv:
+                srv.daemon_threads = True
                 srv.path = path
+                srv.context = read_context(path)
                 srv.gate = threading.Lock()
                 srv.timeout = 0.15
                 srv.peak = 0

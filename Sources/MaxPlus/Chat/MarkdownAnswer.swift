@@ -88,7 +88,7 @@ struct CodePanel: View {
     }
 }
 
-private struct InertImage: ImageProvider {
+struct InertImage: ImageProvider {
     func makeImage(url: URL?) -> some View {
         Label("Remote image blocked", systemImage: "photo.badge.exclamationmark").foregroundStyle(
             .secondary)
@@ -104,11 +104,28 @@ struct MarkdownAnswer: View, Equatable {
     @AppStorage("fontSize") private var fontSize = 15.0
     @Environment(Workspace.self) private var store
     var body: some View {
-        Markdown(text)
+        let content = WidgetStream(text, streaming: streaming)
+        Markdown(content.markdown)
             .markdownTextStyle(\.text) { FontSize(CGFloat(fontSize)) }
             .markdownBlockStyle(\.codeBlock) { block in
-                WidgetFence(code: block.content, language: block.language ?? "", streaming: streaming)
+                if block.language == "max-ui",
+                    let widget = content.blocks.first(where: {
+                        $0.token == block.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                    })
+                {
+                    WidgetFence(
+                        code: widget.source, language: "max-ui",
+                        streaming: streaming && !widget.interrupted,
+                        complete: widget.complete, pendingOpening: widget.pendingOpening
+                    )
+                    .id(widget.id).padding(.vertical, 6)
+                } else {
+                    WidgetFence(
+                        code: block.content, language: block.language ?? "", streaming: streaming,
+                        complete: !streaming
+                    )
                     .padding(.vertical, 6)
+                }
             }
             .markdownTheme(.gitHub)
             .markdownImageProvider(InertImage())

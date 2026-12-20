@@ -1,0 +1,266 @@
+[
+  {
+    "module": "model.layers.18.linear_attn.out_proj",
+    "weighted_error": 109.64699957980974,
+    "uncalibrated": 140.38805355793284,
+    "power": 12502.369032470742
+  },
+  {
+    "module": "model.layers.18.mlp.shared_expert.down_proj",
+    "weighted_error": 11.38462380711644,
+    "uncalibrated": 32.70109677767323,
+    "power": 2010.5560289680725
+  },
+  {
+    "module": "model.layers.19.mlp.shared_expert.down_proj",
+    "weighted_error": 7.218439514203055,
+    "uncalibrated": 10.961060783505673,
+    "power": 1350.475735425949
+  },
+  {
+    "module": "model.layers.19.self_attn.o_proj",
+    "weighted_error": 121.18215416493695,
+    "uncalibrated": 148.30859611859705,
+    "power": 15949.593267638702
+  },
+  {
+    "module": "model.layers.20.linear_attn.out_proj",
+    "weighted_error": 65.42503511386894,
+    "uncalibrated": 80.89423054431609,
+    "power": 9430.6369590885
+  },
+  {
+    "module": "model.layers.20.mlp.shared_expert.down_proj",
+    "weighted_error": 6.565934155029026,
+    "uncalibrated": 10.002164834411815,
+    "power": 1429.413765387144
+  },
+  {
+    "module": "model.layers.21.linear_attn.out_proj",
+    "weighted_error": 85.68023441558489,
+    "uncalibrated": 106.26560356878053,
+    "power": 11413.307384490268
+  },
+  {
+    "module": "model.layers.21.mlp.shared_expert.down_proj",
+    "weighted_error": 6.451369837879611,
+    "uncalibrated": 9.380769564042566,
+    "power": 1321.706034777686
+  },
+  {
+    "module": "model.layers.22.linear_attn.out_proj",
+    "weighted_error": 113.64839128744643,
+    "uncalibrated": 140.50416188291456,
+    "power": 15147.498642202409
+  },
+  {
+    "module": "model.layers.22.mlp.shared_expert.down_proj",
+    "weighted_error": 8.290319707135495,
+    "uncalibrated": 10.38320083956205,
+    "power": 987.9311435797717
+  },
+  {
+    "module": "model.layers.23.mlp.shared_expert.down_proj",
+    "weighted_error": 8.216815221654542,
+    "uncalibrated": 13.943456929431704,
+    "power": 1365.4481100894045
+  },
+  {
+    "module": "model.layers.23.self_attn.o_proj",
+    "weighted_error": 144.36098194819715,
+    "uncalibrated": 187.9550580795294,
+    "power": 20033.264829280786
+  },
+  {
+    "module": "model.layers.24.linear_attn.out_proj",
+    "weighted_error": 114.55448610713756,
+    "uncalibrated": 139.7666635270807,
+    "power": 15605.65719010937
+  },
+  {
+    "module": "model.layers.24.mlp.shared_expert.down_proj",
+    "weighted_error": 8.077753814935932,
+    "uncalibrated": 12.827515495866464,
+    "power": 1440.6556199612096
+  },
+  {
+    "module": "model.layers.25.linear_attn.out_proj",
+    "weighted_error": 154.63638798680904,
+    "uncalibrated": 203.4126764837688,
+    "power": 17024.076414710784
+  },
+  {
+    "module": "model.layers.25.mlp.shared_expert.down_proj",
+    "weighted_error": 7.992152833858199,
+    "uncalibrated": 9.785300980791362,
+    "power": 1095.0311465947889
+  },
+  {
+    "module": "model.layers.26.linear_attn.out_proj",
+    "weighted_error": 86.3418162627504,
+    "uncalibrated": 108.51574396953401,
+    "power": 11567.39229664253
+  },
+  {
+    "module": "model.layers.26.mlp.shared_expert.down_proj",
+    "weighted_error": 9.90522596034134,
+    "uncalibrated": 13.092210814142163,
+    "power": 1155.7899528348353
+  },
+  {
+    "module": "model.layers.27.mlp.shared_expert.down_proj",
+    "weighted_error": 9.057411542493355,
+    "uncalibrated": 11.732894735101581,
+    "power": 1100.8413392854854
+  },
+  {
+    "module": "model.layers.27.self_attn.o_proj",
+    "weighted_error": 145.28002629691218,
+    "uncalibrated": 197.04158507311877,
+    "power": 19832.003042086726
+  },
+  {
+    "module": "model.layers.28.linear_attn.out_proj",
+    "weighted_error": 123.3382421259339,
+    "uncalibrated": 158.70755225369976,
+    "power": 18369.265682684956
+  },
+  {
+    "module": "model.layers.28.mlp.shared_expert.down_proj",
+    "weighted_error": 7.255102261186039,
+    "uncalibrated": 9.252174337478209,
+    "power": 1135.8687814823352
+  },
+  {
+    "module": "model.layers.29.linear_attn.out_proj",
+    "weighted_error": 143.1978089739482,
+    "uncalibrated": 188.2541708340782,
+    "power": 17676.07808088034
+  },
+  {
+    "module": "model.layers.29.mlp.shared_expert.down_proj",
+    "weighted_error": 7.822341119095654,
+    "uncalibrated": 9.57512022001174,
+    "power": 1091.952082154341
+  },
+  {
+    "module": "model.layers.30.linear_attn.out_proj",
+    "weighted_error": 139.80364969700258,
+    "uncalibrated": 172.30950376579904,
+    "power": 18689.247155714314
+  },
+  {
+    "module": "model.layers.30.mlp.shared_expert.down_proj",
+    "weighted_error": 9.197103807582607,
+    "uncalibrated": 11.351904480681696,
+    "power": 966.8906674236059
+  },
+  {
+    "module": "model.layers.31.mlp.shared_expert.down_proj",
+    "weighted_error": 8.661760601105925,
+    "uncalibrated": 10.554950566071057,
+    "power": 947.4873150968924
+  },
+  {
+    "module": "model.layers.31.self_attn.o_proj",
+    "weighted_error": 150.96741966600348,
+    "uncalibrated": 199.25569104863098,
+    "power": 19712.7119142483
+  },
+  {
+    "module": "model.layers.32.linear_attn.out_proj",
+    "weighted_error": 88.7072806070355,
+    "uncalibrated": 119.57830043155445,
+    "power": 13270.176913930103
+  },
+  {
+    "module": "model.layers.32.mlp.shared_expert.down_proj",
+    "weighted_error": 7.859265558759944,
+    "uncalibrated": 10.489857480592036,
+    "power": 980.6478437245823
+  },
+  {
+    "module": "model.layers.33.linear_attn.out_proj",
+    "weighted_error": 250.73535918607558,
+    "uncalibrated": 340.1540436350929,
+    "power": 30483.503203729982
+  },
+  {
+    "module": "model.layers.33.mlp.shared_expert.down_proj",
+    "weighted_error": 8.586771062888147,
+    "uncalibrated": 10.479633908613323,
+    "power": 981.9925809330307
+  },
+  {
+    "module": "model.layers.34.linear_attn.out_proj",
+    "weighted_error": 91.02661135318681,
+    "uncalibrated": 113.38058974501428,
+    "power": 10981.426606841997
+  },
+  {
+    "module": "model.layers.34.mlp.shared_expert.down_proj",
+    "weighted_error": 9.519973114413006,
+    "uncalibrated": 12.448586695540143,
+    "power": 1034.5383168775588
+  },
+  {
+    "module": "model.layers.35.mlp.shared_expert.down_proj",
+    "weighted_error": 12.754282317499019,
+    "uncalibrated": 19.203501670064725,
+    "power": 1546.1172596476972
+  },
+  {
+    "module": "model.layers.35.self_attn.o_proj",
+    "weighted_error": 100.83066492604848,
+    "uncalibrated": 137.27783257012925,
+    "power": 17135.165227899794
+  },
+  {
+    "module": "model.layers.36.linear_attn.out_proj",
+    "weighted_error": 65.30948954845371,
+    "uncalibrated": 78.68301076329863,
+    "power": 8700.85670921742
+  },
+  {
+    "module": "model.layers.36.mlp.shared_expert.down_proj",
+    "weighted_error": 13.73515377221338,
+    "uncalibrated": 33.981089658424025,
+    "power": 2773.83804443758
+  },
+  {
+    "module": "model.layers.37.linear_attn.out_proj",
+    "weighted_error": 132.28712859523193,
+    "uncalibrated": 282.46855650317275,
+    "power": 20489.751892940665
+  },
+  {
+    "module": "model.layers.37.mlp.shared_expert.down_proj",
+    "weighted_error": 14.317955553433421,
+    "uncalibrated": 26.24560317304713,
+    "power": 1985.7308284789324
+  },
+  {
+    "module": "model.layers.38.linear_attn.out_proj",
+    "weighted_error": 98.09278666511432,
+    "uncalibrated": 126.61484367421849,
+    "power": 12419.175215745781
+  },
+  {
+    "module": "model.layers.38.mlp.shared_expert.down_proj",
+    "weighted_error": 12.210308689538579,
+    "uncalibrated": 51.309008256470406,
+    "power": 2581.2719531790353
+  },
+  {
+    "module": "model.layers.39.mlp.shared_expert.down_proj",
+    "weighted_error": 24.343694542539197,
+    "uncalibrated": 37.06107262200385,
+    "power": 2525.5000683225226
+  },
+  {
+    "module": "model.layers.39.self_attn.o_proj",
+    "weighted_error": 232.51330282148228,
+    "uncalibrated": 350.2101911400259,
+    "power": 35866.39401307551
+  }
+]

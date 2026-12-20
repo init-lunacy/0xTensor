@@ -5,14 +5,24 @@ enum LocalInstallation {
     static let home: URL = {
         #if DEBUG
             if CommandLine.arguments.contains("--check-installation"),
-                let folder = ProcessInfo.processInfo.environment["TENSOR_TEST_HOME"] {
+                let folder = ProcessInfo.processInfo.environment["TENSOR_TEST_HOME"]
+            {
                 return URL(filePath: folder).resolvingSymlinksInPath()
             }
         #endif
         return URL.applicationSupportDirectory.appending(path: "0xTensor")
     }()
-    static let root = home.appending(path: "Local-v1/outputs/Heretic Max Plus")
-    static var installed: Bool { FileManager.default.fileExists(atPath: root.path) }
+    static let full = home.appending(path: "Local-v1/outputs/Heretic Max Plus")
+    static let core = home.appending(path: "Core-v1/outputs/Heretic Max Plus")
+    static var hasFull: Bool { FileManager.default.fileExists(atPath: full.path) }
+    static var hasCore: Bool { FileManager.default.fileExists(atPath: core.path) }
+    static var root: URL { hasFull || !hasCore ? full : core }
+    static var installed: Bool {
+        hasFull || (hasCore && Profile.preferred.deployment?.source.asset != nil)
+    }
+    static func managed(_ url: URL) -> Bool {
+        [full, core].contains { $0.standardizedFileURL.path == url.standardizedFileURL.path }
+    }
     static let minimumMemory: UInt64 = 32 << 30
     static let requiredSpace: Int64 = 48_000_000_000
 }
@@ -59,6 +69,9 @@ struct SetupEvent: Decodable {
         available = try? URL.homeDirectory.resourceValues(
             forKeys: [.volumeAvailableCapacityForImportantUsageKey]
         ).volumeAvailableCapacityForImportantUsage
+        #if DEBUG
+            if CommandLine.arguments.contains("--experience-preview") { return }
+        #endif
         guard !checked else { return }
         checked = true
         if installed { begin(store) }
@@ -75,7 +88,8 @@ struct SetupEvent: Decodable {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.prompt = "Verify and start"
-        panel.message = "Choose a trusted Heretic Max Plus folder for this session. 0xTensor will verify it before starting the engine."
+        panel.message =
+            "Choose a trusted Heretic Max Plus folder for this session. 0xTensor will verify it before starting the engine."
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         begin(store, external: folder)
     }
@@ -87,8 +101,15 @@ struct SetupEvent: Decodable {
         running = true
         error = nil
         paused = false
+        let activityID = UUID()
+        if installing { store.presence.begin(id: activityID, category: .setup) }
         operation = Task {
             defer {
+                if installing {
+                    store.presence.finish(
+                        id: activityID,
+                        outcome: paused ? .cancelled : error == nil ? .succeeded : .failed)
+                }
                 operation = nil
                 event = nil
                 running = false
@@ -102,26 +123,122 @@ struct SetupEvent: Decodable {
                 try Task.checkCancellation()
                 event = SetupEvent(message: "Verifying your local engine…")
                 try await store.engine.connectInstallation(external ?? LocalInstallation.root)
-                if Profile.preferred.deployment == nil {
-                    store.lab.studio.select(.installed(Profile.preferred.weights))
-                }
+                store.lab.studio.select(
+                    Profile.preferred.deployment?.source ?? .installed(Profile.preferred.weights))
             } catch {
-                if Task.isCancelled { paused = true }
-                else { self.error = error.localizedDescription }
+                if Task.isCancelled { paused = true } else { self.error = error.localizedDescription }
             }
         }
     }
 
-    private func install() async throws {
+    /// Add the starter pair alongside a working small-model installation. Adopt it on next launch.
+    func addStarterPair(_ store: Workspace) {
+        guard !running, !store.updates.busy, !LocalInstallation.hasFull, !insufficientMemory,
+            store.engine.root.standardizedFileURL.path == LocalInstallation.core.path
+        else { return }
+        running = true
+        paused = false
+        error = nil
+        let id = UUID()
+        store.presence.begin(id: id, category: .setup)
+        operation = Task {
+            defer {
+                store.presence.finish(
+                    id: id, outcome: paused ? .cancelled : error == nil ? .succeeded : .failed)
+                running = false
+                operation = nil
+                event = nil
+                installed = LocalInstallation.installed
+            }
+            do {
+                try await install()
+                store.toast("Reopen 0xTensor to use the starter models")
+            } catch {
+                if Task.isCancelled { paused = true } else { self.error = error.localizedDescription }
+            }
+        }
+    }
+
+    /// Bootstrap a model-independent runtime. A catalog transfer owns and cancels this operation.
+    func prepareCore() async throws -> URL {
+        if LocalInstallation.hasCore || LocalInstallation.hasFull { return LocalInstallation.root }
+        guard !running else { throw AppFailure("Setup is already running.") }
+        running = true
+        defer {
+            running = false
+            event = nil
+        }
+        try await install("core")
+        return LocalInstallation.root
+    }
+
+    func maintain(_ store: Workspace, rollback: Bool) {
+        let root = store.engine.standalone ? LocalInstallation.root : store.engine.root
+        guard !running, LocalInstallation.managed(root), !store.busy, !store.importing,
+            !store.lab.running, !store.engine.loading, !store.locked,
+            store.presence.activities.isEmpty
+        else { return }
+        running = true
+        error = nil
+        paused = false
+        let id = UUID()
+        store.presence.begin(id: id, category: .setup)
+        operation = Task {
+            defer {
+                running = false
+                event = nil
+                operation = nil
+                store.presence.finish(id: id, outcome: error == nil ? .succeeded : .failed)
+            }
+            let previous = store.engine.online ? store.engine.profile : nil
+            var drained = false
+            do {
+                if !store.engine.standalone {
+                    try await store.engine.drain()
+                    drained = true
+                }
+                guard try !Listener.hasListener() else { throw Listener.conflict }
+                let suffix = root.standardizedFileURL.path == LocalInstallation.core.path ? "-core" : ""
+                try await install((rollback ? "rollback" : "repair") + suffix)
+                try await Task.detached { try RuntimeIntegrity.verify(root, stock: true) }.value
+                drained = false
+                if let previous { try await store.engine.activate(previous) }
+                store.toast("Runtime verified")
+            } catch {
+                var reason = error.localizedDescription
+                // A cancelled or failed install can leave the prior, atomic tree in place.
+                // Only reconnect that tree after the same checks as a fresh launch.
+                if drained, let previous {
+                    do {
+                        try await Task {
+                            try await Task.detached { try RuntimeIntegrity.verify(root, stock: true) }.value
+                            try await store.engine.activate(previous)
+                        }.value
+                    } catch {
+                        reason += " Couldn’t restore the previous model. " + error.localizedDescription
+                    }
+                }
+                self.error = reason
+                store.banner = self.error
+            }
+        }
+    }
+
+    private func install(_ mode: String = "") async throws {
         guard let folder = Bundle.main.resourceURL?.appending(path: "Distribution") else {
             throw AppFailure("Open 0xTensor from Applications to install the local engine.")
         }
         let task = Process()
         let pipe = Pipe()
         task.executableURL = URL(filePath: "/bin/zsh")
-        task.arguments = ["-f", folder.appending(path: "Bootstrap.zsh").path, LocalInstallation.home.path]
-        task.environment = ["HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8", "PATH": "/usr/bin:/bin",
-                            "TMPDIR": NSTemporaryDirectory()]
+        task.arguments = [
+            "-f", folder.appending(path: "Bootstrap.zsh").path, LocalInstallation.home.path,
+        ]
+        if !mode.isEmpty { task.arguments?.append(mode) }
+        task.environment = [
+            "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8", "PATH": "/usr/bin:/bin",
+            "TMPDIR": NSTemporaryDirectory(),
+        ]
         task.standardOutput = pipe
         task.standardError = FileHandle.nullDevice
         task.standardInput = FileHandle.nullDevice
@@ -138,9 +255,13 @@ struct SetupEvent: Decodable {
         }
         while task.isRunning { try await Task.sleep(for: .milliseconds(50)) }
         try Task.checkCancellation()
-        guard task.terminationStatus == 0, event?.ready == true, LocalInstallation.installed else {
-            throw AppFailure(event?.failed == true ? (event?.message ?? "Setup failed.") :
-                "Setup couldn’t finish. Check available space and your connection, then try again.")
+        let present = mode.contains("core") ? LocalInstallation.hasCore : LocalInstallation.hasFull
+        guard task.terminationStatus == 0, event?.ready == true, present else {
+            throw AppFailure(
+                event?.failed == true
+                    ? (event?.message ?? "Setup failed.")
+                    : "Setup couldn’t finish. Check available space and your connection, then try again."
+            )
         }
     }
 }

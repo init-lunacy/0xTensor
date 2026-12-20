@@ -58,7 +58,12 @@ struct Exchange: View {
     var turn: Turn
     var last: Bool
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var details = false
+    private var details: Binding<Bool> {
+        Binding(get: { store.expandedActivity.contains(turn.id) }, set: { show in
+            if show { store.expandedActivity.insert(turn.id) }
+            else { store.expandedActivity.remove(turn.id) }
+        })
+    }
     private var pending: Bool { turn.state == .sending }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -92,7 +97,7 @@ struct Exchange: View {
             }.frame(maxWidth: 580, alignment: .trailing).frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 54)
             HStack(spacing: 8) {
-                Bloom(size: 23, active: pending)
+                Bloom(size: 23, active: pending && !turn.answer.isEmpty)
                 Text("0xTensor").font(.system(size: 14, weight: .semibold))
                 if let route = turn.routed, let effort = Effort(rawValue: route) {
                     Text(turn.effort == .auto ? "Auto · " + effort.label : effort.label).font(.caption)
@@ -103,33 +108,16 @@ struct Exchange: View {
                         .secondary)
                 }
                 Spacer()
-                if !turn.thought.isEmpty || !turn.actions.isEmpty || turn.recall != nil {
-                    Button {
-                        withAnimation(reduce ? nil : Motion.reveal) { details.toggle() }
-                    } label: {
-                        Label(
-                            details ? "Hide details" : "Details",
-                            systemImage: details ? "chevron.up" : "chevron.down"
-                        ).font(.callout)
-                    }.buttonStyle(.plain).foregroundStyle(.secondary)
+            }
+            let activity = ResponseActivity(turn: turn)
+            if activity.visible {
+                ActivityDisclosure(activity: activity, expanded: details)
+                if details.wrappedValue {
+                    ResponseDetails(turn: turn)
+                        .transition(reduce ? .identity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
-            if details { ResponseDetails(turn: turn) }
             if !turn.answer.isEmpty { MarkdownAnswer(text: turn.answer, streaming: pending).equatable() }
-            if pending && turn.answer.isEmpty {
-                TimelineView(.periodic(from: turn.date, by: 1)) { context in
-                    HStack {
-                        ProgressView().controlSize(.small)
-                        Text(
-                            turn.actions.last
-                                ?? (turn.thought.isEmpty ? "Preparing response" : "Thinking")
-                        ).lineLimit(2)
-                        Spacer()
-                        Text("\(max(0,Int(context.date.timeIntervalSince(turn.date))))s")
-                            .monospacedDigit()
-                    }.foregroundStyle(.secondary)
-                }
-            }
             if let issue = turn.issue {
                 Label(
                     issue,
@@ -192,6 +180,9 @@ private struct ResponseDetails: View {
     @Environment(Workspace.self) var store
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if turn.actions.isEmpty && turn.thought.isEmpty && turn.recall == nil && turn.audit == nil {
+                Text("Waiting for the model’s first response…")
+            }
             if let r = turn.recall {
                 Text("Memory · \(r.notes ?? 0) notes, \(r.snippets ?? 0) past turns")
             }

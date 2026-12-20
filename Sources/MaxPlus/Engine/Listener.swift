@@ -1,4 +1,3 @@
-import CryptoKit
 import Darwin
 import Foundation
 
@@ -38,50 +37,55 @@ enum Listener {
 
     static func verify(at root: URL, runtime: RuntimeChoice = .tuned) throws {
         let rows = try inspect(["-iTCP:8863", "-iTCP:8864", "-sTCP:LISTEN", "-Fpun"])
-        let pids = rows.filter { $0.hasPrefix("p") }.map { String($0.dropFirst()) }
-        let users = rows.filter { $0.hasPrefix("u") }
-        guard pids.count == 2, users.count == 2, users.allSatisfy({ $0 == "u\(getuid())" }),
-            Set(rows.filter { $0.hasPrefix("n") }) == ["n127.0.0.1:8863", "n127.0.0.1:8864"]
-        else { throw conflict }
-        guard Set(pids).count == 2 else { throw conflict }
-        let actual = try pids.map { value in
-            guard let pid = Int32(value), pid > 0 else { throw conflict }
-            return try identity(pid)
-        }
-        let binary = root.appending(path: "runtime/python/bin/python3").resolvingSymlinksInPath().path
-        let executable = runtime.directory(root).appending(path: "runtime/python/bin/python3")
-            .resolvingSymlinksInPath().path
-        let expected = [binary, executable].sorted()
+        let owners = try listenerOwners(rows, uid: getuid())
         let cwd = root.resolvingSymlinksInPath().path
-        guard actual.allSatisfy({ $0.cwd == cwd }), actual.map({ $0.executable }).sorted() == expected
-        else { throw conflict }
+        for (pid, folder) in [(owners.router, root), (owners.engine, runtime.directory(root))] {
+            let process = try identity(pid)
+            let binary = folder.appending(path: "runtime/python/bin/python3").resolvingSymlinksInPath()
+            guard process.cwd == cwd, process.executable == binary.path else { throw conflict }
+        }
     }
-    static func verifyInstallation(_ root: URL, manifestName: String = "Backend") throws {
-        let managed = manifestName == "Backend" && root.standardizedFileURL.path == LocalInstallation.root.standardizedFileURL.path
-        let resource = managed ? "ManagedBackend" : manifestName
-        guard let manifest = Bundle.main.url(forResource: resource, withExtension: "json") else {
-            throw AppFailure("Rebuild Max Plus to restore its integrity manifest.")
-        }
-        let names = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: manifest))
-        for (name, expected) in names {
-            let file = root.appending(path: name)
-            guard FileManager.default.fileExists(atPath: file.path) else {
-                throw AppFailure(
-                    "Cannot find Max Plus. Restore its original folder in Documents, then retry.")
-            }
-            let actual = SHA256.hash(data: try Data(contentsOf: file, options: .mappedIfSafe)).map {
-                String(format: "%02x", $0)
-            }.joined()
-            guard actual == expected else {
-                throw AppFailure(
-                    "The backend changed (\(name)). Verify the installation before rebuilding this app.")
+
+    /// lsof groups sockets under each process. Keep the association, including for stock Metal
+    /// where the router and engine intentionally run different Python executables.
+    static func listenerOwners(_ rows: [String], uid: uid_t) throws -> (router: Int32, engine: Int32) {
+        var current: Int32?
+        var owned = false
+        var ports = [String: Int32]()
+        for row in rows {
+            switch row.first {
+            case "p":
+                current = Int32(row.dropFirst())
+                owned = false
+            case "u": owned = row == "u\(uid)"
+            case "n":
+                guard owned, let current, current > 0, ports[row] == nil else { throw conflict }
+                ports[row] = current
+            default: continue
             }
         }
+        guard ports.count == 2, let router = ports["n127.0.0.1:8863"],
+            let engine = ports["n127.0.0.1:8864"], router != engine
+        else { throw conflict }
+        return (router, engine)
+    }
+    /// The shell can exit before macOS has released both TCP sockets.
+    static func waitForShutdown(of old: Process?) async throws {
+        for _ in 0..<100 {
+            if old?.isRunning != true {
+                let active = try await Task.detached { try Listener.hasListener() }.value
+                if !active { return }
+            }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        throw AppFailure("The local server is still stopping. Please retry in a moment.")
     }
     static func confirm() async throws {
         let html = try await Loopback.get(Loopback.web)
         let page = String(decoding: html, as: UTF8.self)
-        guard page.contains("<title>Heretic Max Plus</title>") || page.contains("<title>0xTensor</title>") else {
+        guard
+            page.contains("<title>Heretic Max Plus</title>") || page.contains("<title>0xTensor</title>")
+        else {
             throw conflict
         }
         let models = try await Loopback.get(Loopback.web.appending(path: "v1/models"))

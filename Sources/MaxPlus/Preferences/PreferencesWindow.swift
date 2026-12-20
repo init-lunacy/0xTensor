@@ -151,6 +151,7 @@ private struct AboutSettings: View {
     @Environment(Workspace.self) private var store
     @State private var hover = false
     var body: some View {
+        ScrollView {
         VStack(spacing: 14) {
             Bloom(size: 78, active: hover).onHover { hover = $0 }
             Text("0xTensor").font(.system(size: 27, weight: .semibold, design: .rounded))
@@ -167,6 +168,8 @@ private struct AboutSettings: View {
                     }
                 }
             }
-        }.padding(.bottom, 42)
+            UpdateSettings().padding(.top, 6)
+        }.padding(.vertical, 20).frame(maxWidth: .infinity)
+        }
     }
 }

@@ -8,14 +8,24 @@ struct PromptEditor: NSViewRepresentable {
     let ticket: Int
     let selection: UUID?
     let submit: () -> Void
+    let stopResponse: (() -> Void)?
     let paste: (Data) -> Void
     let attach: ([URL]) -> Void
 
     final class Editor: NSTextView {
         var submit: (() -> Void)?
+        var stopResponse: (() -> Void)?
         var acceptImage: ((Data) -> Void)?
         var acceptFiles: (([URL]) -> Void)?
         override func keyDown(with event: NSEvent) {
+            // NSTextView can consume Escape before the SwiftUI menu command sees it.
+            // Keep input-method cancellation and modified shortcuts in the responder chain.
+            if event.keyCode == 53, let stopResponse, !hasMarkedText(),
+                event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+            {
+                stopResponse()
+                return
+            }
             if (event.keyCode == 36 || event.keyCode == 76) && !hasMarkedText() {
                 if event.modifierFlags.contains(.shift) || event.modifierFlags.contains(.option) {
                     insertNewlineIgnoringFieldEditor(nil)
@@ -96,6 +106,7 @@ struct PromptEditor: NSViewRepresentable {
         let changedChat = coord.host.selection != selection
         coord.host = self
         view.submit = submit
+        view.stopResponse = stopResponse
         view.acceptImage = paste
         view.acceptFiles = attach
         if view.string != text || changedChat {

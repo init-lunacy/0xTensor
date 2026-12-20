@@ -69,7 +69,7 @@ def splash(target, draft, runtime, temp):
     )
 
 
-def intake(source, draft, runtime, root):
+def intake(source, draft, runtime, root, *, native_mlx=False):
     require(source.is_absolute() and not source.is_symlink(), "Select a local model.")
     require(all(not p.is_symlink() for p in [root, *root.parents]), "Unsafe model directory.")
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -99,7 +99,13 @@ def intake(source, draft, runtime, root):
             target = stage / "target"
             folder(source, target)
         family, nvfp4, recurrent = "GGUF", False, False
-        if draft:
+        if native_mlx:
+            require(not gguf and not draft, "MLX-LM requires a text-only MLX directory.")
+            config = json.loads((target / "config.json").read_text())
+            require(isinstance(config, dict) and not any(config.get(k) for k in ("auto_map", "vision_config", "audio_config")),
+                    "MLX-LM supports built-in text architectures only.")
+            family = "MLX-LM"
+        elif draft:
             folder(draft, stage / "draft")
             family, nvfp4, recurrent = splash(target, stage / "draft", runtime, temp)
         else:
@@ -147,9 +153,9 @@ if __name__ == "__main__":
         store = Path.home() / "Library/Application Support/Heretic Max Plus/Studio35/Models"
         key = intake(
             Path(sys.argv[1]),
-            None if sys.argv[2] == "-" else Path(sys.argv[2]),
+            None if sys.argv[2] in ("-", "--mlx-lm") else Path(sys.argv[2]),
             Path(sys.argv[3]),
-            store,
+            store, native_mlx=sys.argv[2] == "--mlx-lm",
         )
         print("IMPORTED " + key)
     except (OSError, ValueError, TypeError, RuntimeError, LookupError, OverflowError) as error:

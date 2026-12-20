@@ -3,7 +3,7 @@
 set -euo pipefail
 dest=$1
 mkdir -p "$dest"
-cp Build/Distribution/{Bootstrap.zsh,Install.py,Downloads.py,Catalog.json,Runtime.sha256} "$dest/"
+cp Build/Distribution/{Bootstrap.zsh,Install.py,Downloads.py,Components.py,MLX.py,MLXLock.json,im4-error.json,Catalog.json,Runtime.sha256} "$dest/"
 mkdir -p "$dest/Service/app"
 cp Service/*.command "$dest/Service/"
 cp Service/app/{*.py,*.cjs,*.css,*.html,*.js,engine} "$dest/Service/app/"

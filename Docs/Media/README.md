@@ -2,7 +2,27 @@
 
 [Overview](../../README.md) · [Guides](../README.md)
 
-These screenshots show the 3.5 interface. In the current app, **Model Studio** is the tuning workspace, **Max Plus** is the tuned profile, and **Adaptive** names the 3.2 search strategy.
+## Installation and chat in 4.0
+
+[Disk image layout](install-4.png) · [First launch](setup-4.png) · [Model browser](models-4.png) · [Building a chart](building-4.png) · [Finished chart](chart-4.png) · [Menu bar](menu-4.png)
+
+<p align="center">
+  <a href="install-4.png"><img src="install-4.png" width="400" alt="Drag 0xTensor into Applications"></a>
+  <a href="setup-4.png"><img src="setup-4.png" width="400" alt="Choose a starter model, browse the Hub or explore offline"></a>
+</p>
+
+![Hugging Face browser comparing GGUF variants with local memory estimates](models-4.png)
+
+<p align="center">
+  <a href="building-4.png"><img src="building-4.png" width="400" alt="Placeholder while the chart streams"></a>
+  <a href="chart-4.png"><img src="chart-4.png" width="400" alt="Completed interactive distance chart"></a>
+</p>
+
+The installer layout comes from the disk image builder. Discover shows public listings at capture time. The [menu bar preview](menu-4.png) shows the stopped engine.
+
+## Workspace gallery
+
+These screenshots show the 4.0 interface. **Model Studio** is the tuning workspace and **Max Plus** is the tuned profile.
 
 Open any image at full resolution to read the controls. The conversation examples use fictional data in the native SwiftUI views. The comparison panel shows the actual output of a local simulation. The research proposal is an inactive example.
 
@@ -42,6 +62,6 @@ Open any image at full resolution to read the controls. The conversation example
 
 ## Artwork
 
-These layouts use the [app icon artwork](../../Build/Artwork.swift) and native captures from the [debug preview flow](../../Sources/MaxPlus/Application/PreviewDriver.swift). The chat scenes used a separate set of sample conversations. The backgrounds, headings and window shadows are presentation artwork. The [1280 × 640 social preview](social.jpg) is available for repository settings.
+These layouts use the [app icon artwork](../../Build/Artwork.swift) and native captures from the [workspace preview](../../Sources/MaxPlus/Application/PreviewDriver.swift) and [setup preview](../../Sources/MaxPlus/Application/ExperiencePreview.swift). The chat scenes used a separate set of sample conversations. The backgrounds, headings and window shadows are presentation artwork. The [1280 × 640 social preview](social.jpg) is available for repository settings.
 
 The [five-second loop](bloom.gif) renders the ten petals from [Bloom.swift](../../Sources/MaxPlus/Presence/Bloom.swift) at 20 frames per second. The README provides a [still image](../../Resources/Bloom.png) for viewers who prefer reduced motion.

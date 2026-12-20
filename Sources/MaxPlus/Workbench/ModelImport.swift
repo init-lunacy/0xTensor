@@ -4,6 +4,7 @@ import AppKit
     struct Selection {
         let source: URL
         let draft: URL?
+        var nativeMLX = false
     }
     private var importer: Process?
     func cancel() { if let importer, importer.isRunning { importer.terminate() } }
@@ -45,20 +46,40 @@ import AppKit
 
     func run(_ selection: Selection, root: URL) async throws -> String {
         try await Task.detached {
-            try Listener.verifyInstallation(root)
-            try Listener.verifyInstallation(root, manifestName: "StudioRuntime")
+            try RuntimeIntegrity.verify(root)
         }.value
         try Task.checkCancellation()
         guard let script = Bundle.main.url(forResource: "StudioImport", withExtension: "py") else {
             throw AppFailure("Missing model importer.")
         }
+        if selection.nativeMLX {
+            guard let helper = Bundle.main.resourceURL?.appending(path: "Distribution/MLX.py") else {
+                throw AppFailure("Missing MLX-LM installer.")
+            }
+            let home = LocalInstallation.home
+            let result = try await execute(root: root, arguments: [
+                helper.path, "install", "--home", home.appending(path: "Providers").path,
+                "--cache", home.appending(path: "ProviderDownloads").path, "--download"
+            ])
+            struct Ready: Decodable { let ready: Bool }
+            guard (try? JSONDecoder().decode(Ready.self, from: Data(result.utf8)))?.ready == true else {
+                throw AppFailure("MLX-LM could not be verified. Check available space and your connection.")
+            }
+        }
+        let last = try await execute(root: root, arguments: [
+            script.path, selection.source.path, selection.nativeMLX ? "--mlx-lm" : selection.draft?.path ?? "-",
+            root.appending(path: "runtime").path
+        ])
+        guard last.hasPrefix("IMPORTED ") else { throw AppFailure("No verified model was returned.") }
+        return String(last.dropFirst("IMPORTED ".count))
+    }
+
+    private func execute(root: URL, arguments: [String]) async throws -> String {
+        try Task.checkCancellation()
         let worker = Process()
         let pipe = Pipe()
         worker.executableURL = root.appending(path: "runtime/python/bin/python3")
-        worker.arguments = [
-            "-I", "-B", script.path, selection.source.path, selection.draft?.path ?? "-",
-            root.appending(path: "runtime").path,
-        ]
+        worker.arguments = ["-I", "-B"] + arguments
         worker.environment = [
             "PATH": "/usr/bin:/bin", "HOME": NSHomeDirectory(), "HF_HUB_OFFLINE": "1",
             "TMPDIR": NSTemporaryDirectory(),
@@ -79,11 +100,11 @@ import AppKit
         }
         while worker.isRunning { try await Task.sleep(for: .milliseconds(50)) }
         try Task.checkCancellation()
-        guard worker.terminationStatus == 0, last.hasPrefix("IMPORTED ") else {
+        guard worker.terminationStatus == 0 else {
             throw AppFailure(
                 last.isEmpty
                     ? "Model import failed. Verify the format and available disk space." : last)
         }
-        return String(last.dropFirst("IMPORTED ".count))
+        return last
     }
 }

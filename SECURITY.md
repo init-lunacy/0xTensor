@@ -15,6 +15,9 @@ Saved chats and attachments use AES-GCM encryption. The key is stored in macOS K
 
 | Feature | Boundary |
 | --- | --- |
+| Models | Discover sends searches, model IDs and file requests to Hugging Face. The optional read token is stored in the local Keychain and stripped on redirects. Only use model files from trusted publishers. The optional MLX-LM pack downloads pinned wheels from PyPI. |
+| Updates | GitHub receives version-list checks on demand, or at launch and daily if enabled. Builds with a trusted Sparkle key can also request signed updates. |
+| Alerts | Completion notifications use fixed category labels. The app suppresses them when locked or active. macOS controls final delivery and visibility. |
 | First launch | After you choose **Download and start**, setup requests the [catalog files](Build/Distribution/Catalog.json) from Hugging Face, GitHub, PyPI and Google over HTTPS. Their download hosts can see your IP address and requested files. Setup checks lengths and SHA-256 digests before using them. No chat history or model credentials are needed. |
 | Local chat | Inference runs on the configured local backend. Treat its runtime and tools as trusted code. |
 | Web and Deep research | Exa can receive search terms and links. The native Wikipedia bridge sends up to 1,200 characters of the current query. A local SearXNG server may forward a query upstream. |

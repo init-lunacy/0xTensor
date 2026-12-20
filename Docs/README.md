@@ -2,11 +2,15 @@
 
 [Project overview](../README.md) · [Getting started](GettingStarted.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
+[4.0 Beta 1](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Install on Mac](GettingStarted.md#install-the-mac-app) · [Verification report](Verification40.md)
+
 ## Using 0xTensor
 
 | Goal | Guide |
 | --- | --- |
 | Try the simulator or set up the full Mac app | [Getting started](GettingStarted.md) |
+| Find and download a model | [Hugging Face](Hub.md) · [Supported engines](EngineProviders.md) |
+| Update the app, repair components or roll back | [Updates and recovery](Updates.md) · [Building a disk image](Distribution.md) |
 | Choose a profile, compare models or edit weights | [Model Studio](Studio.md) |
 | Run a search, interpret uncertainty or resume a trial | [Autopilot](Auto/Autopilot.md) |
 | Add a compatible MCP client or check a proposal | [Agent research](AgentGuide.md) |
@@ -29,6 +33,7 @@ The reports below describe specific versions and machines. Older menu names, pat
 
 | Version | What the evidence covers |
 | --- | --- |
+| [4.0 · Local verification](Verification40.md) | Installation, component rollback, Hub transfers, packaged chat and update signing tests |
 | [3.5 · Build 15](Build15.md) | Native app, local tools, regression tests and replay compatibility after refactoring |
 | [3.5 · Agent research](Auto/Studio35/Report.md) | Six proposed policies, a 96-case test and a separate 480-case replication |
 | [3.4 · Controlled comparisons](Auto/Studio34/Report.md) | Live M4 measurements, uncertainty and order effects |

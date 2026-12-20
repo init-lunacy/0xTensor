@@ -143,6 +143,7 @@ struct Library: Codable, Sendable {
         for i in chats.indices {
             for j in chats[i].turns.indices where chats[i].turns[j].state == .sending {
                 chats[i].turns[j].state = .stopped
+                chats[i].turns[j].issue = "Interrupted before completion. Retry to generate a new answer."
             }
         }
     }

@@ -94,7 +94,7 @@ def transfer(item, destination, progress):
     raise ValueError("Couldn’t verify " + Path(item["path"]).name + ". Check the connection and resume.")
 
 
-def download(catalog, cache):
+def download(catalog, cache, reserve=17 << 30):
     cache.mkdir(exist_ok=True)
     if cache.is_symlink():
         raise ValueError("Invalid download folder.")
@@ -105,8 +105,8 @@ def download(catalog, cache):
         target = cache / item["sha256"]
         have = max(size(target), size(target.with_suffix(".part")))
         needed += item["bytes"] - min(have, item["bytes"])
-    # Four reconstructed shards, engine files, browser and space for caches.
-    required = needed + (17 << 30)
+    # The caller reserves assembly space independently of remaining download bytes.
+    required = needed + reserve
     if shutil.disk_usage(cache).free < required:
         raise ValueError(f"Free up space until {required / 1e9:.1f} GB is available, then resume.")
     done, sources = 0, {}

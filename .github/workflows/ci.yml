@@ -22,7 +22,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: python3 -B Build/Distribution/test_install.py
+      - name: Test installer and providers
+        run: |
+          python3 -B Build/Distribution/test_install.py
+          python3 -B Build/test_llama_portable.py
+          python3 -B Build/test_mlx_provider.py
       - run: swift test --disable-automatic-resolution -j 4
 
   release:
@@ -35,13 +39,49 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: python3 -B Build/Distribution/test_install.py
+      - name: Test installer and providers
+        run: |
+          python3 -B Build/Distribution/test_install.py
+          python3 -B Build/test_llama_portable.py
+          python3 -B Build/test_mlx_provider.py
       - run: swift test --disable-automatic-resolution -j 4
-      - run: zsh Build/dmg.zsh
+      - name: Prepare Finder image tools
+        run: |
+          python3 -m venv .build/dmg-venv
+          .build/dmg-venv/bin/python3 -m pip install --disable-pip-version-check -r Build/DMG/requirements.txt
+      - run: zsh Build/DMG/ci.zsh
+        env:
+          SIGNING_IDENTITY: ${{ vars.SIGNING_IDENTITY }}
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+      - name: Sign update feed
+        if: vars.SPARKLE_PUBLIC_KEY != '' && !contains(github.ref_name, '-')
+        env:
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: zsh Build/Updates/feed.zsh "$GITHUB_REF_NAME"
       - name: Publish verified disk image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Publishing a tested beta directly on GitHub can also create the tag.
+          # Verify the public bytes instead of creating a second release.
+          if [[ "$GITHUB_REF_NAME" == *-* ]] && gh release view "$GITHUB_REF_NAME" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' | grep -qx true; then
+            gh release download "$GITHUB_REF_NAME" -p '0xTensor.dmg*' -D .build/published
+            cd .build/published
+            expected=$(awk '$2 == "0xTensor.dmg" {print $1}' 0xTensor.dmg.sha256)
+            [[ "$expected" == "$(shasum -a 256 0xTensor.dmg | cut -d' ' -f1)" ]]
+            hdiutil verify 0xTensor.dmg
+            exit 0
+          fi
+          files=(.build/dist/0xTensor.dmg{,.sha256} .build/dist/0xTensor-signing.txt)
+          { cat .build/dist/0xTensor-signing.txt; echo; cat Build/Release.md; } > .build/release-notes.md
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then files+=(--prerelease); fi
+          if [[ -f .build/dist/appcast.xml ]]; then files+=(.build/dist/appcast.xml); fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "0xTensor $GITHUB_REF_NAME" --notes-file Build/Release.md \
-            .build/dist/0xTensor.dmg{,.sha256}
+            --title "0xTensor $GITHUB_REF_NAME" --notes-file .build/release-notes.md \
+            "${files[@]}"

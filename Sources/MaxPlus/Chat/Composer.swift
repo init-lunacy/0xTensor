@@ -11,8 +11,12 @@ struct Composer: View {
     @Environment(\.colorScheme) private var color
     var body: some View {
         @Bindable var store = store
+        let stopResponse: (() -> Void)? = store.busy ? { store.stop() } : nil
         VStack(alignment: .leading, spacing: 10) {
-            if store.importing { ProgressView("Preparing files…").controlSize(.small) }
+            if store.engine.profile.nativeTextOnly {
+                Label("Local text only · MLX-LM", systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
+            }
+            if store.importing { ProgressView(store.catalog.switching ? store.catalog.status : "Preparing files…").controlSize(.small) }
             if !store.draft.uploads.isEmpty { attachments }
             ZStack(alignment: .topLeading) {
                 if store.draft.text.isEmpty {
@@ -27,13 +31,14 @@ struct Composer: View {
                 PromptEditor(
                     text: $store.draft.text, height: $height, focused: $focused,
                     ticket: store.focusTicket, selection: store.selection, submit: store.send,
+                    stopResponse: stopResponse,
                     paste: store.pasteImage, attach: store.attach
                 )
                 .frame(height: height)
             }.padding(.horizontal, 5)
             HStack(spacing: 6) {
                 Glyph("plus", "Attach images or PDFs  ⌘O", size: 17) { store.pick() }
-                    .background(Color.mist, in: Circle()).disabled(store.importing)
+                    .background(Color.mist, in: Circle()).disabled(store.importing || !store.engine.profile.allowsMedia)
                 Menu {
                     ForEach(ChatMode.allCases) { mode in
                         Button {
@@ -55,6 +60,7 @@ struct Composer: View {
                         store.mode == .local ? Color.clear : Color.iris.opacity(0.1), in: Capsule())
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().help(store.mode.help)
+                .disabled(store.engine.profile.nativeTextOnly)
                 Menu {
                     ForEach(Effort.allCases) { e in
                         Button {

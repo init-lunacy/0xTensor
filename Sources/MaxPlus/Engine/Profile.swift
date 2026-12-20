@@ -110,11 +110,17 @@ struct Profile: Hashable, Codable, Sendable {
         return self == Profile()
             ? "Max Plus" : (routing == .standard ? weights.label : weights.label + " · " + routing.label)
     }
+    var nativeTextOnly: Bool { deployment?.backend == .mlxLM }
+    var allowsMedia: Bool { deployment?.backend != .llama && !nativeTextOnly }
     var serviceLabel: String {
-        deployment?.backend == .llama ? "llama.cpp · GGUF" : "Splash 1.8.2 · DFlash2"
+        switch deployment?.backend {
+        case .llama: "llama.cpp · GGUF"
+        case .mlxLM: "MLX-LM · Metal"
+        default: "Splash 1.8.2 · DFlash2"
+        }
     }
     var engineLabel: String {
-        if let deployment, deployment.backend == .llama { return deployment.details }
+        if let deployment, deployment.backend == .llama || deployment.backend == .mlxLM { return deployment.details }
         return (deployment?.details ?? runtime.label)
             + (compactKV ? " · NVFP4" : (deployment?.wideKV == true ? " · BF16 KV" : " · INT8"))
             + (discovery.map { " · " + $0.label } ?? "")

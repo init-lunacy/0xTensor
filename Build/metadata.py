@@ -1,4 +1,6 @@
 """Generate the app metadata and pin the trusted local Max Plus installation."""
+import base64
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -13,8 +15,8 @@ plist = dict(
     CFBundleName="0xTensor",
     CFBundleDisplayName="0xTensor",
     CFBundlePackageType="APPL",
-    CFBundleShortVersionString="3.6.1",
-    CFBundleVersion="18",
+    CFBundleShortVersionString="4.0.0",
+    CFBundleVersion="22",
     CFBundleIconFile="Max.icns",
     NSPrincipalClass="NSApplication",
     NSHighResolutionCapable=True,
@@ -36,7 +38,13 @@ if portable:
         if path.is_file():
             managed[str(path.relative_to(service))] = hashlib.sha256(path.read_bytes()).hexdigest()
     (contents / "Resources/ManagedBackend.json").write_text(json.dumps(managed, sort_keys=True))
-    plist.update(CFBundleIdentifier="io.github.init-lunacy.0xtensor", MaxPlusPortable=True)
+    plist.update(CFBundleIdentifier="io.github.init-lunacy.0xtensor", MaxPlusPortable=True, StudioLlamaBundled=True)
+    if key := os.environ.get("SPARKLE_PUBLIC_KEY"):
+        if len(base64.b64decode(key, validate=True)) != 32:
+            raise ValueError("Invalid Sparkle public key")
+        plist.update(SUPublicEDKey=key, SUEnableAutomaticChecks=False,
+                     SUFeedURL="https://github.com/init-lunacy/0xTensor/releases/latest/download/appcast.xml",
+                     SUAllowsAutomaticUpdates=True, SUEnableSystemProfiling=False, SURequireSignedFeed=True)
     (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
     sys.exit(0)
 

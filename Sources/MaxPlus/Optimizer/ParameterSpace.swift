@@ -122,6 +122,7 @@ struct StudioOptions: Codable, Equatable, Sendable {
     }
     func dimensions(_ backend: StudioBackend) -> [StudioAxis] {
         var items = backend.adapter.axes(source)
+        if backend == .mlxLM { return items }
         if tuning != nil && backend != .llama { items.append(.thinking) }
         if expands { items.append(backend == .llama ? .microbatch : .allowance) }
         return items

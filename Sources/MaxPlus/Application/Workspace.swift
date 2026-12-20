@@ -11,13 +11,18 @@ struct Draft {
 }
 
 enum Panel: Identifiable {
-    case memory, status, studio
+    case memory, status, studio, models, tune
     var id: Self { self }
 }
 
 @MainActor @Observable final class Workspace {
     let engine = Engine()
     let setup = LocalSetup()
+    let presence = PresenceCenter()
+    let updates = Updates()
+    let catalog = ModelCatalog()
+    var expandedActivity: Set<UUID> = []
+    @ObservationIgnored private var lastCheckpoint = ContinuousClock.now
     let voice = VoiceCenter()
     let lab = OptimizationLab()
     let vault: Vault
@@ -68,7 +73,7 @@ enum Panel: Identifiable {
     var busy: Bool { running != nil }
     var saved: [ThreadRecord] { library.chats.filter { $0.id != temporaryID } }
     var canSend: Bool {
-        ready && !locked && !busy && !lab.running && !importing && draft.ready && engine.online
+        ready && !locked && !busy && !lab.running && !importing && !setup.running && draft.ready && engine.online
     }
     func loadHistory(_ snapshot: Library) {
         library = snapshot
@@ -86,7 +91,7 @@ enum Panel: Identifiable {
             loadHistory(try await vault.load())
             ready = true
             effort = defaultEffort
-            engine.start()
+            if !catalog.switching { engine.start() }
         } catch {
             Logger(subsystem: "local.heretic.MaxPlus", category: "Library").error(
                 "Could not open native library")
@@ -158,6 +163,7 @@ enum Panel: Identifiable {
     func clearChats() {
         guard !locked, !busy, !importing else { return }
         library.chats.removeAll()
+        expandedActivity.removeAll()
         drafts.removeAll()
         unassigned = Draft()
         temporaryID = nil
@@ -196,6 +202,14 @@ enum Panel: Identifiable {
 
     func send() {
         guard canSend else { return }
+        if !engine.profile.allowsMedia && (!draft.uploads.isEmpty || current?.turns.contains(where: { !$0.attachments.isEmpty }) == true) {
+            banner = "This model supports text. Start a text chat or switch to a vision model."
+            return
+        }
+        if engine.profile.nativeTextOnly && mode != .local {
+            banner = "This model supports local text only."
+            return
+        }
         voice.stop()
         let input = draft
         let q = input.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -286,7 +300,9 @@ enum Panel: Identifiable {
             }
         }
         running = id
+        lastCheckpoint = .now
         let owner = turn.id
+        presence.begin(id: owner, category: .chat)
         stream = Task {
             do {
                 if context.widgets {
@@ -323,6 +339,16 @@ enum Panel: Identifiable {
             library.chats[i].turns[j].id == owner
         else { return }
         library.chats[i].turns[j] = turn
+        if turn.state == .sending && lastCheckpoint.duration(to: .now) >= .seconds(8) {
+            checkpointResponse()
+        }
+    }
+
+    /// Bound disk writes during streaming. Temporary turns never enter the encrypted library.
+    func checkpointResponse() {
+        guard let running, running != temporaryID else { return }
+        lastCheckpoint = .now
+        persist()
     }
     private func finish(_ id: UUID, _ owner: UUID, _ error: Error?) {
         guard running == id, let i = index(id), let j = library.chats[i].turns.indices.last,
@@ -333,6 +359,8 @@ enum Panel: Identifiable {
             library.chats[i].turns[j].state = stopped ? .stopped : .failed
             library.chats[i].turns[j].issue = stopped ? "Stopped" : error.localizedDescription
         }
+        let state = library.chats[i].turns[j].state
+        presence.finish(id: owner, outcome: state == .stopped ? .cancelled : state == .complete ? .succeeded : .failed)
         stream = nil
         running = nil
         if id != temporaryID { persist() }
@@ -352,6 +380,7 @@ enum Panel: Identifiable {
         stop()
         toastTask?.cancel()
         notice = nil
+        expandedActivity.removeAll()
         panel = nil
         preview = nil
         link = nil

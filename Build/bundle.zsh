@@ -19,7 +19,13 @@ case "${2:-configured}" in
     ;;
   *) echo "Expected configured or portable" >&2; exit 2 ;;
 esac
-swift build -c "$mode" --disable-automatic-resolution -j 5
+flags=()
+if [[ "$backend" == --portable && -n "${SPARKLE_PUBLIC_KEY:-}" ]]; then
+  zsh Build/Updates/prepare.zsh
+  flags=(-Xswiftc -F -Xswiftc "$PWD/.build/Sparkle" -Xlinker -F -Xlinker "$PWD/.build/Sparkle"
+    -Xlinker -rpath -Xlinker '@executable_path/../Frameworks')
+fi
+swift build -c "$mode" --disable-automatic-resolution -j 5 "${flags[@]}"
 if [[ ! -e Resources/Max.icns || ! -e Resources/Bloom.png ]]; then
   swift Build/Artwork.swift
   iconutil -c icns .build/Max.iconset -o Resources/Max.icns
@@ -30,7 +36,7 @@ cp ".build/$mode/MaxPlus" "$app/Contents/MacOS/MaxPlus"
 cp Resources/{Guardian.zsh,Managed.zsh,Adapter.py,Bloom.png,Max.icns} Resources/Lab/*.json "$assets/"
 mkdir -p "$assets/Routing"
 cp Resources/Routing/*.py "$assets/Routing/"
-cp Build/{Calibrate,Discovery,StudioImport,LlamaHost}.py Docs/AgentGuide.md "$assets/"
+cp Build/{Calibrate,Discovery,StudioImport,LlamaHost,MLXHost}.py Docs/AgentGuide.md "$assets/"
 cat LICENSE .build/checkouts/{swift-markdown-ui/LICENSE,swift-cmark/COPYING,NetworkImage/LICENSE} > "$assets/Notices.txt"
 if [[ "$backend" == --portable ]]; then
   zsh Build/Distribution/Fetch.zsh "$assets/Distribution"
@@ -46,9 +52,9 @@ swiftc -swift-version 6 -parse-as-library -O Build/MaxPlusLab.swift "${optimizer
 if [[ "$backend" == --portable ]]; then
   strip -S "$helper" "$app/Contents/MacOS/MaxPlus"
 fi
-codesign --force --options runtime --sign - "$helper"
 zsh Benchmarks/build.zsh "$app/Contents/Helpers/OptimizerBench"
-codesign --force --options runtime --sign - "$app/Contents/Helpers/OptimizerBench"
-codesign --force --options runtime --entitlements Build/MaxPlus.entitlements --sign - "$app"
-codesign --verify --strict "$app"
+if [[ "$backend" == --portable ]]; then
+  zsh Build/Updates/embed.zsh "$app"
+fi
+python3 Build/DMG/sign.py "$app"
 echo "$app"

@@ -56,7 +56,7 @@ struct ProfileEditor: View {
             }
             Section {
                 LabeledContent(
-                    "Context", value: profile.deployment?.backend == .llama ? "8K · Text" : "64K")
+                    "Context", value: profile.allowsMedia ? "64K" : "8K · Text")
                 LabeledContent("Engine budget", value: "22 GiB unified memory")
                 Button("Choose Max Plus defaults") {
                     profile = Profile()

@@ -179,7 +179,10 @@ private func search(_ count: Int, miss: String? = nil) throws -> [TrialResult] {
 @MainActor func verifyInstalledDiscoveryInputs() throws {
     let path = try #require(ProcessInfo.processInfo.environment["MAXPLUS_DISCOVERY_ROOT"])
     try ModelBuilder.checkDiscoveryInputs(URL(filePath: path))
-    try DiscoveryRecipe(target: .init(high: 22, strength: 85, family: .all), selector: 50).verify()
+    let storage = ProcessInfo.processInfo.environment["TENSOR_CANDIDATE_STORAGE"]
+        .map { URL(filePath: $0).resolvingSymlinksInPath() } ?? DiscoveryRecipe.storage
+    try DiscoveryRecipe(target: .init(high: 22, strength: 85, family: .all), selector: 50)
+        .verify(in: storage)
 }
 
 private func earlierRun(_ run: MaxPlus.Measurement) throws -> MaxPlus.Measurement {

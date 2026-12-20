@@ -136,6 +136,8 @@ struct Home: View {
                 case .memory: MemoryPanel()
                 case .status: StatusPanel()
                 case .studio: ModelStudio()
+                case .models: ModelBrowser()
+                case .tune: ModelStudio(page: .autopilot)
                 }
             }
         }

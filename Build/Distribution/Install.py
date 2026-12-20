@@ -1,4 +1,4 @@
-"""Assemble the fixed, signed release layout privately and publish it in one rename."""
+"""Assemble verified model or runtime-only installs; repair components via APFS swap."""
 import ctypes
 import fcntl
 import json
@@ -16,6 +16,7 @@ from pathlib import Path
 RESOURCES = Path(__file__).resolve().parent
 sys.path.insert(0, str(RESOURCES))
 from Downloads import check_cancelled, digest, download, emit, request_cancel
+from Components import SENSITIVITY, inventory, replace, verify, write_manifest
 
 TARGET = "Swift-Qwen4-35B-A3B-MLX-Imprint"
 INDEX = "model.safetensors.index.json"
@@ -106,11 +107,21 @@ def make_profiles(outputs, edits):
     (edits / "raw").rename(work / "tune/raw")
 
 
+def install_sensitivity(stage):
+    # This small input is absent from the original projections archive. Repair
+    # stages it too, so earlier installations can enable edits without new weights.
+    source = RESOURCES / "im4-error.json"
+    if digest(source) != "caa6b288c96639d7da73cdcf4e0140ffe1cb8717614cc8ec9282e5494e61aab0":
+        raise ValueError("Invalid calibration sensitivity table. Reinstall 0xTensor.")
+    clone(source, stage / SENSITIVITY)
+
+
 def install_tools(outputs, stock, files):
     local = outputs / "Heretic Max Plus"
     shutil.copytree(RESOURCES / "Service", local)
     runtime = local / "runtime"
     subprocess.run(["/bin/cp", "-cR", stock, runtime], check=True)
+    (outputs / "Swift Local").mkdir(parents=True, exist_ok=True)
     subprocess.run(["/bin/cp", "-cR", stock, outputs / "Swift Local/runtime"], check=True)
     tools = local / "tools"
     unpack(RESOURCES / "Tools.tar.gz", tools)
@@ -137,31 +148,78 @@ def install_tools(outputs, stock, files):
                    cwd=local, check=True, stdout=subprocess.DEVNULL)
 
 
-def install(home, stock):
+OPERATIONS = {"full", "core", "repair", "repair-core", "rollback", "rollback-core"}
+CORE_FILES = {"browser.whl", "headless.zip"}
+
+
+def selected_catalog(catalog, core):
+    if not core:
+        return catalog
+    selected = [item for item in catalog if item["path"] in CORE_FILES]
+    if {item["path"] for item in selected} != CORE_FILES or len(selected) != 2:
+        raise ValueError("The runtime download catalog is incomplete. Reinstall 0xTensor.")
+    return selected
+
+
+def install(home, stock, operation="full"):
     os.umask(0o077)
-    if home.resolve() != home or home.stat().st_uid != os.getuid():
+    if operation not in OPERATIONS:
+        raise ValueError("Unknown setup operation.")
+    if home.is_symlink() or home.resolve() != home or home.stat().st_uid != os.getuid():
         raise ValueError("Invalid installation directory.")
-    with (home / "install.lock").open("a") as lock:
+    lock_path = home / "install.lock"
+    if lock_path.is_symlink():
+        raise ValueError("Invalid installation lock.")
+    with lock_path.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        final = home / "Local-v1"
-        if final.exists():
+        core = operation in {"core", "repair-core", "rollback-core"}
+        updating = operation.startswith("repair") or operation.startswith("rollback")
+        final = home / ("Core-v1" if core else "Local-v1")
+        if final.is_symlink():
+            raise ValueError("Invalid installation directory.")
+        if not updating and final.exists():
             raise ValueError("This installation already exists. Reopen 0xTensor.")
-        cache = home / "Downloads"
-        files = download(json.loads((RESOURCES / "Catalog.json").read_text()), cache)
+        if updating and not final.is_dir():
+            raise ValueError("Install the local runtime before repairing or rolling back.")
+        if operation.startswith("rollback"):
+            backup = final.with_name(final.name + ".rollback")
+            if backup.is_symlink() or not backup.is_dir():
+                raise ValueError("No validated runtime backup is available.")
+            emit("Checking the runtime backup…")
+            verify(backup)
+            with tempfile.TemporaryDirectory(dir=home, prefix=".rollback-") as temp:
+                emit("Restoring the previous managed runtime…")
+                replace(final, backup, Path(temp))
+            emit("Ready", ready=True)
+            return
+        lightweight = core or updating
+        cache = home / ("CoreDownloads" if lightweight else "Downloads")
+        catalog = selected_catalog(json.loads((RESOURCES / "Catalog.json").read_text()), lightweight)
+        files = download(catalog, cache, reserve=3 << 30) if lightweight else download(catalog, cache)
         with tempfile.TemporaryDirectory(dir=home, prefix=".assembly-") as temp:
-            stage = Path(temp) / "Local-v1"
+            stage = Path(temp) / final.name
             outputs = stage / "outputs"
-            models = outputs / "Swift Local/models"
-            for path, file in files.items():
-                if "/" in path:
-                    clone(file, models / path)
+            if not lightweight:
+                models = outputs / "Swift Local/models"
+                for path, file in files.items():
+                    if "/" in path:
+                        clone(file, models / path)
             emit("Installing Metal engines and tools…")
             install_tools(outputs, stock, files)
-            edits = stage / "Projections"
-            unpack(files["Projections.tar.gz"], edits)
-            make_profiles(outputs, edits)
+            if not lightweight:
+                edits = stage / "Projections"
+                unpack(files["Projections.tar.gz"], edits)
+                make_profiles(outputs, edits)
+            if not core:
+                install_sensitivity(stage)
+            write_manifest(stage, inventory(stage))
+            verify(stage)
             emit("Finishing setup…")
-            stage.rename(final)
+            check_cancelled()
+            if updating:
+                replace(final, stage, Path(temp))
+            else:
+                stage.rename(final)
         for path in set(files.values()):
             path.unlink(missing_ok=True)
         emit("Ready", ready=True)
@@ -170,7 +228,7 @@ def install(home, stock):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, request_cancel)
     try:
-        install(Path(sys.argv[1]), Path(sys.argv[2]))
+        install(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "full")
     except Exception as error:
         message = str(error) if isinstance(error, ValueError) else "Setup couldn’t finish. Check disk space and try again."
         emit(message, failed=True)

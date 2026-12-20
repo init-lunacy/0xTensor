@@ -13,14 +13,36 @@ Choose the route that matches what you have. You can explore the search logic wi
 
 ## Install the Mac app
 
-[Download 0xTensor.dmg](https://github.com/init-lunacy/0xTensor/releases/latest/download/0xTensor.dmg) · [Release notes and SHA-256](https://github.com/init-lunacy/0xTensor/releases/latest)
+[Download 4.0 Beta 1 for Mac](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg) · [Checksum](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Stable version](https://github.com/init-lunacy/0xTensor/releases/latest)
 
-The public build is ad hoc signed. Apple has not notarized it, so macOS may prevent it from opening. Review [Apple’s app security guidance](https://support.apple.com/en-us/102445) if you see a warning. You can also build the same app from source.
+**Requirements** · An Apple silicon Mac with macOS 26 or later. The 225 MiB disk image includes the app and runtime. Model weights download separately after you choose a model.
 
-1. Open the disk image and drag **0xTensor** onto **Applications**. Eject the disk and launch **0xTensor** from Applications.
-2. Choose **Max Plus** for the calibrated profile with Heretic edits, or **Swift Imprint** for the original checkpoint. The edits can make Max Plus less likely to refuse requests. Both share the same Swift Qwen4 35B-A3B base, vision encoder and DFlash2 draft.
-3. Click **Download and start**. Allow 48 GB of free space on the internal APFS volume and 32 GB or more of unified memory. The first download is about 29 GB. Pause and resume from this window if needed.
-4. Once chat says **Ready**, try “Use Python to calculate 814 × 27.” Look for **21,978**. On subsequent launches, the app checks your installation and starts the saved profile automatically.
+**Signing** · Build 22 is ad hoc signed and has no Apple notarization. If macOS blocks it, first [verify the download](#verify-or-build-the-disk-image). If you trust the source and macOS says it cannot verify the developer, follow [Apple’s instructions for opening an app](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security**. Stop if macOS reports malware, damage or tampering. You can also build from source.
+
+1. If upgrading, quit the previous app when idle. Keep a copy of it and leave Application Support and Keychain items in place. Open **0xTensor.dmg**, drag the app into **Applications**, eject the disk and open 0xTensor from Applications.
+2. If prompted, confirm that the request is from the app you installed before granting Keychain access. The executable can appear as **MaxPlus**. Existing encrypted chats use the original archive key. A new locally signed build can trigger a new prompt.
+3. Choose a [smaller text model](#choose-a-smaller-model-in-40), **Explore offline**, or follow the starter steps below. If you already have the starter models, the app checks them and starts your saved choice. If it reports missing or changed managed files, use **Update or repair…** on the setup screen or in **Models → Downloads**. [Update and rollback guide](Updates.md)
+
+![0xTensor disk image showing the drag to Applications](Media/install-4.png)
+
+### Install the starter pair
+
+1. Choose **Max Plus** for the calibrated profile with Heretic edits, or **Swift Imprint** for the original checkpoint. The edits can make Max Plus less likely to refuse requests. Both share the Swift Qwen4 35B-A3B base, vision encoder and DFlash2 draft.
+2. Click **Download and start**. Allow 48 GB of free space on the internal APFS volume and 32 GB or more of unified memory. The first download is about 29 GB. You can pause and resume it.
+3. Once chat says **Ready**, try “Use Python to calculate 814 × 27.” Look for **21,978**. Click the activity indicator to check which tool ran.
+
+![First launch with the starter models and alternative setup paths](Media/setup-4.png)
+
+### Choose a smaller model in 4.0
+
+1. Choose **Browse Hugging Face models** on first launch, or **Models** in the sidebar. Opening Discover sends the displayed search to Hugging Face. Public listings need no account.
+2. Search by name or paste a model ID. Choose **Fits my Mac** to check variants from the current result page against memory and free disk space. Fit is an estimate. Inspect the model card and license before choosing **Install**. **Compare** shows two variants side by side.
+3. Initial runtime setup downloads 156 MB of browser tools and needs about 4 GB of scratch space in addition to the model. Single-file GGUF uses the included llama.cpp. MLX-LM text models add about 86 MB of verified packages. A Splash import requires a matching DFlash2 draft. Vision remains available with the starter profiles.
+4. **Downloads** shows the active transfer. Pause, resume or discard it there. After installation select **Library → Test and use**. A short local response is required to save the choice. The test uses a synthetic prompt and checks that a reply was generated. **Tune** opens Autopilot with the available controls on supported hardware. Quality testing remains a separate step. Tuning requires at least 16 GB of memory.
+
+See [Hugging Face downloads](Hub.md) for trust boundaries and [updates and recovery](Updates.md) for component repair and rollback.
+
+### Use the workspace
 
 **Model Studio** is the workspace for tuning, testing and switching models. Press **⌥⌘M** and use **Model & engine** to switch between installed profiles. Choose **Autopilot** for a guided comparison, or **Weight editor** to build a separate calibrated copy. The **Benchmarks** tab compares search strategies. For example, **Adaptive** is optimizer revision 3.2 and **Controlled** is revision 3.4. Those numbers identify research methods in saved experiments.
 
@@ -28,9 +50,9 @@ The public build is ad hoc signed. Apple has not notarized it, so macOS may prev
 
 ### What setup installs
 
-The disk image contains the runtime, tuned Metal library, tool service and local web app. Setup downloads the original model and draft from Hugging Face, the projection pack from GitHub, and browser components from PyPI and Google. See [sources and notices](../THIRD_PARTY.md). Downloads are checked against a [pinned catalog](../Build/Distribution/Catalog.json). The app shares unchanged model files using APFS clones. Finder may report a larger logical size than the additional space used.
+The disk image contains the runtime, tuned Metal library, tool service and local web app. Starter setup downloads the original model and draft from Hugging Face, the projection pack from GitHub, and browser components from PyPI and Google. See [sources and notices](../THIRD_PARTY.md). Downloads are checked against a [pinned catalog](../Build/Distribution/Catalog.json). The app shares unchanged model files using APFS clones. Finder may report a larger logical size than the additional space used.
 
-The managed installation lives in `~/Library/Application Support/0xTensor/Local-v1`. Its parent holds partial downloads until setup succeeds. Chat history and experiment records are [stored separately](../SECURITY.md). Local chat works offline after setup. Web, Browser and Deep research require network access. The optional llama.cpp integration for GGUF is available in the configured build.
+The managed installation lives in `~/Library/Application Support/0xTensor/Local-v1`. Its parent holds partial downloads until setup succeeds. Chat history and experiment records are [stored separately](../SECURITY.md). Local chat works offline after setup. Web, Browser and Deep research require network access. In 4.0, the lightweight installation uses a sibling `Core-v1` folder and the optional MLX-LM provider uses `Providers`. The portable build includes llama.cpp. Configured builds can still use their pinned Docker binary.
 
 ### Connect an existing runtime
 
@@ -38,7 +60,7 @@ If you already have the original layout, select **Use an existing installation�
 
 ### Verify or build the disk image
 
-To check the download, put both release files in the same folder and run the first command there. The checksum detects corruption. It does not establish who built the app.
+To check the download, save **0xTensor.dmg** and **0xTensor.dmg.sha256** in the same folder and run the following command there. Expect `0xTensor.dmg: OK`. The checksum detects corruption. It does not establish who built the app.
 
 ```sh
 shasum -a 256 -c 0xTensor.dmg.sha256
@@ -47,6 +69,8 @@ shasum -a 256 -c 0xTensor.dmg.sha256
 To build the public DMG yourself, use Xcode with Swift 6.2 or later and the macOS 26 SDK, plus Python 3. Run the following from the repository root. The output is in `.build/dist/`.
 
 ```sh
+python3 -m venv .build/dmg-venv
+.build/dmg-venv/bin/python3 -m pip install -r Build/DMG/requirements.txt
 zsh Build/dmg.zsh
 ```
 
