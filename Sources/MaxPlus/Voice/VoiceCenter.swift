@@ -187,11 +187,134 @@ import Speech
         }
     }
 
+    // MARK: Dictation
+
+    func dictate(
+        pressure: String? = nil, thermal: String? = nil, receive: @escaping @MainActor (String) -> Void
+    ) {
+        stop()
+        issue = nil
+        if let limit = dictationLimit(pressure: pressure, thermal: thermal) {
+            issue = limit
+            return
+        }
+        recordingKind = transcription.kind
+        if transcription.kind == .apple {
+            recognizeWhileSpeaking(receive)
+        } else {
+            recordForTranscription(receive)
+        }
+    }
+
     func finishDictation() {
         if let finishInput { finishInput() }
         else { stop() }
     }
 
+    /// Apple's recognizer returns words while the person is still talking.
+    private func recognizeWhileSpeaking(_ receive: @escaping @MainActor (String) -> Void) {
+        // Preflight before authorization: unsupported locales must never fall back to a server.
+        guard let recognizer = SFSpeechRecognizer(locale: .current),
+            recognizer.supportsOnDeviceRecognition
+        else {
+            issue =
+                "On-device dictation is unavailable for this language. Enable and install your language in macOS Dictation settings."
+            return
+        }
+        guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
+            Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil
+        else {
+            issue =
+                "Dictation requires the installed Max Plus app with microphone and speech privacy descriptions."
+            return
+        }
+        let owner = generation
+        preparing = true
+        work = Task { [weak self] in
+            let denied = await Self.missingPermission()
+            guard let self, owner == generation, !Task.isCancelled else { return }
+            if let denied {
+                preparing = false
+                issue = "Allow \(denied) for Max Plus in System Settings → Privacy & Security."
+                return
+            }
+            do {
+                try startRecognition(with: recognizer, receive)
+                preparing = false
+                listening = true
+                deadline = Task { [weak self] in
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                    if self?.generation == owner { self?.stop() }
+                }
+            } catch {
+                stop()
+                issue =
+                    (error as? VoiceFailure)?.message
+                    ?? "Could not start the microphone. Check your audio input in System Settings."
+            }
+        }
+    }
+
+    /// Asks for each permission in turn. Returns the name of the first one refused.
+    private static func missingPermission() async -> String? {
+        let speech = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { @Sendable in
+                continuation.resume(returning: $0 == .authorized)
+            }
+        }
+        guard speech else { return "Speech Recognition" }
+        guard !Task.isCancelled else { return nil } // Stopped meanwhile. Don't ask for more.
+        return await AVCaptureDevice.requestAccess(for: .audio) ? nil : "Microphone"
+    }
+
+    /// Both callbacks run on Apple's threads. Without `@Sendable` Swift would assume the
+    /// main actor and stop the app on the first one.
+    private func startRecognition(
+        with recognizer: SFSpeechRecognizer, _ receive: @escaping @MainActor (String) -> Void
+    ) throws {
+        guard recognizer.isAvailable else {
+            throw VoiceFailure("On-device speech recognition is currently unavailable.")
+        }
+        let audio = AVAudioEngine()
+        let input = audio.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw VoiceFailure("No working microphone was found.")
+        }
+        // Apple supports appending from the audio thread.
+        nonisolated(unsafe) let speech = SFSpeechAudioBufferRecognitionRequest()
+        speech.requiresOnDeviceRecognition = true
+        speech.shouldReportPartialResults = true
+        let meter = VoiceLevel()
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { @Sendable buffer, _ in
+            meter.measure(buffer)
+            speech.append(buffer)
+        }
+        inputLevel = meter
+        capture = audio
+        request = speech
+        let owner = generation
+        recognition = recognizer.recognitionTask(with: speech) { @Sendable [weak self] result, error in
+            let words = result?.bestTranscription.formattedString
+            let final = result?.isFinal == true
+            let failed = error != nil
+            Task { @MainActor [weak self] in
+                guard let self, owner == generation else { return }
+                if let words {
+                    transcript = words
+                    receive(words)
+                }
+                if final || failed { stop() }
+                if failed && !final {
+                    issue = "Dictation ended. Check your microphone and on-device language availability."
+                }
+            }
+        }
+        audio.prepare()
+        try audio.start()
+    }
+
+    /// Nano and the local API take the whole recording once the person has finished.
     private func recordForTranscription(_ receive: @escaping @MainActor (String) -> Void) {
         let owner = generation
         let plan = transcription.plan
@@ -250,115 +373,6 @@ import Speech
             } catch {
                 stop()
                 issue = "Couldn’t open the microphone. Check your audio input."
-            }
-        }
-    }
-
-    func dictate(
-        pressure: String? = nil, thermal: String? = nil, receive: @escaping @MainActor (String) -> Void
-    ) {
-        stop()
-        issue = nil
-        if let limit = dictationLimit(pressure: pressure, thermal: thermal) {
-            issue = limit
-            return
-        }
-        recordingKind = transcription.kind
-        if transcription.kind != .apple {
-            recordForTranscription(receive)
-            return
-        }
-        // Preflight before authorization: unsupported locales must never fall back to a server.
-        guard let recognizer = SFSpeechRecognizer(locale: .current),
-            recognizer.supportsOnDeviceRecognition
-        else {
-            issue =
-                "On-device dictation is unavailable for this language. Enable and install your language in macOS Dictation settings."
-            return
-        }
-        guard Bundle.main.object(forInfoDictionaryKey: "NSMicrophoneUsageDescription") != nil,
-            Bundle.main.object(forInfoDictionaryKey: "NSSpeechRecognitionUsageDescription") != nil
-        else {
-            issue =
-                "Dictation requires the installed Max Plus app with microphone and speech privacy descriptions."
-            return
-        }
-        let token = generation
-        preparing = true
-        work = Task { [weak self] in
-            guard let self else { return }
-            let authorized = await withCheckedContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization {
-                    continuation.resume(returning: $0 == .authorized)
-                }
-            }
-            guard token == generation, !Task.isCancelled else { return }
-            guard authorized else {
-                preparing = false
-                issue = "Allow Speech Recognition for Max Plus in System Settings → Privacy & Security."
-                return
-            }
-            let microphone = await AVCaptureDevice.requestAccess(for: .audio)
-            guard token == generation, !Task.isCancelled else { return }
-            guard microphone else {
-                preparing = false
-                issue = "Allow Microphone for Max Plus in System Settings → Privacy & Security."
-                return
-            }
-            do {
-                guard recognizer.isAvailable else {
-                    throw VoiceFailure("On-device speech recognition is currently unavailable.")
-                }
-                let audio = AVAudioEngine()
-                let input = audio.inputNode
-                let format = input.outputFormat(forBus: 0)
-                guard format.sampleRate > 0, format.channelCount > 0 else {
-                    throw VoiceFailure("No working microphone was found.")
-                }
-                let speech = SFSpeechAudioBufferRecognitionRequest()
-                speech.requiresOnDeviceRecognition = true
-                speech.shouldReportPartialResults = true
-                let meter = VoiceLevel()
-                inputLevel = meter
-                input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-                    meter.measure(buffer)
-                    speech.append(buffer)
-                }
-                capture = audio
-                request = speech
-                recognition = recognizer.recognitionTask(with: speech) { [weak self] result, error in
-                    let words = result?.bestTranscription.formattedString
-                    let final = result?.isFinal == true
-                    let failed = error != nil
-                    Task { @MainActor [weak self] in
-                        guard let self, token == self.generation else { return }
-                        if let words {
-                            self.transcript = words
-                            receive(words)
-                        }
-                        if final || failed {
-                            self.stop()
-                            if failed && !final {
-                                self.issue =
-                                    "Dictation ended. Check your microphone and on-device language availability."
-                            }
-                        }
-                    }
-                }
-                audio.prepare()
-                try audio.start()
-                preparing = false
-                listening = true
-                deadline = Task { [weak self] in
-                    try? await Task.sleep(for: .seconds(60))
-                    guard !Task.isCancelled, let self, token == generation else { return }
-                    stop()
-                }
-            } catch {
-                stop()
-                issue =
-                    (error as? VoiceFailure)?.message
-                    ?? "Could not start the microphone. Check your audio input in System Settings."
             }
         }
     }
