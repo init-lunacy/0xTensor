@@ -110,6 +110,10 @@ struct RequestPlan: Sendable {
     var temporary: [UUID: Data] = [:]
     var runtime = RuntimeChoice.tuned
     var suppliedText: String?
+    /// Instructions for a whole call, attached to its first turn. Repeating them after each
+    /// question would change the end of the previous prompt and defeat the engine's cache.
+    var guide: String?
+    var guided: UUID?
     var publishOpening = false
     var localEvidence = false
     var prefixTicket: String?
@@ -120,9 +124,12 @@ struct RequestPlan: Sendable {
     func encoded(using vault: Vault) async throws -> Data {
         var messages = [[String: Any]]()
         var total = 0
-        for t in turns.filter({ $0.state == .complete }) + [current] {
+        let included = turns.filter({ $0.state == .complete || $0.heard != nil }) + [current]
+        let guided = included.first { $0.id == self.guided }?.id ?? current.id
+        for t in included {
             try Task.checkCancellation()
-            let question = t.id == current.id ? suppliedText ?? t.question : t.question
+            var question = t.id == current.id ? suppliedText ?? t.question : t.question
+            if let guide, t.id == guided { question = guide + "\n\n" + question }
             var q: [String: Any] = ["role": "user", "content": question]
             if !t.attachments.isEmpty {
                 var parts: [[String: Any]] =
@@ -152,7 +159,7 @@ struct RequestPlan: Sendable {
                 q["content"] = parts
             }
             messages.append(q)
-            if t.id != current.id { messages.append(["role": "assistant", "content": t.answer]) }
+            if t.id != current.id { messages.append(["role": "assistant", "content": t.heard.map { $0 + "…" } ?? t.answer]) }
         }
         var request: [String: Any] = [
             "messages": messages, "stream": true, "stream_options": ["include_usage": true],

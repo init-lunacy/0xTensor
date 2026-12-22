@@ -1,8 +1,25 @@
 import AVFoundation
 
+@MainActor protocol VoiceOutput: AnyObject {
+    var queued: Int { get }
+    func play(_ data: Data) throws
+}
+
+/// The microphone and speaker of one call. Calls never know which room they are in.
+@MainActor protocol CallAudio: VoiceOutput {
+    var playedMS: Int { get }
+    var transition: (@MainActor (LiveCallFailure.Stage) -> Void)? { get set }
+    func start(input: @escaping @MainActor @Sendable (Result<Data, LiveCallFailure>) -> Void) throws
+    func beginReply()
+    func duck(_ enabled: Bool)
+    func hold(_ enabled: Bool)
+    func cut()
+    func close()
+}
+
 /// Capture and playback share a voice-processing graph so the speaker signal is
 /// available to echo cancellation on both platforms.
-@MainActor final class DuplexAudio {
+@MainActor final class DuplexAudio: CallAudio {
     // On iPhone the session must be active before the graph snapshots its route.
     private lazy var engine = AVAudioEngine()
     #if os(iOS)
@@ -13,6 +30,11 @@ import AVFoundation
     private var tapped = false
     private var epoch = UUID()
     private(set) var queued = 0
+    private var held = false
+    private var fade: Task<Void, Never>?
+    private var played = 0
+    /// Audio of the current reply that has reached the speaker.
+    var playedMS: Int { played / 24 }
     private var observers: [NSObjectProtocol] = []
     private var closed = false
     var transition: (@MainActor (LiveCallFailure.Stage) -> Void)?
@@ -132,7 +154,33 @@ import AVFoundation
         #endif
     }
 
-    func duck(_ enabled: Bool) { player.volume = enabled ? 0.14 : 1 }
+    func duck(_ enabled: Bool) { if !held { player.volume = enabled ? 0.5 : 1 } }
+
+    /// Pause mid-word without losing the queue. Later audio waits behind it.
+    func hold(_ enabled: Bool) {
+        guard held != enabled else { return }
+        held = enabled
+        fade?.cancel()
+        // Ease out and back in. A hard stop in the middle of a word sounds broken.
+        if enabled {
+            fade = Task {
+                for step in [0.6, 0.3, 0.1, 0] {
+                    player.volume = Float(step)
+                    do { try await Task.sleep(for: .milliseconds(15)) } catch { return }
+                }
+                if held { player.pause() } // The hold may have ended while this waited its turn.
+            }
+        } else if engine.isRunning {
+            player.volume = 0.3
+            player.play()
+            fade = Task {
+                do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+                if !held { player.volume = 1 }
+            }
+        }
+    }
+
+    func beginReply() { played = 0 }
 
     func play(_ data: Data) throws {
         guard !closed, engine.isRunning, data.count > 0, data.count <= 1152000, data.count.isMultiple(of: 2),
@@ -143,22 +191,25 @@ import AVFoundation
             for (i, x) in raw.bindMemory(to: Int16.self).enumerated() { samples[i] = Float(x) / 32768 }
         }
         queued += 1
-        let owner = epoch
+        let owner = epoch, frames = Int(buffer.frameLength)
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, epoch == owner else { return }
                 queued -= 1
+                played += frames
                 // Engine callback evidence; audibility still requires a physical check.
                 transition?(.playbackCompleted)
             }
         }
         transition?(.playbackQueued)
-        if !player.isPlaying { player.play() }
+        if !held, !player.isPlaying { player.play() }
     }
 
     func cut() {
         epoch = UUID()
         queued = 0
+        held = false
+        fade?.cancel()
         player.stop()
         duck(false)
     }

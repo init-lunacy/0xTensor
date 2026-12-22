@@ -26,6 +26,10 @@ struct LiveRequest: Codable, Sendable {
     // Optional fields let older peers continue exchanging plain PCM.
     var localSpeech: String? = nil
     var receipt: SpeechReceipt? = nil
+    // On an interruption, how much of the reply reached the speaker.
+    var heardMS: Int? = nil
+    // Sound that began over a reply and that this device could not transcribe.
+    var overlapped: Bool? = nil
 }
 
 struct LivePacket: Codable, Sendable {
@@ -98,4 +102,11 @@ struct LiveFailure: LocalizedError {
 @MainActor protocol LiveTransport: AnyObject {
     func discardUnsentAudio(session: UUID)
     func exchange(_ request: LiveRequest, pcm: Data?) async throws -> LivePacket
+    /// Transcribe ahead of the endpoint without starting a turn. Nil means send the audio.
+    func anticipate(_ pcm: Data, session: UUID) async -> String?
+}
+
+extension LiveTransport {
+    // A paired phone never uploads speech before the speaker has finished.
+    func anticipate(_ pcm: Data, session: UUID) async -> String? { nil }
 }

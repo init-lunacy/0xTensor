@@ -34,14 +34,16 @@ struct VoicePlacement: Equatable, Sendable {
     }
 
     static func choose(goal: Goal, headroomMiB: Int, constrained: Bool, macPressure: Bool,
-                       nano: Bool, phonon: Bool, phoneRTF: Double? = nil, macRTF: Double? = nil) -> Self {
+                       nano: Bool, phonon: Bool, nanoLoaded: Bool = false,
+                       phoneRTF: Double? = nil, macRTF: Double? = nil) -> Self {
         guard !constrained, goal != .mac, goal != .conserve || macPressure else {
             return Self(input: false, output: false)
         }
         // Reserve for a cold model load. Once loaded, each worker applies
         // its own lower running floor and rechecks before allocating.
         let speak = phonon && headroomMiB >= 768
-        var listen = nano && headroomMiB >= (speak ? 2568 : 1800)
+        // A resident decoder has already spent its share of the headroom.
+        var listen = nano && (nanoLoaded || headroomMiB >= (speak ? 2568 : 1800))
         if let phoneRTF, let macRTF, phoneRTF.isFinite, macRTF.isFinite, phoneRTF > 0, macRTF > 0 {
             let margin = goal == .responsive ? 1.05 : macPressure ? 1.4 : 1.15
             if phoneRTF > macRTF * margin { listen = false }
@@ -53,12 +55,12 @@ struct VoicePlacement: Equatable, Sendable {
 #if os(iOS)
 import os
 extension VoicePlacement {
-    @MainActor static func current(goal: Goal, macPressure: Bool, nano: Bool, phonon: Bool,
+    @MainActor static func current(goal: Goal, macPressure: Bool, nano: Bool, phonon: Bool, nanoLoaded: Bool = false,
                         phoneRTF: Double? = nil, macRTF: Double? = nil) -> Self {
         let system = ProcessInfo.processInfo
         let constrained = system.isLowPowerModeEnabled || ![.nominal, .fair].contains(system.thermalState)
         let proposed = choose(goal: goal, headroomMiB: VoiceLoadReservations.shared.availableMiB(observed: Int(os_proc_available_memory() >> 20)),
-                      constrained: constrained, macPressure: macPressure, nano: nano, phonon: phonon,
+                      constrained: constrained, macPressure: macPressure, nano: nano, phonon: phonon, nanoLoaded: nanoLoaded,
                       phoneRTF: phoneRTF, macRTF: macRTF)
         guard !constrained, goal != .mac, goal != .conserve || macPressure else { return proposed }
         // A granted cold load already owns its reservation. Do not cancel it merely

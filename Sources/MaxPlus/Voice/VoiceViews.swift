@@ -3,14 +3,14 @@ import SwiftUI
 struct VoicePreferences: View {
     @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
-    @AppStorage(SpeechOverlap.preference) private var earlySpeech = false
+    @AppStorage(SpeechOverlap.preference) private var earlySpeech = SpeechOverlap.standard
 
     var body: some View {
         @Bindable var voice = store.voice
         SettingsList {
             SettingsGroup(
                 "Live voice",
-                note: "Experimental on Mac and paired iPhone. Phonon can start a short first sentence while Max Plus finishes. This can slow generation. Low memory or heat keeps speech queued."
+                note: "Phonon speaks a short first sentence while Max Plus finishes the reply. This can slow generation slightly. Low memory or heat keeps speech queued."
             ) {
                 Toggle("Start speaking after the first sentence", isOn: $earlySpeech)
                     .toggleStyle(.switch).padding(15)

@@ -18,3 +18,5 @@ case "$1" in
     ;;
   *) echo 'Use mac or phone'; exit 2 ;;
 esac
+.build/voice2/env/bin/python3 -B Build/SmartTurn/export.py \
+  .build/voice2/assets/smart-turn-v3/smart-turn-v3.2-cpu.onnx .build/duplex/SmartTurn.bin

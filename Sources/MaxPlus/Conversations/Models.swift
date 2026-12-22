@@ -121,6 +121,8 @@ struct Turn: Identifiable, Codable, Sendable {
     var firstText: Double?
     var state: State = .sending
     var issue: String?
+    /// Set when a spoken reply was cut off: the part that was actually heard.
+    var heard: String?
 }
 
 struct ThreadRecord: Codable, Identifiable, Sendable {

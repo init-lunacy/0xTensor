@@ -42,6 +42,7 @@ struct TranscriptionPlan: Equatable, Sendable {
     var running: Bool { runningKind != nil }
     @ObservationIgnored private var job: Task<String, Error>?
     @ObservationIgnored private var preparation: Task<Void, Never>?
+    @ObservationIgnored private(set) var prepared = false
 
     // One attempt per launch. Retain the completed task, never a decoder or recording.
     // A first turn arriving during setup joins it instead of starting a second helper.
@@ -49,11 +50,31 @@ struct TranscriptionPlan: Equatable, Sendable {
         guard kind == .nano, !running, preparation == nil else { return }
         preparation = Task(priority: .utility) {
             guard !Task.isCancelled else { return }
-            try? await prepare() // A missed warm-up must never disable ordinary transcription.
+            // A missed warm-up must never disable ordinary transcription.
+            prepared = (try? await prepare()) != nil
         }
     }
 
+    @ObservationIgnored private var holding = false
+    /// Keep the recognizer loaded while a call is open.
+    func hold() {
+        guard kind == .nano, !holding else { return }
+        holding = true
+        Task {
+            await preparation?.value
+            guard holding else { return }
+            await NanoResident.shared.open(mode: plan.mode, language: plan.language)
+            if !holding { await NanoResident.shared.close() }
+        }
+    }
+    func release() {
+        guard holding else { return }
+        holding = false
+        Task { if !holding { await NanoResident.shared.close() } }
+    }
+
     func cancel() {
+        release()
         preparation?.cancel()
         job?.cancel()
     }

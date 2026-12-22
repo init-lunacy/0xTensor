@@ -63,6 +63,7 @@ cp Build/Live/voice.py "$app/Contents/Resources/LiveSpeech.py"
 if [[ "${TENSOR_PHONON:-0}" == 1 ]]; then
   zsh Build/Phonon/build.zsh mac
   cp .build/duplex/probe "$app/Contents/Helpers/Phonon"
+  cp .build/duplex/SmartTurn.bin "$app/Contents/Resources/"
 fi
 python3 Build/DMG/sign.py "$app"
 mkdir -p "${destination:h}"

@@ -24,7 +24,17 @@ actor PhoneNano {
     private var eviction: Task<Void, Never>?
     private var preparation: Task<Void, Error>?
     private var generation = UUID()
+    private var needed: (@MainActor @Sendable () -> Bool)?
     #endif
+
+    /// True only when a phrase can be decoded now, without waiting on a model load.
+    var ready: Bool {
+        #if canImport(TensorNano)
+        decoder != nil && Self.available
+        #else
+        false
+        #endif
+    }
 
     func release() async {
         #if canImport(TensorNano)
@@ -59,6 +69,7 @@ actor PhoneNano {
                         try Task.checkCancellation()
                         guard owner == self.generation, Self.available, await authorized() else { throw CancellationError() }
                         let loaded = try NanoDecoder(directory: folder)
+                        loaded.warm()
                         try Task.checkCancellation()
                         guard owner == self.generation, Self.available, await authorized() else { throw CancellationError() }
                         self.decoder = loaded
@@ -82,7 +93,11 @@ actor PhoneNano {
         guard decoder != nil, Self.available, await authorized() else { throw LiveFailure("iPhone speech is unavailable.") }
         eviction?.cancel()
         eviction = Task {
-            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            // Idle weights cost memory, not power. Reloading mid-call costs seconds.
+            // Memory warnings, locking and leaving the app still release at once.
+            repeat {
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            } while await needed?() == true && Self.available
             await release()
         }
         #else
@@ -90,6 +105,9 @@ actor PhoneNano {
         #endif
     }
     func warm(authorized: @escaping @MainActor @Sendable () -> Bool) async {
+        #if canImport(TensorNano)
+        needed = authorized
+        #endif
         try? await prepare(authorized: authorized)
     }
     func transcript(_ bytes: Data, authorized: @escaping @MainActor @Sendable () -> Bool) async throws -> String {

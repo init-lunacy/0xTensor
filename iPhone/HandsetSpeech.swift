@@ -1,12 +1,6 @@
 import Foundation
 import os
 
-@MainActor protocol VoiceOutput: AnyObject {
-    var queued: Int { get }
-    func play(_ data: Data) throws
-}
-extension DuplexAudio: VoiceOutput {}
-
 /// Opportunistic synthesis. Opening the call never waits on model loading.
 /// A failed renderer returns the playback position, never a second prompt.
 @MainActor final class HandsetSpeech {

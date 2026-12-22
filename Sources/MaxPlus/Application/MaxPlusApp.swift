@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main enum ApplicationEntry {
     @MainActor static func main() {
         #if DEBUG
+        if let script = Rehearsal.script { Rehearsal.main(script); return }
         if CommandLine.arguments.contains("--gallery")
             || Bundle.main.object(forInfoDictionaryKey: "TensorGalleryOnly") as? Bool == true {
             GalleryApp.main()

@@ -97,6 +97,19 @@ struct EngineStats: Decodable, Sendable {
         if !candidate { standalone = false }
     }
 
+    /// Idle weights are released after ten minutes and take seconds to return. A call starts
+    /// that at once, and has the engine read its instructions while the person is still speaking.
+    func wake() -> Task<Void, Never>? {
+        guard online else { return nil }
+        let folder = root, runtime = profile.runtime
+        return Task.detached(priority: .userInitiated) {
+            var plan = RequestPlan(turns: [], current: Turn(question: "Say OK.", mode: .local, effort: .none))
+            plan.runtime = runtime
+            plan.guide = SpokenStyle.guide
+            _ = try? await ChatClient.generate(plan, vault: Vault(), root: folder, purpose: .benchmark)
+        }
+    }
+
     var online: Bool { phase == .online }
     var loading: Bool { phase == .loading || phase == .checking }
     var label: String { status.state.label }

@@ -464,7 +464,9 @@ enum Panel: Identifiable {
         presence.begin(id: owner, category: .chat)
         if spoken {
             plan.publishOpening = earlySpeech
-            plan.suppliedText = turn.question + "\n\nThis is a live voice conversation. Answer naturally in plain spoken language, usually in one or two short sentences. Avoid markdown and visual elements."
+            plan.guide = SpokenStyle.guide
+            plan.guided = live.opened
+            plan.suppliedText = SpokenLedger.note(after: history.last) + turn.question
         } else if remote ? cards : context.widgets {
             plan.suppliedText = turn.question + "\n\n" + WidgetGuide.hint
         }
@@ -559,6 +561,12 @@ enum Panel: Identifiable {
         }
         begin(id, turn: turn, uploads: [], remote: remote, spoken: true, earlySpeech: earlySpeech)
         return id
+    }
+
+    func noteHeard(_ text: String, turn: UUID, in thread: UUID) {
+        guard let i = index(thread), let j = library.chats[i].turns.lastIndex(where: { $0.id == turn }) else { return }
+        library.chats[i].turns[j].heard = text
+        if thread != temporaryID { persist() }
     }
 
     func beginPhoneTurn(thread: UUID?, turn: Turn, cards: Bool = false) -> UUID {
