@@ -9,7 +9,7 @@ The native app pins its Swift dependencies in [Package.resolved](Package.resolve
 | [NetworkImage](https://github.com/gonzalezreal/NetworkImage/blob/2849f5323265386e200484b0d0f896e73c3411b9/LICENSE) | 6.0.1 | Transitive dependency of MarkdownUI |
 | [SwiftMath](https://github.com/mgriebling/SwiftMath/blob/404bdc709e43d0940e27969db0d98adc6ff39c4b/LICENSE) | 1.8.1 | Offline typesetting inside the FormulaRenderer helper |
 
-Builds with the speech pack also include weights converted from [Smart Turn v3.2](https://huggingface.co/pipecat-ai/smart-turn-v3) (BSD 2-Clause). Add its license text to `Notices.txt` before distributing such a build.
+Builds with the speech pack also include weights converted from [Smart Turn v3.2](https://huggingface.co/pipecat-ai/smart-turn-v3) ([BSD 2-Clause](Build/SmartTurn/LICENSE)). The builder adds that license to `Notices.txt`. The public disk image leaves the speech pack out.
 
 SwiftMath ships with the licenses for its math fonts in the helper’s adjacent `SwiftMath_SwiftMath.bundle/mathFonts.bundle` directory.
 

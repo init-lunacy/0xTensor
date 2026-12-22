@@ -28,9 +28,9 @@ The installer layout comes from the disk image builder. Discover shows public li
 
 ## Workspace gallery
 
-These screenshots show the older 4.0 release. The working tree retains **Max Plus** and retires **Model Studio**.
+These screenshots show the older 4.0 release. The current source keeps **Max Plus**. **Model Studio** is retired, and its pictures are in the [research archive](../../Archive/Research/Docs/Studio.md).
 
-Open any image at full resolution to read the controls. The conversation examples use fictional data in the native SwiftUI views. The comparison panel shows the actual output of a local simulation. The research proposal is an inactive example.
+Open any image at full resolution to read the controls. The conversation examples use fictional data in the native SwiftUI views.
 
 ## Chat
 
@@ -39,25 +39,6 @@ Open any image at full resolution to read the controls. The conversation example
 ![An interactive running chart in the light appearance](studio.jpg)
 
 ![A sample Swift code answer in the dark appearance](code.jpg)
-
-## Model Studio
-
-[Model selection](../../Archive/Research/Docs/Studio.md) · [Autopilot](../../Archive/Research/Docs/Auto/Autopilot.md) · [Calibration](../../Archive/Research/Docs/Calibration.md)
-
-<p align="center">
-  <a href="model.jpg"><img src="model.jpg" width="375" alt="Model and engine preferences"></a>
-  <a href="weights.jpg"><img src="weights.jpg" width="375" alt="Weight editor for separate calibrated copies"></a>
-</p>
-<p align="center">
-  <a href="priorities.jpg"><img src="priorities.jpg" width="375" alt="Scoring goals and limits"></a>
-  <a href="autopilot.jpg"><img src="autopilot.jpg" width="375" alt="Autopilot on an Apple M4"></a>
-</p>
-
-## Research
-
-![The seven-strategy simulation in Optimizer Bench](bench.jpg)
-
-![The inbox for local proposals](research.jpg)
 
 ## Search and speech
 

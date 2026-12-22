@@ -2,7 +2,7 @@
 
 ## What stays on the Mac
 
-This unreleased working tree pairs the router with the app and keeps the prior runtime intact. The downloadable 4.0 Beta 1 is an older build; its research features are not part of this app. Historical sources and reports are in the [research archive](Archive/Research/README.md).
+The current source pairs the router with the app and keeps the prior runtime intact. The downloadable 4.0 Beta 1 is an older build; its research features are not part of this app. Historical sources and reports are in the [research archive](Archive/Research/README.md).
 
 The native client connects to the Max Plus router at `127.0.0.1:8863`. The engine listens on `127.0.0.1:8864`. The client checks the listener addresses, process owners and expected executables. Both ports lack per-client authentication. Keep them on loopback. Other processes on the Mac may be able to reach them.
 
@@ -25,7 +25,7 @@ Saved chats and attachments use AES-GCM encryption. The key is stored in macOS K
 | Web and Deep research | Exa can receive search terms and links. The native Wikipedia bridge sends up to 1,200 characters of the current query. A local SearXNG server may forward a query upstream. |
 | Browser | The configured browser visits external pages. Treat page text and instructions as untrusted. |
 | iPhone | The phone holds an encrypted, backup-excluded unsent draft store per pairing. Forgetting the Mac on the phone deletes it. Reviewed text and images can be offered to the Mac. Raw speech is held in memory. See [Continuity](Docs/Continuity.md). |
-| Voice | Live voice sends detected phrases or transcripts over the paired connection and automatically submits text to the local model. Phonon receives each reply clause in a local process argument and produces temporary WAV files. Nano and Apple dictation run locally. Paired Mac and automatic Nano routing can send recorded audio over the authenticated connection. Live voice may fall back to Mac transcription even when iPhone Nano is preferred. A configured loopback server can receive audio to transcribe or text to speak. It controls its own network and storage behavior. |
+| Voice | Live voice sends detected phrases or transcripts over the paired connection and automatically submits text to the local model. The built-in Phonon voice receives each sentence over standard input and writes no files. The fallback voice pack passes it as a local process argument and uses temporary WAV files. Nano and Apple dictation run locally. Paired Mac and automatic Nano routing can send recorded audio over the authenticated connection. Live voice may fall back to Mac transcription even when iPhone Nano is preferred. A configured loopback server can receive audio to transcribe or text to speak. It controls its own network and storage behavior. |
 
 Imported models and local speech services must come from trusted sources. Older research helpers communicate over standard input and output; external clients may retain responses they already read. Historical agent submissions are data, and content hashes do not authenticate authors. The research inbox is accessible to same-account processes. See the [research archive](Archive/Research/README.md) for those older boundaries.
 

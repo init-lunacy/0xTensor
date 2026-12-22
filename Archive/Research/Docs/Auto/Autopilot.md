@@ -1,6 +1,6 @@
 # Autopilot in Studio 3.5
 
-[Documentation](../README.md) · [Model Studio](../Studio.md) · [How the scheduler works](../Engineering.md#follow-a-live-autopilot-run)
+[Documentation](../../../../Docs/README.md) · [Model Studio](../Studio.md) · [How the scheduler works](../Engineering.md#follow-a-live-autopilot-run)
 
 Autopilot measures configurations on your Mac. Each **pilot** is one configuration tried on a small set of questions. A **finalist** is a candidate that survived screening and can enter the protected comparison.
 

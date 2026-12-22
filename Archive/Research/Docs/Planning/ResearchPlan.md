@@ -1,6 +1,6 @@
 # 0xTensor · Buy versus build research
 
-[Product scope](ProductScope.md) · [Current provider support](EngineProviders.md) · [Voice](Voice.md) · [Continuity](Continuity.md)
+[Product scope](../../../../Docs/ProductScope.md) · [Current provider support](../../../../Docs/EngineProviders.md) · [Voice](../../../../Docs/Voice.md) · [Continuity](../../../../Docs/Continuity.md)
 
 **Goal** · Decide which existing code to keep, which upstream projects can remove maintenance, and what must remain ours. This is the investigation plan. The initial shortlist reflects a source and documentation review. It does not certify integrations or authorize implementation.
 
@@ -21,11 +21,11 @@ These findings describe the development working tree. They establish dependencie
 
 | Finding | Consequence for the decision |
 | --- | --- |
-| The four Studio-related folders contain 85 Swift files across Optimizer (39), Workbench (20), Lab (15) and Studio (11). [Import](../Sources/MaxPlus/Models/ModelImport.swift), [switch recovery](../Sources/MaxPlus/Engine/VerifiedSelectionSwitch.swift) and [voice preferences](../Sources/MaxPlus/Voice/PlacementSettings.swift) live inside them. | Treat the file count as a review boundary. Move ordinary behavior before deciding what to remove. Reuse recovery logic where it fits. |
-| [Composer](../Sources/MaxPlus/Chat/Composer.swift), [timeline](../Sources/MaxPlus/Chat/Timeline.swift) and [welcome](../Sources/MaxPlus/Chat/Welcome.swift) use Lab activity to disable actions. The phone host also checks that state before accepting speech. | Verify concurrent model change, speech and send attempts after retirement. Removing checks without replacing their safety function can allow overlapping work. |
-| The [Mac package](../Package.swift) directly declares MarkdownUI and SwiftMath. This excludes bundled engines, Python packs, voice assets and release helpers. | Preserve the renderers. Measure what ships in each distribution before claiming a smaller app. |
+| The four Studio-related folders contain 85 Swift files across Optimizer (39), Workbench (20), Lab (15) and Studio (11). [Import](../../../../Sources/MaxPlus/Models/ModelImport.swift), [switch recovery](../../../../Sources/MaxPlus/Engine/VerifiedSelectionSwitch.swift) and [voice preferences](../../../../Sources/MaxPlus/Voice/PlacementSettings.swift) live inside them. | Treat the file count as a review boundary. Move ordinary behavior before deciding what to remove. Reuse recovery logic where it fits. |
+| [Composer](../../../../Sources/MaxPlus/Chat/Composer.swift), [timeline](../../../../Sources/MaxPlus/Chat/Timeline.swift) and [welcome](../../../../Sources/MaxPlus/Chat/Welcome.swift) use Lab activity to disable actions. The phone host also checks that state before accepting speech. | Verify concurrent model change, speech and send attempts after retirement. Removing checks without replacing their safety function can allow overlapping work. |
+| The [Mac package](../../../../Package.swift) directly declares MarkdownUI and SwiftMath. This excludes bundled engines, Python packs, voice assets and release helpers. | Preserve the renderers. Measure what ships in each distribution before claiming a smaller app. |
 | A local disk inventory reported roughly 75 GiB under the ignored build directory. One candidate directory accounted for roughly 26 GiB. APFS clones or shared blocks can make the amount recoverable different. | Keep cleanup separate from product scope. Establish ownership, backups, whether any build still refers to the assets and actual recoverable space first. |
-| [Live voice tests](../Tests/MaxPlusTests/LiveVoiceTests.swift) cover interruption logic and receipts. The current report of failed two-way audio lacks a device and failing stage. | Begin with the missing observation. Do not assume the speech model, network or renderer is at fault. |
+| [Live voice tests](../../../../Tests/MaxPlusTests/LiveVoiceTests.swift) cover interruption logic and receipts. The current report of failed two-way audio lacks a device and failing stage. | Begin with the missing observation. Do not assume the speech model, network or renderer is at fault. |
 
 ## Project shortlist and questions
 
@@ -76,16 +76,16 @@ Use one row per decision. Link longer evidence only when needed.
 
 ### A · Two-way audio is the first release blocker
 
-Read [DuplexAudio](../Sources/MaxPlus/Voice/DuplexAudio.swift), [LiveSession](../Sources/MaxPlus/Voice/LiveSession.swift), [LiveHost](../Sources/MaxPlus/Voice/LiveHost.swift), [LiveSpeech](../Sources/MaxPlus/Voice/LiveSpeech.swift), [phone rendering](../iPhone/HandsetSpeech.swift), [handoff](../Sources/MaxPlus/Voice/SpeechHandoff.swift) and [existing checks](../Tests/MaxPlusTests/LiveVoiceTests.swift).
+Read [DuplexAudio](../../../../Sources/MaxPlus/Voice/DuplexAudio.swift), [LiveSession](../../../../Sources/MaxPlus/Voice/LiveSession.swift), [LiveHost](../../../../Sources/MaxPlus/Voice/LiveHost.swift), [LiveSpeech](../../../../Sources/MaxPlus/Voice/LiveSpeech.swift), [phone rendering](../../../../iPhone/HandsetSpeech.swift), [handoff](../../../../Sources/MaxPlus/Voice/SpeechHandoff.swift) and [existing checks](../../../../Tests/MaxPlusTests/LiveVoiceTests.swift).
 
 - Use existing failure evidence first. Classify failure as permission/open, no input, no endpoint, no transcript, missing model reply, no synthesized audio, inaudible playback or failed interruption. If evidence cannot distinguish them, obtain the failing device and last visible state before choosing a fix.
 - In a later proof, use synthetic PCM and a disposable thread on Mac alone, phone with Mac speech workers, then phone with one worker at a time. Record monotonic times and counts only for graph start, first input, detected end, accepted text, first visible reply, speech request, first queued and played samples, interruption and cleanup. No raw personal speech or transcript logs.
-- Exercise a second turn, echo, brief noise, barge-in, headphones, route loss, lock, denied permissions, network loss before and after acceptance, model busy, low memory, worker failure and recovery. A stale callback must not replay audio or send text twice. Use [Voice Lab](../Benchmarks/Voice/README.md) only as a test tool.
+- Exercise a second turn, echo, brief noise, barge-in, headphones, route loss, lock, denied permissions, network loss before and after acceptance, model busy, low memory, worker failure and recovery. A stale callback must not replay audio or send text twice. Use [Voice Lab](../../../../Benchmarks/Voice/README.md) only as a test tool.
 - Silent checks stay in the background. A physical speaker, echo and microphone check requires a deliberate live session. Do not start a microphone, play sound, interrupt an installed build or claim that silent checks prove duplex audio.
 
 ### B · Engine and model management
 
-Compare [current launch logic](../Sources/MaxPlus/Engine/EngineLaunch.swift), [model catalog](../Sources/MaxPlus/Models/ModelCatalog.swift), [MLX adapter](../Build/MLXHost.py), [GGUF adapter](../Build/LlamaHost.py), [router](../Resources/Routing/apex.py) and [existing Hub tests](../Tests/MaxPlusTests/HubTests.swift). Start with one known compatible fixture per backend. Use the preset as a read-only regression control. Do not load two large models together.
+Compare [current launch logic](../../../../Sources/MaxPlus/Engine/EngineLaunch.swift), [model catalog](../../../../Sources/MaxPlus/Models/ModelCatalog.swift), [MLX adapter](../../../../Build/MLXHost.py), [GGUF adapter](../../../../Build/LlamaHost.py), [router](../../../../Resources/Routing/apex.py) and [existing Hub tests](../../../../Tests/MaxPlusTests/HubTests.swift). Start with one known compatible fixture per backend. Use the preset as a read-only regression control. Do not load two large models together.
 
 | Check | Evidence required |
 | --- | --- |
@@ -96,15 +96,15 @@ Compare [current launch logic](../Sources/MaxPlus/Engine/EngineLaunch.swift), [m
 
 ### C · iPhone energy and security
 
-Inspect [PhoneHost](../Sources/MaxPlus/Continuity/PhoneHost.swift), [device credentials](../Sources/MaxPlus/Continuity/DeviceCredential.swift), [phone lifecycle](../iPhone/TensorApp.swift), [voice placement](../Sources/MaxPlus/Voice/VoicePlacement.swift), [Nano](../iPhone/PhoneNano.swift) and [current Live Activity](../iPhone/Activity/VoiceWidget.swift). Existing placement checks memory, thermal state, Low Power Mode and observed transcription time. Cold-load reservations are estimates. They do not establish idle battery cost.
+Inspect [PhoneHost](../../../../Sources/MaxPlus/Continuity/PhoneHost.swift), [device credentials](../../../../Sources/MaxPlus/Continuity/DeviceCredential.swift), [phone lifecycle](../../../../iPhone/TensorApp.swift), [voice placement](../../../../Sources/MaxPlus/Voice/VoicePlacement.swift), [Nano](../../../../iPhone/PhoneNano.swift) and [current Live Activity](../../../../iPhone/Activity/VoiceWidget.swift). Existing placement checks memory, thermal state, Low Power Mode and observed transcription time. Cold-load reservations are estimates. They do not establish idle battery cost.
 
 Compare disconnected idle, paired idle, Mac-only voice and phone-assisted voice under matching screen, network and charging conditions. Repeat on battery and separately on power. Measure both devices, including cold load, resident memory, wakeups, temperature, energy per completed minute of speech, time to first audio and handoff gaps. Use [Power Profiler](https://developer.apple.com/documentation/xcode/measuring-your-app-s-power-use-with-power-profiler) on supported devices. No claim of negligible drain from battery percentage alone. If paired idle causes sustained computation or warm retention offers no repeatable benefit, release the worker and retain session-only assistance.
 
-Verify that locked, revoked and disconnected devices cannot start new work or retrieve sensitive widget data. Pairing credentials remain device-local. Confirm whether a third-party project requires relay, account, push dependency or broad remote-control authority. Obtain an independent security review before distributing the experimental pairing protocol. Preserve the [existing privacy limits](Continuity.md#privacy-and-limits).
+Verify that locked, revoked and disconnected devices cannot start new work or retrieve sensitive widget data. Pairing credentials remain device-local. Confirm whether a third-party project requires relay, account, push dependency or broad remote-control authority. Obtain an independent security review before distributing the experimental pairing protocol. Preserve the [existing privacy limits](../../../../Docs/Continuity.md#privacy-and-limits).
 
 ### D · Browser and distribution
 
-Start at [web chat](../Service/app/chat.html), [server](../Service/app/server.py), [browser smoke test](../Build/test_web_chat.cjs), [native transport](../Sources/MaxPlus/Engine/Transport.swift) and [interface guide](Interface.md). Check which router is actually packaged for each launcher before changing either copy.
+Start at [web chat](../../../../Service/app/chat.html), [server](../../../../Service/app/server.py), [browser smoke test](../../../../Build/test_web_chat.cjs), [native transport](../../../../Sources/MaxPlus/Engine/Transport.swift) and [interface guide](../../../../Docs/Interface.md). Check which router is actually packaged for each launcher before changing either copy.
 
 Use the same model, mode, inputs and history in both clients. Alternate order. Compare first visible answer, completion, generated tokens, tool results and cancellations. Measure service and rendering time separately. Check keyboard, accessibility, light and dark themes, reduced motion and offline assets. Verify protocol and port migration from a disposable browser profile, certificate renewal and removal, rejected foreign requests, and the absence of private chat content in logs. Include clean setup, update, reinstall and data retention. Keep local-only web testing separate from phone pairing.
 

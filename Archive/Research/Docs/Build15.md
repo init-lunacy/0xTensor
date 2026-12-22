@@ -1,6 +1,6 @@
 # Studio 3.5 build 15 verification
 
-[Documentation](README.md) · [Reproduce the source checks](../CONTRIBUTING.md#run-the-checks) · [Research study](Auto/Studio35/Report.md)
+[Documentation](../../../Docs/README.md) · [Reproduce the source checks](../../../CONTRIBUTING.md#run-the-checks) · [Research study](Auto/Studio35/Report.md)
 
 Build 15 reorganized the app, optimizer, helper process management and native screens while retaining the 3.4 planner. The reference machine was an Apple M4 with 32 GB of unified memory.
 

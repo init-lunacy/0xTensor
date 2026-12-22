@@ -2,14 +2,14 @@
 
 [Overview](../README.md) · [Documentation](README.md) · [Research archive](../Archive/Research/README.md)
 
-**Two versions.** The downloadable 4.0 Beta 1 is an older release. This local working tree is unreleased, removes Model Studio and research tools, and includes iPhone development support. The installation sizes and signing details below describe that downloadable beta.
+**Two versions.** The downloadable 4.0 Beta 1 is an older release. The source on `main` is newer. It adds live voice and iPhone development support, and removes Model Studio and research tools. The installation sizes and signing details below describe that downloadable beta.
 
 | What you have | What you can do |
 | --- | --- |
 | Apple silicon and macOS 26+ | [Install the older Mac beta](#install-the-mac-app) and choose a model |
 | Matching development builds on a Mac and iPhone | [Connect iPhone](Continuity.md#pair) from the Mac sidebar |
 | Source and Xcode | Run the [contributor checks](../CONTRIBUTING.md#run-the-checks) or [build the native app](#build-the-native-app) |
-| No installed model in this working tree | Explore offline opens the model Library; **Back to setup** returns to first launch |
+| A source build with no installed model | Explore offline opens the model Library; **Back to setup** returns to first launch |
 
 ## Install the Mac app
 
@@ -42,7 +42,7 @@
 
 See [Hugging Face downloads](Hub.md) for trust boundaries and [updates and recovery](Updates.md) for component repair and rollback.
 
-### Use the workspace in this working tree
+### Use the workspace in a source build
 
 - **Choose an engine.** In **Models → Library**, Automatic shows the engine it would use. It favors a matching previous check when available, then the model default. Where several engines are compatible you can choose one explicitly. Review the configuration, memory estimate and context limit, then select **Test and use**. The choice is saved only after a short local reply succeeds. This checks that the engine runs. It does not rank quality or speed.
 - **Resume a download.** Open **Models → Downloads** to see how much is already on disk. Resume uses the saved revision and checks completed files again. Discard only if you want to give up that transfer. If Hugging Face denies access, check the publisher’s terms and use **Hugging Face account** to save or replace a read token in Keychain.
@@ -58,7 +58,7 @@ The managed installation lives in `~/Library/Application Support/0xTensor/Local-
 
 ### Connect an existing runtime
 
-If you already have the original layout, select **Use an existing installation…** and choose the **Heretic Max Plus** folder. 0xTensor checks the [reference hashes](../Build/Reference) for both engine trees. This choice applies to the current session. Quit other builds before connecting because they share the chat library and engine ports. This working tree uses an app-paired router and keeps the prior runtime intact; switching still requires verified ownership and compatible files.
+If you already have the original layout, select **Use an existing installation…** and choose the **Heretic Max Plus** folder. 0xTensor checks the [reference hashes](../Build/Reference) for both engine trees. This choice applies to the current session. Quit other builds before connecting because they share the chat library and engine ports. The current source uses an app-paired router and keeps the prior runtime intact; switching still requires verified ownership and compatible files.
 
 ### Verify or build the disk image
 

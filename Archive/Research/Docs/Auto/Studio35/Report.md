@@ -35,7 +35,7 @@ The [pending example](Example.json) has the same formula with a parent link and 
 
 ## Reproduce
 
-From a source checkout, build the standalone helper and use a temporary output directory. This takes longer than the [single check](../../GettingStarted.md#run-a-simulation).
+From a source checkout, build the standalone helper and use a temporary output directory. This takes longer than the [single check](../../../../../Docs/GettingStarted.md#run-a-simulation).
 
 ```zsh
 zsh Benchmarks/build.zsh

@@ -1,6 +1,6 @@
 # 0xTensor engineering guide
 
-The Mac app is a SwiftUI executable with AppKit integration. Native and browser chat use the local router on port 8863; the selected inference engine uses port 8864. This working tree is unreleased and retires Model Studio, Auto Tune and research-agent tools. The older guide and research sources are preserved in the [research archive](../Archive/Research/README.md).
+The Mac app is a SwiftUI executable with AppKit integration. Native and browser chat use the local router on port 8863; the selected inference engine uses port 8864. The `main` branch is ahead of 4.0 Beta 1 and has retired Model Studio, Auto Tune and research-agent tools. The older guide and research sources are preserved in the [research archive](../Archive/Research/README.md).
 
 ## Start here
 
@@ -14,7 +14,7 @@ The Mac app is a SwiftUI executable with AppKit integration. Native and browser 
 | Durable selection | [Profile](../Sources/MaxPlus/Engine/Profile.swift), [VerifiedSelectionSwitch](../Sources/MaxPlus/Engine/VerifiedSelectionSwitch.swift) | Persist intent before effects, verify a local reply, revalidate authority, then commit. Restore the predecessor on failure. |
 | Processes and router admission | [Engine](../Sources/MaxPlus/Engine/Engine.swift), [RuntimeIntegrity](../Sources/MaxPlus/Engine/RuntimeIntegrity.swift), [RouterAdmission](../Sources/MaxPlus/Engine/RouterAdmission.swift) | Verify matched files and process ownership. A private candidate is not the public selection. |
 | Phone requests and access | [PhoneHost](../Sources/MaxPlus/Continuity/PhoneHost.swift), [PhonePermissions](../Sources/MaxPlus/Continuity/PhonePermissions.swift) | Recheck the authenticated session and current grants before effects and commit. Reconnection never resubmits a turn. |
-| Live calls and speech | [LiveSession](../Sources/MaxPlus/Voice/LiveSession.swift), [LiveHost](../Sources/MaxPlus/Voice/LiveHost.swift), [VoicePlacement](../Sources/MaxPlus/Voice/VoicePlacement.swift) | Separate capture, transport, accepted turns and playback. Placement advice grants no permission. |
+| Live calls and speech | [LiveSession](../Sources/MaxPlus/Voice/LiveSession.swift), [LiveHost](../Sources/MaxPlus/Voice/LiveHost.swift), [VoicePlacement](../Sources/MaxPlus/Voice/VoicePlacement.swift) | Separate capture, transport, accepted turns and playback. Placement advice grants no permission. [File map in turn order](Voice.md#where-the-time-goes). |
 | Chat storage | [Vault](../Sources/MaxPlus/Conversations/Vault.swift), [StudioFiles](../Sources/MaxPlus/Models/StudioFiles.swift) | Preserve paths, filenames, authenticated binding and Keychain identity. Retiring research source does not delete stored records. |
 | First launch and repair | [LocalSetup](../Sources/MaxPlus/Setup/LocalSetup.swift), [Distribution](Distribution.md) | Keep cancellation, download integrity and restoration independent of model selection. |
 | Interface and activity | [Home](../Sources/MaxPlus/Application/Home.swift), [Presence](Presence.md), [Interface](Interface.md) | Views project observable facts. Keep fixtures isolated from real inventory, accounts and history. |

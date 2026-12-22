@@ -8,9 +8,9 @@
 
 [Reviewed implementation plan](ImplementationPlan.md) · [Blind review decisions](ImplementationPlan.md#6-review-decisions) · [Approved visual baseline and proposed refinements](ImplementationPlan.md#4-visual-contract-and-native-polish)
 
-[Product scope and Studio retirement](ProductScope.md) · [Buy versus build research plan](ResearchPlan.md) · [Findings and UI fixtures](ResearchFindings.md) · [Precision Bloom visual review](InterfaceReview.md)
+[Product scope and Studio retirement](ProductScope.md) · Archived: [Buy versus build research plan](../Archive/Research/Docs/Planning/ResearchPlan.md) · [Findings and UI fixtures](../Archive/Research/Docs/Planning/ResearchFindings.md) · [Precision Bloom visual review](../Archive/Research/Docs/Planning/InterfaceReview.md)
 
-This working tree retires Model Studio, Auto Tune and research agents from the app. It is unreleased. The downloadable 4.0 Beta 1 predates this cut and iPhone support; guides and screenshots may describe that older build.
+These guides describe the `main` branch. It adds live voice and the iPhone companion, and retires Model Studio, Auto Tune and research agents. The downloadable 4.0 Beta 1 is older, and the screenshots show that build.
 
 ## Using 0xTensor
 
@@ -20,7 +20,8 @@ This working tree retires Model Studio, Auto Tune and research agents from the a
 | Set up the Mac app or build from source | [Getting started](GettingStarted.md) |
 | Find and download a model | [Hugging Face](Hub.md) · [Supported engines](EngineProviders.md) |
 | Update the app, repair components or roll back | [Updates and recovery](Updates.md) · [Building a disk image](Distribution.md) |
-| Find the right network and voice settings | [Search](Search.md) · [Voice](Voice.md) |
+| Talk to a model or dictate | [Live voice](Voice.md#live-voice) · [Dictation](Voice.md#dictation) |
+| Choose a web search provider | [Search](Search.md) |
 | Show a native chart or checklist in a reply | [Interactive answers](Widgets.md) |
 | Show the menu bar item or top activity indicator | [Presence](Presence.md) |
 | Explore the interface | [Screenshot gallery](Media/README.md) |
@@ -33,6 +34,6 @@ The [native interface guide](Interface.md) covers appearance, shared components 
 
 ## Research and verification
 
-The archive includes the recorded 4.0 installation, transfer and packaged-chat checks. Those results do not certify this working tree.
+The archive includes the recorded 4.0 installation, transfer and packaged-chat checks. Those results do not certify the current source.
 
 The [research archive](../Archive/Research/README.md) preserves older Studio guides, experiment reports and tools. Their menu names, budgets and commands belong to those versions. Simulations and historical measurements do not establish current speed, model quality, physical audio or release readiness.

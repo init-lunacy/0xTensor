@@ -2,7 +2,7 @@
 
 # Version 1.3 · 17 December 2026
 
-The installed release passed strict signature verification. The Desktop shortcut still resolves to the installed bundle. Its scoring helper reproduced the previous Full grid and checked control decisions byte for byte. The Swift suite ran 36 passing cases and skipped three optional live tests. The [interface review](Interface/Review.md) used native preview windows and in-memory sample chats. The installed update has not had a cold start during the paused benchmark.
+The installed release passed strict signature verification. The Desktop shortcut still resolves to the installed bundle. Its scoring helper reproduced the previous Full grid and checked control decisions byte for byte. The Swift suite ran 36 passing cases and skipped three optional live tests. The interface review used native preview windows and in-memory sample chats. The installed update has not had a cold start during the paused benchmark.
 
 The paired process identity check matched the previous executable and working-directory lookup across 12 samples on the local Python listeners. Median time for this part of request verification went from 95.73 ms under load to 0.094 ms. The earlier idle external lookup measured 23.46 ms. The independent listener and owner check still runs. These timings do not measure model throughput.
 

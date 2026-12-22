@@ -67,25 +67,6 @@ struct InspectorSection<Content: View>: View {
     }
 }
 
-struct InspectorPicker<Value: Hashable, Options: View>: View {
-    let label: String
-    @Binding var selection: Value
-    @ViewBuilder let options: Options
-    init(_ label: String, selection: Binding<Value>, @ViewBuilder content: () -> Options) {
-        self.label = label
-        _selection = selection
-        options = content()
-    }
-    var body: some View {
-        HStack {
-            Text(label)
-            Spacer(minLength: 12)
-            Picker(label, selection: $selection) { options }.labelsHidden().frame(
-                width: 232, alignment: .trailing)
-        }
-    }
-}
-
 struct SettingsGroup<Content: View>: View {
     @Environment(\.tensorTheme) private var ui
     let title: String

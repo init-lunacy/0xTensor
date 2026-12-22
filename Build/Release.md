@@ -1,13 +1,11 @@
-## Working tree · unreleased
+## Since 4.0 Beta 1
 
-This source retires Model Studio, Auto Tune, the optimizer simulator and research-agent entry points from the app. Their sources and historical reports remain in the [research archive](../Archive/Research/README.md).
+- **iPhone companion.** Pair over local Wi-Fi to continue chats, dictate and hand drafts back to the Mac. It needs a matching development build from Xcode. This download contains the Mac app only.
+- **Local dictation.** Cohere Transcribe 2 Nano runs on the Mac. Apple dictation now handles its background callbacks safely.
+- **Live voice calls.** Available when you build from source with the optional speech pack. This download leaves the pack out.
+- **Models.** Choose an engine explicitly, resume downloads and move eligible copies to the Trash.
+- **Retired.** Model Studio, Auto Tune, the optimizer simulator and research agents left the app. Their source is in the [research archive](https://github.com/init-lunacy/0xTensor/tree/main/Archive/Research).
 
-Ordinary model discovery, imports, downloads, verified switching, chat, voice and iPhone continuity remain in scope. The client uses an app-paired router and preserves the prior runtime for return to the older build. Existing chat, attachment, import and selection storage paths remain unchanged.
+Existing chats, attachments, imports and model choices keep their storage locations. Quit the older app before opening this one, and keep a copy of it until your history opens.
 
-This is a local review candidate, not a published release. Source and fixture checks do not establish physical voice behavior, signed Keychain upgrade access or release readiness. Review the [implementation plan](../Docs/ImplementationPlan.md) and evidence for the exact artifact before distribution.
-
-## Existing download · 4.0 Beta 1
-
-The [published beta](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) predates this working tree. It includes Model Studio and has no iPhone companion. Its recorded sizes, signing status and verification results apply to that older artifact.
-
-[Installation guide](../Docs/GettingStarted.md#install-the-mac-app) · [Update guide](../Docs/Updates.md) · [Components and licenses](../THIRD_PARTY.md)
+[Installation guide](https://github.com/init-lunacy/0xTensor/blob/main/Docs/GettingStarted.md#install-the-mac-app) · [Update guide](https://github.com/init-lunacy/0xTensor/blob/main/Docs/Updates.md) · [Components and licenses](https://github.com/init-lunacy/0xTensor/blob/main/THIRD_PARTY.md)

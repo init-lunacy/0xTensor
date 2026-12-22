@@ -1,6 +1,6 @@
 # Contributing to 0xTensor
 
-Start with the [code map](Docs/Engineering.md#start-here), [implementation plan](Docs/ImplementationPlan.md) and [setup guide](Docs/GettingStarted.md). This working tree retires research from the shipping app; older experiments and their tools are retained in the [research archive](Archive/Research/README.md).
+Start with the [code map](Docs/Engineering.md#start-here), [implementation plan](Docs/ImplementationPlan.md) and [setup guide](Docs/GettingStarted.md). Research tools no longer ship in the app; older experiments and their tools are retained in the [research archive](Archive/Research/README.md).
 
 ## Run the checks
 

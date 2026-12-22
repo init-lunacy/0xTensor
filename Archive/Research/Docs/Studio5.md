@@ -38,9 +38,9 @@ The replicated switch path requires the default minimum margin, zero new losses,
 | What is eligible? | [TuneIntent](../Sources/MaxPlus/Optimizer/TuneIntent.swift) and [CampaignInputs](../Sources/MaxPlus/Workbench/CampaignInputs.swift) |
 | What runs next? | [Campaign.next](../Sources/MaxPlus/Optimizer/Campaign.swift) and [TuneSearch](../Sources/MaxPlus/Optimizer/TuneSearch.swift) |
 | What changed? | [TuneMeasurement](../Sources/MaxPlus/Optimizer/TuneMeasurement.swift) and [TuneDecision](../Sources/MaxPlus/Optimizer/TuneDecision.swift) |
-| How are native counters checked? | [SplashStatus](../Sources/MaxPlus/Engine/SplashStatus.swift) and [SplashEvidence](../Sources/MaxPlus/Optimizer/SplashEvidence.swift) |
+| How are native counters checked? | [SplashStatus](../../../Sources/MaxPlus/Engine/SplashStatus.swift) and [SplashEvidence](../Sources/MaxPlus/Optimizer/SplashEvidence.swift) |
 | Who owns effects and recovery? | [CampaignRunner](../Sources/MaxPlus/Workbench/CampaignRunner.swift), [KnowledgeStore](../Sources/MaxPlus/Workbench/KnowledgeStore.swift), [OptimizationLab](../Sources/MaxPlus/Lab/OptimizationLab.swift) |
-| Who can propose or apply? | [TuneResearch](../Sources/MaxPlus/Optimizer/TuneResearch.swift), [StudioController](../Sources/MaxPlus/Workbench/StudioController.swift), [VerifiedSelectionSwitch](../Sources/MaxPlus/Engine/VerifiedSelectionSwitch.swift) |
+| Who can propose or apply? | [TuneResearch](../Sources/MaxPlus/Optimizer/TuneResearch.swift), [StudioController](../Sources/MaxPlus/Workbench/StudioController.swift), [VerifiedSelectionSwitch](../../../Sources/MaxPlus/Engine/VerifiedSelectionSwitch.swift) |
 
 V5 stores a typed intent. V4 retains its proof. Older versions use neither. The decision helper reads an exported campaign via `MaxPlusLab studio-rank`. Full exports contain private hardware and measurement details. A report from a file cannot authorize activation. Use [Agent research](AgentGuide.md) for a redacted exchange.
 

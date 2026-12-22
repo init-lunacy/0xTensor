@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Privacy and security](../SECURITY.md)
 
-This guide describes development voice paths in the unreleased working tree. The downloadable 4.0 Beta 1 predates the iPhone companion. Physical call behavior requires separate device checks; fixture and handoff checks alone do not establish microphone or speaker behavior.
+This guide describes voice on the `main` branch. The downloadable 4.0 Beta 1 has read aloud and Apple dictation, with no live calls or iPhone companion. Calls need a source build with the [speech pack](../Build/Phonon/README.md). Automated checks do not cover a real microphone or speaker.
 
 ![Voice settings and dictation](Media/voice.jpg)
 

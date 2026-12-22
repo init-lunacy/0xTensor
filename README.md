@@ -20,7 +20,7 @@
 
 **0xTensor** is a native Mac app for chatting with local models on Apple silicon. Choose a model and a compatible engine, work with files and local tools, and continue on iPhone with matching development builds.
 
-**Working tree · unreleased.** This source retires Model Studio, Auto Tune and research agents from the app. The downloadable **4.0 Beta 1** is an older build with those features and no iPhone companion. Its screenshots and release evidence describe that build. Historical research is preserved in the [research archive](Archive/Research/README.md).
+**The source is ahead of the download.** The `main` branch adds live voice calls and the iPhone companion, and retires Model Studio, Auto Tune and the research agents. The downloadable **4.0 Beta 1** is the older app. The screenshots show that build. Earlier research is kept in the [research archive](Archive/Research/README.md).
 
 **Before you install** · Apple silicon, macOS 26 or later. This beta is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [SHA-256](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Stable release](https://github.com/init-lunacy/0xTensor/releases/latest)
 
@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | **Max Plus** or **Swift Imprint** | Chat with images, PDFs and local tools | 32 GB unified memory, 48 GB free on APFS and a shared 29 GB download |
 | **Browse Hugging Face models** | Smaller text models in GGUF or MLX-LM format | Space for the model plus about 4 GB for setup. [Check compatibility](Docs/EngineProviders.md) |
-| **Explore offline** | Browse the local model Library before setup in this working tree | No model download |
+| **Explore offline** | Browse the local model Library before setup, when built from source | No model download |
 
 ## Continue on iPhone
 
@@ -48,6 +48,16 @@
 Keep Max Plus on the Mac and use the phone for chat, dictation, camera input or speech playback. The Mac controls access. The iPhone keeps encrypted drafts for recovery. No cloud history or public server is required.
 
 [Pair and troubleshoot](Docs/Continuity.md#pair) · [Choose where speech runs](Docs/Voice.md#placement-and-turns)
+
+## Talk to your model
+
+**Source builds with the speech pack.** Click the waveform in a chat and start talking. The Mac transcribes, thinks and speaks without a cloud service.
+
+- **Pause to think.** A small local model judges whether you sounded finished.
+- **Speak over a reply.** It stops to listen. A quick “yeah” lets it carry on, and anything else takes the turn.
+- **Pick up where you left off.** The model knows how much of its reply you actually heard.
+
+[How calls work](Docs/Voice.md#live-voice) · [Build the speech pack](Build/Phonon/README.md)
 
 ## Find a model that fits
 

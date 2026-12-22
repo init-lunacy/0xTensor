@@ -41,7 +41,7 @@ The previous chart symptom after sleep was covered by streaming and recovery tes
 
 ## Reproduce
 
-From the checkout on Apple silicon, run the [contributor checks](../CONTRIBUTING.md) and [image verification](Distribution.md). To exercise the packaged routes with a separate, idle core installation and local fixtures, set the paths below to your own assets.
+From the checkout on Apple silicon, run the [contributor checks](../../../CONTRIBUTING.md) and [image verification](../../../Docs/Distribution.md). To exercise the packaged routes with a separate, idle core installation and local fixtures, set the paths below to your own assets.
 
 ```sh
 MAXPLUS_HUB_LIVE_TEST=1 swift test --disable-automatic-resolution -j 5
@@ -52,7 +52,7 @@ python3 -B Build/test_mlx_router.py \
   --mlx-model "$MLX_FIXTURE" --gguf-model "$GGUF_FIXTURE"
 ```
 
-The script requires the pinned instruct GGUF fixture. It uses temporary loopback ports, synthetic requests and checks the supplied runtime inventory after shutdown. See [MLX-LM verification](MLXProvider.md) and [llama.cpp checks](PortableLlama.md).
+The script requires the pinned instruct GGUF fixture. It uses temporary loopback ports, synthetic requests and checks the supplied runtime inventory after shutdown. See [MLX-LM verification](../../../Docs/MLXProvider.md) and [llama.cpp checks](../../../Docs/PortableLlama.md).
 
 ### Installed backend contracts
 

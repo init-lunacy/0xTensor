@@ -1,6 +1,6 @@
 # 0xTensor · Product scope
 
-**Decision for the next release** · [Research plan](ResearchPlan.md) · [Current capabilities](EngineProviders.md) · [Documentation](README.md)
+**Decision for the next release** · [Research plan](../Archive/Research/Docs/Planning/ResearchPlan.md) · [Current capabilities](EngineProviders.md) · [Documentation](README.md)
 
 **Choose a local model, see exactly how it can run on this Mac, and continue the same conversation on iPhone.** A user should be able to change engines without becoming a server administrator, and put the phone away without disabling the Mac.
 
@@ -48,7 +48,7 @@ Provide app removal instructions only. Keep chats and their keys by default. Sho
 
 ### 3 · Speak, interrupt and pick up the conversation
 
-**Live voice is reported broken.** Treat it as a release blocker. The precise failing stage is unknown. Simulated audio and existing unit checks cannot certify a real microphone-to-speaker conversation. Keep push-to-dictate available independently.
+**Status, December 2026.** Calls work on the maintainer’s Mac and iPhone. The later speed and turn-taking changes have passed simulated calls and still need a real one. Simulated audio cannot certify a microphone-to-speaker conversation. Keep push-to-dictate available independently.
 
 | Surface | Required behavior |
 | --- | --- |

@@ -31,6 +31,6 @@ elif [[ "${1:-verify}" == contention ]]; then
     "$py" "$lab/contention.py"
     "$py" "$lab/replay.py"
 fi
-swiftc -swift-version 6 -O -parse-as-library Sources/MaxPlus/Optimizer/PairedStatistics.swift \
+swiftc -swift-version 6 -O -parse-as-library Archive/Research/Sources/MaxPlus/Optimizer/PairedStatistics.swift \
    "$lab"/{AutoTune,Replay,Calibration,Verify}.swift -o "$work/verify"
 "$work/verify" | tee "$work/results.txt"
