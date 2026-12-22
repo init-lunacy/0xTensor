@@ -465,7 +465,7 @@ enum Panel: Identifiable {
         if spoken {
             plan.publishOpening = earlySpeech
             plan.guide = SpokenStyle.guide
-            plan.guided = live.opened
+            plan.guided = live.firstTurn
             plan.suppliedText = SpokenLedger.note(after: history.last) + turn.question
         } else if remote ? cards : context.widgets {
             plan.suppliedText = turn.question + "\n\n" + WidgetGuide.hint

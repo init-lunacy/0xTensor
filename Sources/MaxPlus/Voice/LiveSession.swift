@@ -1,58 +1,6 @@
 import AVFoundation
 import Observation
 
-/// Fixed categories only: never retain an NSError, its userInfo, or call content.
-struct LiveCallFailure: Error, Equatable, Sendable {
-    enum Stage: String, Sendable {
-        case microphone, open, audioSession, voiceProcessing, formatConversion, engineStart
-        case input, exchange, synthesis, playbackQueued, playbackCompleted
-    }
-    enum Side: String, Sendable { case local, unknown }
-    enum Category: String, Sendable { case denied, routeChanged, conversion, invalidPacket, unavailable, connection, unknown }
-    let stage: Stage
-    let side: Side
-    let category: Category
-    let code: Int?
-
-    init(stage: Stage, side: Side = .local, category: Category = .unknown, code: Int? = nil) {
-        self.stage = stage
-        self.side = side
-        self.category = category
-        self.code = code
-    }
-
-    static func capture(_ error: Error, at stage: Stage) -> Self {
-        if let failure = error as? Self { return failure }
-        let value = error as NSError
-        // Only documented connection codes; never copy descriptions or userInfo.
-        let codes = [NSURLErrorTimedOut, NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost,
-                     NSURLErrorNetworkConnectionLost, NSURLErrorNotConnectedToInternet]
-        let code = value.domain == NSURLErrorDomain && codes.contains(value.code) ? value.code : nil
-        return .init(stage: stage, side: stage == .open || stage == .exchange ? .unknown : .local,
-                     category: code == nil ? .unknown : .connection, code: code)
-    }
-
-    var recovery: String {
-        switch stage {
-        case .microphone:
-            #if os(iOS)
-            return "Allow microphone access for 0xTensor in Settings, then try again."
-            #else
-            return "In System Settings → Privacy & Security → Microphone, allow 0xTensor."
-            #endif
-        case .open: return "Could not open the voice session. Try reconnecting."
-        case .audioSession: return "Could not activate device audio. Check your audio route and start again."
-        case .voiceProcessing: return "Voice processing could not start. Check your audio device and start again."
-        case .formatConversion: return "Audio conversion stopped. Check your audio device and start again."
-        case .engineStart: return "The audio engine could not start. Check your audio device and start again."
-        case .input: return category == .routeChanged ? "Your audio route changed or was interrupted. Start again." : "Audio input stopped. Start again."
-        case .exchange: return "The voice exchange stopped. Try reconnecting."
-        case .synthesis: return "Voice synthesis stopped. Start again."
-        case .playbackQueued, .playbackCompleted: return "Your speaker is unavailable. Check your audio device and start again."
-        }
-    }
-}
-
 /// Serial transport, immediate local interruption. A reply from before a cut
 /// may update the chat destination but can never enqueue more sound.
 @MainActor @Observable final class LiveSession {
@@ -69,40 +17,44 @@ struct LiveCallFailure: Error, Equatable, Sendable {
     private(set) var recording = false
     private(set) var failure: LiveCallFailure?
     private(set) var lastTransition: LiveCallFailure.Stage?
+
+    // The call.
     @ObservationIgnored private let microphoneAccess: @MainActor () async -> Bool
     @ObservationIgnored private let makeAudio: @MainActor () -> any CallAudio
-
-    init(microphoneAccess: @escaping @MainActor () async -> Bool = {
-        await AVCaptureDevice.requestAccess(for: .audio)
-    }, audio: @escaping @MainActor () -> any CallAudio = { DuplexAudio() }) {
-        self.microphoneAccess = microphoneAccess
-        makeAudio = audio
-    }
-    @ObservationIgnored private var detector = TurnDetector()
-    @ObservationIgnored private var audio: (any CallAudio)?
-    @ObservationIgnored private var pending: Data?
-    @ObservationIgnored private var cut = false
-    @ObservationIgnored private var epoch = UUID()
-    @ObservationIgnored private var stage = LivePacket.Stage.listening
     private var session: UUID?
     var closing: Bool { session != nil && !active && !opening }
     @ObservationIgnored private weak var transport: (any LiveTransport)?
+    @ObservationIgnored private var audio: (any CallAudio)?
     @ObservationIgnored private var loop: Task<Void, Never>?
-    @ObservationIgnored private var lastMeter = ContinuousClock.now
+    /// What the loop is doing, so an error can name where it happened.
+    @ObservationIgnored private var operation = LiveCallFailure.Stage.microphone
+    @ObservationIgnored private var stage = LivePacket.Stage.listening
+    /// Changes on every interruption. Work from an older epoch is dropped.
+    @ObservationIgnored private var epoch = UUID()
 
-    @ObservationIgnored private var decoding: Task<Void, Never>?
+    // Waiting for the loop to send.
+    @ObservationIgnored private var pending: Data?
     @ObservationIgnored private var transcript: String?
+    /// The pending sound may be the reply's own echo, and this device could not tell.
+    @ObservationIgnored private var unverified = false
+    @ObservationIgnored private var cut = false
+    @ObservationIgnored private var heardMS: Int?
+
+    // Listening.
+    @ObservationIgnored private var detector = TurnDetector()
+    @ObservationIgnored private var lastMeter = ContinuousClock.now
+    /// Counts changes between speech and quiet, so a late opinion of an old pause is ignored.
+    @ObservationIgnored private var pauses = 0
+    @ObservationIgnored private var decoding: Task<Void, Never>?
     // Keep the last guess after it is withdrawn. Decoders accept one job at a time,
     // so the next request waits for a cancelled one to leave.
     @ObservationIgnored private var guess: Task<String?, Never>?
     @ObservationIgnored private var guessHolds = false
-    @ObservationIgnored private var pause = 0
-    // The reply is paused while a possible interruption is judged.
+    /// The reply is paused while a possible interruption is judged.
     @ObservationIgnored private var yielding = false
+    /// The current phrase began over a reply, or just after one.
     @ObservationIgnored private var overlapped = false
     @ObservationIgnored private var lastAudible: ContinuousClock.Instant?
-    @ObservationIgnored private var heardMS: Int?
-    @ObservationIgnored private var unverified = false
 
     #if os(iOS)
     @ObservationIgnored private var useNano = false
@@ -110,13 +62,6 @@ struct LiveCallFailure: Error, Equatable, Sendable {
     @ObservationIgnored private var useSpeaker = false
     @ObservationIgnored private var inputTiming = VoicePlacement.Timing()
     @ObservationIgnored private var placement = VoicePlacement(input: false, output: false)
-
-    private func plan(_ packet: LivePacket) {
-        let goal = VoicePlacement.Goal(rawValue: packet.placementGoal ?? "") ?? .automatic
-        placement = .current(goal: goal, macPressure: packet.macPressure ?? false,
-                             nano: useNano, phonon: useSpeaker, nanoLoaded: nanoLoaded,
-                             phoneRTF: inputTiming.median, macRTF: packet.macRTF)
-    }
     @ObservationIgnored private let handset = HandsetSpeech()
     @ObservationIgnored private var macRendering = false
     @ObservationIgnored private let island = VoiceNotice()
@@ -129,6 +74,13 @@ struct LiveCallFailure: Error, Equatable, Sendable {
     private var returning: Bool { false }
     private var receiptReady: Bool { false }
     #endif
+
+    init(microphoneAccess: @escaping @MainActor () async -> Bool = {
+        await AVCaptureDevice.requestAccess(for: .audio)
+    }, audio: @escaping @MainActor () -> any CallAudio = { DuplexAudio() }) {
+        self.microphoneAccess = microphoneAccess
+        makeAudio = audio
+    }
 
     var canInterrupt: Bool {
         decoding != nil || speaking || rendering || stage != .listening || pending != nil
@@ -147,198 +99,189 @@ struct LiveCallFailure: Error, Equatable, Sendable {
         failure = nil
         lastTransition = nil
         detector = TurnDetector(pauseMS: pauseMS, adaptive: adaptive)
-        loop = Task {
-            var opened = false
-            var operation = LiveCallFailure.Stage.microphone
-            do {
-                let allowed = await microphoneAccess()
-                try Task.checkCancellation()
-                guard allowed else {
-                    throw LiveCallFailure(stage: .microphone, category: .denied)
-                }
-                lastTransition = .microphone
-                operation = .open
-                let initial = try await transport.exchange(.init(session: id, action: open), pcm: nil)
-                opened = true
-                guard initial.session == id else { throw LiveCallFailure(stage: .open, side: .unknown, category: .invalidPacket) }
-                lastTransition = .open
-                thread = initial.thread
-                try Task.checkCancellation()
-                let io = makeAudio()
-                audio = io
-                io.transition = { [weak self] phase in
-                    guard let self, session == id, opening || active else { return }
-                    lastTransition = phase
-                }
-                try io.start { [weak self] result in
-                    guard let self, session == id, active else { return }
-                    switch result {
-                    case .success(let data):
-                        if !data.isEmpty { lastTransition = .input }
-                        if !muted { capture(data) }
-                    case .failure(let issue):
-                        failure = issue
-                        notice = issue.recovery
-                        stop()
-                    }
-                }
-                active = true
-                opening = false
-                Task { await SmartTurn.shared.prepare() }
-                status = "Listening"
-                #if os(iOS)
-                useNano = phoneInput && initial.acceptsTranscript == true && PhoneNano.installed
-                useSpeaker = allowPhone
-                plan(initial)
-                if placement.input { warmNano() }
-                handset.prepare(open, allowed: placement.output)
-                presence = VoicePresence(phase: .listening, muted: false)
-                island.begin(presence)
+        loop = Task { await run(id, over: transport, open: open, allowPhone: allowPhone, phoneInput: phoneInput) }
+    }
+
+    /// One call, from permission to hanging up.
+    private func run(_ id: UUID, over transport: any LiveTransport, open: LiveRequest.Action,
+                     allowPhone: Bool, phoneInput: Bool) async {
+        var opened = false
+        do {
+            operation = .microphone
+            let allowed = await microphoneAccess()
+            try Task.checkCancellation()
+            guard allowed else { throw LiveCallFailure(stage: .microphone, category: .denied) }
+            lastTransition = .microphone
+            operation = .open
+            let initial = try await transport.exchange(.init(session: id, action: open), pcm: nil)
+            opened = true
+            guard initial.session == id else { throw LiveCallFailure(stage: .open, side: .unknown, category: .invalidPacket) }
+            lastTransition = .open
+            thread = initial.thread
+            try Task.checkCancellation()
+            let io = try startAudio(for: id)
+            active = true
+            opening = false
+            Task { await SmartTurn.shared.prepare() }
+            status = "Listening"
+            #if os(iOS)
+            beginPhoneWork(initial, open: open, input: phoneInput, output: allowPhone)
+            #endif
+            try await converse(id, over: transport, open: open, on: io)
+        } catch {
+            if !Task.isCancelled {
+                let issue = LiveCallFailure.capture(error, at: operation)
+                failure = issue
+                notice = (error as? LiveFailure)?.errorDescription ?? issue.recovery
+            }
+        }
+        stopAudio()
+        if opened { _ = try? await transport.exchange(.init(session: id, action: .end), pcm: nil) }
+        session = nil
+        loop = nil
+    }
+
+    private func startAudio(for id: UUID) throws -> any CallAudio {
+        let io = makeAudio()
+        audio = io
+        io.transition = { [weak self] phase in
+            guard let self, session == id, opening || active else { return }
+            lastTransition = phase
+        }
+        try io.start { [weak self] result in
+            guard let self, session == id, active else { return }
+            switch result {
+            case .success(let data):
+                if !data.isEmpty { lastTransition = .input }
+                if !muted { capture(data) }
+            case .failure(let issue):
+                failure = issue
+                notice = issue.recovery
+                stop()
+            }
+        }
+        return io
+    }
+
+    // MARK: Talking to the host
+
+    /// Send what is waiting, or poll for more of the reply, until the call ends.
+    private func converse(_ id: UUID, over transport: any LiveTransport, open: LiveRequest.Action,
+                          on io: any CallAudio) async throws {
+        var lastExchange = ContinuousClock.now
+        while !Task.isCancelled {
+            let flow = SpeechFlow(rendering: rendering, returning: returning, queued: io.queued)
+            let interval = stage == .listening && !rendering ? 960 : flow.intervalMS
+            let due = receiptReady || lastExchange.duration(to: .now) >= .milliseconds(interval)
+            guard let (action, pcm) = takePending() ?? (due ? (.poll(receive: flow.receive), nil) : nil) else {
                 refresh()
-                #endif
-                var lastExchange = ContinuousClock.now
-                while !Task.isCancelled {
-                    let flow = SpeechFlow(rendering: rendering, returning: returning, queued: io.queued)
-                    let interval = stage == .listening && !rendering ? 960 : flow.intervalMS
-                    let action: LiveRequest.Action
-                    var pcm: Data?
-                    if cut {
-                        cut = false
-                        action = .interrupt
-                    } else if let buffer = pending {
-                        pending = nil
-                        stage = .transcribing
-                        if let words = transcript {
-                            transcript = nil
-                            action = .transcript(words)
-                        } else {
-                            pcm = buffer
-                            action = .audio(buffer.count)
-                        }
-                    } else if receiptReady || lastExchange.duration(to: .now) >= .milliseconds(interval) {
-                        action = .poll(receive: flow.receive)
-                    } else {
-                        refresh()
-                        let delay = rendering ? 12 : min(40, interval)
-                        try await Task.sleep(until: min(lastExchange.advanced(by: .milliseconds(interval)),
-                                                        ContinuousClock.now.advanced(by: .milliseconds(delay))),
-                                             clock: .continuous)
-                        continue
-                    }
-                    let owner = epoch
-                    var request = LiveRequest(session: id, action: action)
-                    switch action {
-                    case .interrupt: request.heardMS = heardMS; heardMS = nil
-                    case .audio:
-                        request.overlapped = unverified ? true : nil
-                        io.beginReply()
-                    case .transcript: io.beginReply()
-                    default: break
-                    }
-                    #if os(iOS)
-                    switch action {
-                    case .audio, .transcript: request.localSpeech = placement.output ? handset.offer() : nil
-                    default: break
-                    }
-                    if case .poll = action { request.receipt = handset.takeReceipt() }
-                    refresh()
-                    #endif
-                    operation = .exchange
-                    let packet = try await transport.exchange(request, pcm: pcm)
-                    lastExchange = .now
-                    guard packet.session == id else { throw LiveCallFailure(stage: .exchange, side: .unknown, category: .invalidPacket) }
-                    lastTransition = .exchange
-                    thread = packet.thread
-                    try Task.checkCancellation()
-                    guard owner == epoch else { continue }
-                    heard = packet.heard
-                    answer = packet.answer
-                    if let problem = packet.notice {
-                        io.cut()
-                        notice = problem
-                        dropDecoding()
-                        #if os(iOS)
-                        handset.interrupt()
-                        #endif
-                    }
-                    stage = packet.stage
-                    #if os(iOS)
-                    if stage == .listening {
-                        plan(packet)
-                        handset.prepare(open, allowed: placement.output)
-                    }
-                    macRendering = packet.renderingOnMac == true
-                    if stage == .listening && handset.handingBack { handset.receivedMacAudio() }
-                    #endif
-                    if let clause = packet.clause {
-                        #if os(iOS)
-                        guard packet.pcm == nil, let clauseID = packet.clauseID else {
-                            throw LiveFailure("Ambiguous voice packet.")
-                        }
-                        operation = .synthesis
-                        try handset.play(clause, id: clauseID, on: io) { [weak self] failure in
-                            guard let self, session == id, active else { return }
-                            if let problem = failure {
-                                self.failure = .init(stage: .playbackQueued, category: .unavailable)
-                                notice = problem.errorDescription
-                                stop()
-                            }
-                            else { refresh() }
-                        }
-                        #else
-                        throw LiveFailure("Unexpected speech packet.")
-                        #endif
-                    } else if let bytes = packet.pcm {
-                        #if os(iOS)
-                        handset.receivedMacAudio()
-                        #endif
-                        operation = .playbackQueued
-                        try io.play(bytes)
-                    }
-                    refresh()
-                }
-            } catch {
-                if !Task.isCancelled {
-                    let issue = LiveCallFailure.capture(error, at: operation)
-                    failure = issue
-                    notice = (error as? LiveFailure)?.errorDescription ?? issue.recovery
-                }
+                let delay = rendering ? 12 : min(40, interval)
+                try await Task.sleep(until: min(lastExchange.advanced(by: .milliseconds(interval)),
+                                                ContinuousClock.now.advanced(by: .milliseconds(delay))),
+                                     clock: .continuous)
+                continue
             }
-            stopAudio()
-            if opened {
-                let end = LiveRequest(session: id, action: .end)
-                _ = try? await transport.exchange(end, pcm: nil)
-            }
-            session = nil
-            loop = nil
+            let owner = epoch
+            let request = describe(action, for: id, on: io)
+            operation = .exchange
+            let packet = try await transport.exchange(request, pcm: pcm)
+            lastExchange = .now
+            guard packet.session == id else { throw LiveCallFailure(stage: .exchange, side: .unknown, category: .invalidPacket) }
+            lastTransition = .exchange
+            thread = packet.thread
+            try Task.checkCancellation()
+            guard owner == epoch else { continue }
+            try receive(packet, for: id, open: open, on: io)
         }
     }
 
-    private func refresh() {
-        speaking = (audio?.queued ?? 0) > 0
-        if recording { status = "Hearing you" }
-        else if speaking { status = "Speaking" }
-        else if decoding != nil || pending != nil || stage == .transcribing { status = "Transcribing" }
-        else if rendering || stage == .thinking || stage == .speaking { status = "Thinking" }
-        else { status = muted ? "Muted" : "Listening" }
-        #if os(iOS)
-        guard active else { return }
-        let phase: VoicePresence.Phase
-        if decoding != nil { phase = .phoneTranscription }
-        else if recording { phase = .hearing }
-        else if handset.handingBack { phase = .handingBack }
-        else if rendering { phase = .phoneRendering }
-        else if speaking { phase = handset.localAudio ? .phonePlayback : .macPlayback }
-        else if macRendering { phase = .macRendering }
-        else if pending != nil || stage == .transcribing { phase = .transcribing }
-        else if stage == .thinking || stage == .speaking { phase = .thinking }
-        else if handset.preparing { phase = .preparing }
-        else { phase = .listening }
-        let next = VoicePresence(phase: phase, muted: muted)
-        if presence != next { presence = next }
-        island.publish(next)
-        #endif
+    /// An interruption goes first, then a finished phrase.
+    private func takePending() -> (LiveRequest.Action, Data?)? {
+        if cut {
+            cut = false
+            return (.interrupt, nil)
+        }
+        guard let pcm = pending else { return nil }
+        pending = nil
+        stage = .transcribing
+        guard let words = transcript else { return (.audio(pcm.count), pcm) }
+        transcript = nil
+        return (.transcript(words), nil)
     }
+
+    private func describe(_ action: LiveRequest.Action, for id: UUID, on io: any CallAudio) -> LiveRequest {
+        var request = LiveRequest(session: id, action: action)
+        switch action {
+        case .interrupt:
+            request.heardMS = heardMS
+            heardMS = nil
+        case .audio, .transcript:
+            if case .audio = action { request.overlapped = unverified ? true : nil }
+            io.beginReply()
+            #if os(iOS)
+            request.localSpeech = placement.output ? handset.offer() : nil
+            #endif
+        case .poll:
+            #if os(iOS)
+            request.receipt = handset.takeReceipt()
+            #endif
+        case .open, .end: break
+        }
+        #if os(iOS)
+        refresh()
+        #endif
+        return request
+    }
+
+    private func receive(_ packet: LivePacket, for id: UUID, open: LiveRequest.Action, on io: any CallAudio) throws {
+        heard = packet.heard
+        answer = packet.answer
+        if let problem = packet.notice {
+            io.cut()
+            notice = problem
+            dropDecoding()
+            #if os(iOS)
+            handset.interrupt()
+            #endif
+        }
+        stage = packet.stage
+        #if os(iOS)
+        if stage == .listening {
+            plan(packet)
+            handset.prepare(open, allowed: placement.output)
+        }
+        macRendering = packet.renderingOnMac == true
+        if stage == .listening && handset.handingBack { handset.receivedMacAudio() }
+        #endif
+        if let clause = packet.clause {
+            #if os(iOS)
+            guard packet.pcm == nil, let clauseID = packet.clauseID else {
+                throw LiveFailure("Ambiguous voice packet.")
+            }
+            operation = .synthesis
+            try handset.play(clause, id: clauseID, on: io) { [weak self] failure in
+                guard let self, session == id, active else { return }
+                if let problem = failure {
+                    self.failure = .init(stage: .playbackQueued, category: .unavailable)
+                    notice = problem.errorDescription
+                    stop()
+                }
+                else { refresh() }
+            }
+            #else
+            throw LiveFailure("Unexpected speech packet.")
+            #endif
+        } else if let bytes = packet.pcm {
+            #if os(iOS)
+            handset.receivedMacAudio()
+            #endif
+            operation = .playbackQueued
+            try io.play(bytes)
+        }
+        refresh()
+    }
+
+    // MARK: Listening
 
     private func capture(_ data: Data) {
         if speaking, !yielding { lastAudible = .now }
@@ -354,13 +297,13 @@ struct LiveCallFailure: Error, Equatable, Sendable {
                 recording = true
                 refresh()
             case .settled(let bytes):
-                pause += 1
+                pauses += 1
                 weigh(bytes)
             case .continued:
-                pause += 1
+                pauses += 1
                 withdrawGuess()
             case .phrase(let bytes):
-                pause += 1
+                pauses += 1
                 acceptPhrase(bytes)
                 recording = false
                 refresh()
@@ -375,10 +318,10 @@ struct LiveCallFailure: Error, Equatable, Sendable {
 
     /// Somebody went quiet. Judge whether they finished, and transcribe early only if it seems likely.
     private func weigh(_ pcm: Data) {
-        let moment = pause
+        let moment = pauses
         Task {
             let finished = await SmartTurn.shared.finished(pcm)
-            guard moment == pause, active, recording else { return }
+            guard moment == pauses, active, recording else { return }
             if let finished { detector.expect(finished) }
             guard !guessHolds, pcm.count <= TurnDetector.settleLimit,
                   yielding || finished ?? 1 >= TurnDetector.unsure else { return }
@@ -458,20 +401,7 @@ struct LiveCallFailure: Error, Equatable, Sendable {
         #endif
     }
 
-    #if os(iOS)
-    /// Loads in the background and keeps the decoder for as long as this call listens here.
-    private func warmNano() {
-        let id = session
-        Task { [weak self] in
-            await PhoneNano.shared.warm(authorized: { [weak self] in
-                self?.session == id && self?.active == true && self?.placement.input == true
-            })
-            let loaded = await PhoneNano.shared.ready
-            if self?.session == id { self?.nanoLoaded = loaded }
-        }
-    }
-    #endif
-
+    /// A phrase ended. Unless it proves to be echo or a "yeah", hand it to the loop as a turn.
     private func acceptPhrase(_ pcm: Data) {
         let early = guessHolds ? guess : nil, previous = guess, owner = epoch
         let contested = yielding, overlapped = overlapped, spoken = detector.spokenMS
@@ -486,23 +416,31 @@ struct LiveCallFailure: Error, Equatable, Sendable {
             }
             guard !Task.isCancelled, owner == epoch, active else { return }
             decoding = nil
-            let possible = (contested || overlapped)
+            let mayBeEcho = (contested || overlapped)
                 && Interruption.mayBeEcho(spokenMS: spoken, playing: contested, reply: answer)
             if contested || overlapped {
-                let verdict = words.map { Interruption.judge($0, reply: answer, mayBeEcho: possible) }
-                    ?? (!contested || spoken >= Interruption.unclearMS ? .claim : .acknowledgment)
+                let verdict: Interruption
+                if let words {
+                    verdict = .judge(words, reply: answer, mayBeEcho: mayBeEcho)
+                } else if contested, spoken < Interruption.unclearMS {
+                    // Usually the speaker. Raise the bar for the next one.
+                    verdict = .acknowledgment
+                    detector.learnEcho()
+                } else {
+                    verdict = .claim
+                }
                 // After the reply has finished, even a short "yeah" is a turn.
-                // A short burst nobody could transcribe is usually the speaker. Raise the bar for the next one.
-                if words == nil, verdict == .acknowledgment { detector.learnEcho() }
                 if verdict == .echo || contested && verdict != .claim { carryOn(after: verdict); return }
                 if contested, yielding { interrupt(keepingPhrase: recording) }
             }
             transcript = words.flatMap { $0.isEmpty ? nil : $0 }
             pending = pcm
-            unverified = words == nil && possible
+            unverified = words == nil && mayBeEcho
             refresh()
         }
     }
+
+    // MARK: Controls
 
     func interrupt() { interrupt(keepingPhrase: false) }
 
@@ -546,6 +484,66 @@ struct LiveCallFailure: Error, Equatable, Sendable {
         loop?.cancel()
         stopAudio()
     }
+
+    private func refresh() {
+        speaking = (audio?.queued ?? 0) > 0
+        if recording { status = "Hearing you" }
+        else if speaking { status = "Speaking" }
+        else if decoding != nil || pending != nil || stage == .transcribing { status = "Transcribing" }
+        else if rendering || stage == .thinking || stage == .speaking { status = "Thinking" }
+        else { status = muted ? "Muted" : "Listening" }
+        #if os(iOS)
+        guard active else { return }
+        let phase: VoicePresence.Phase
+        if decoding != nil { phase = .phoneTranscription }
+        else if recording { phase = .hearing }
+        else if handset.handingBack { phase = .handingBack }
+        else if rendering { phase = .phoneRendering }
+        else if speaking { phase = handset.localAudio ? .phonePlayback : .macPlayback }
+        else if macRendering { phase = .macRendering }
+        else if pending != nil || stage == .transcribing { phase = .transcribing }
+        else if stage == .thinking || stage == .speaking { phase = .thinking }
+        else if handset.preparing { phase = .preparing }
+        else { phase = .listening }
+        let next = VoicePresence(phase: phase, muted: muted)
+        if presence != next { presence = next }
+        island.publish(next)
+        #endif
+    }
+
+    #if os(iOS)
+    // MARK: Work on the phone
+
+    private func beginPhoneWork(_ initial: LivePacket, open: LiveRequest.Action, input: Bool, output: Bool) {
+        useNano = input && initial.acceptsTranscript == true && PhoneNano.installed
+        useSpeaker = output
+        plan(initial)
+        if placement.input { warmNano() }
+        handset.prepare(open, allowed: placement.output)
+        presence = VoicePresence(phase: .listening, muted: false)
+        island.begin(presence)
+        refresh()
+    }
+
+    private func plan(_ packet: LivePacket) {
+        let goal = VoicePlacement.Goal(rawValue: packet.placementGoal ?? "") ?? .automatic
+        placement = .current(goal: goal, macPressure: packet.macPressure ?? false,
+                             nano: useNano, phonon: useSpeaker, nanoLoaded: nanoLoaded,
+                             phoneRTF: inputTiming.median, macRTF: packet.macRTF)
+    }
+
+    /// Loads in the background and keeps the decoder for as long as this call listens here.
+    private func warmNano() {
+        let id = session
+        Task { [weak self] in
+            await PhoneNano.shared.warm(authorized: { [weak self] in
+                self?.session == id && self?.active == true && self?.placement.input == true
+            })
+            let loaded = await PhoneNano.shared.ready
+            if self?.session == id { self?.nanoLoaded = loaded }
+        }
+    }
+    #endif
 
     private func stopAudio() {
         // Invalidate every in-flight turn and discard transport-buffered audio on

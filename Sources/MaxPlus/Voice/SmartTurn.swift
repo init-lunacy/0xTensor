@@ -38,6 +38,23 @@ actor SmartTurn {
         return Double(Self.run(network, pcm))
     }
 
+    /// Sound to spectrogram, through the encoder, to one weighted average, to one number.
+    private static func run(_ net: Network, _ pcm: Data) -> Float {
+        var x = gelu(convolve(net.conv1, features(net, pcm), channels: 80, stride: 1))
+        x = gelu(convolve(net.conv2, x, channels: width, stride: 2))
+        x = vDSP.add(x, net.positions)
+        for block in net.blocks {
+            x = vDSP.add(x, attend(block, normalize(x, block.before)))
+            x = vDSP.add(x, apply(block.down, gelu(apply(block.up, normalize(x, block.after)))))
+        }
+        x = normalize(x, net.norm)
+        var attention = apply(net.pool2, vForce.tanh(apply(net.pool1, x)))
+        softmax(&attention, width: frames)
+        let pooled = product(attention, x, rows: 1, inner: frames, columns: width)
+        let hidden = gelu(normalize(apply(net.head1, pooled), net.headNorm))
+        return 1 / (1 + exp(-apply(net.head3, gelu(apply(net.head2, hidden)))[0]))
+    }
+
     private static func read(_ data: Data) -> Network? {
         guard data.count == 8_649_364, data.prefix(4) == Data("STv3".utf8) else { return nil }
         var at = 4
@@ -164,6 +181,7 @@ actor SmartTurn {
         }
     }
 
+    /// The last eight seconds as a normalized log-mel spectrogram, the way Whisper expects it.
     private static func features(_ net: Network, _ pcm: Data) -> [Float] {
         let recent = pcm.suffix(window * 2)
         var samples = [Float](repeating: 0, count: window)
@@ -194,6 +212,7 @@ actor SmartTurn {
         return vDSP.multiply(0.25, vDSP.add(4, vDSP.threshold(logs, to: floor, with: .clampToThreshold)))
     }
 
+    /// Self-attention with six heads.
     private static func attend(_ block: Block, _ x: [Float]) -> [Float] {
         let heads = 6, size = width / heads
         let q = apply(block.q, x), k = apply(block.k, x), v = apply(block.v, x)
@@ -218,21 +237,5 @@ actor SmartTurn {
             }
         }
         return apply(block.out, joined)
-    }
-
-    private static func run(_ net: Network, _ pcm: Data) -> Float {
-        var x = gelu(convolve(net.conv1, features(net, pcm), channels: 80, stride: 1))
-        x = gelu(convolve(net.conv2, x, channels: width, stride: 2))
-        x = vDSP.add(x, net.positions)
-        for block in net.blocks {
-            x = vDSP.add(x, attend(block, normalize(x, block.before)))
-            x = vDSP.add(x, apply(block.down, gelu(apply(block.up, normalize(x, block.after)))))
-        }
-        x = normalize(x, net.norm)
-        var attention = apply(net.pool2, vForce.tanh(apply(net.pool1, x)))
-        softmax(&attention, width: frames)
-        let pooled = product(attention, x, rows: 1, inner: frames, columns: width)
-        let hidden = gelu(normalize(apply(net.head1, pooled), net.headNorm))
-        return 1 / (1 + exp(-apply(net.head3, gelu(apply(net.head2, hidden)))[0]))
     }
 }

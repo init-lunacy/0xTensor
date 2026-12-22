@@ -3,49 +3,42 @@ import Foundation
 /// One call owns its own audio queue, model binding and interruptible generation.
 @MainActor final class LiveHost {
     private let factory: (LiveVoice, MacSpeechMode) throws -> any LiveSpeech
+
+    // The call. Everything here is fixed when it opens.
     private weak var store: Workspace?
-    private var renderer: (any LiveSpeech)?
-    private var rendererMode: MacSpeechMode?
-    private var nativeFailed = false
-    private var transcriptionTiming = VoicePlacement.Timing()
     private var packet: LivePacket?
     private var model = "", route = ""
     private var remote = false
-    private var last: UUID?
-    private var turn: UUID?
-    private var revision = UUID()
-    private var job: Task<Void, Never>?
-    private var expiry: Task<Void, Never>?
-    private enum Output { case pcm(Data, MacSpeechMode), clause(String, UUID?) }
-    private var handoff = SpeechHandoff()
-    private var chunks: [Output] = []
     private var selected = LiveVoice.phonon
-    private var rendering = false
+    private var expiry: Task<Void, Never>?
+    private var warming: Task<Void, Never>?
+
+    // Its turns.
+    /// Carries the instructions for the whole call.
+    private(set) var firstTurn: UUID?
+    private var latestTurn: UUID?
+    /// The reply being generated, if any.
+    private var turn: UUID?
+    /// Whose words `ledger` holds, until an interruption settles them.
+    private var spokenTurn: UUID?
     private var ledger = SpokenLedger()
-    private var voiced: UUID?
-    /// The first turn of this call, which carries the instructions for all of it.
-    private(set) var opened: UUID?
-    private var waking: Task<Void, Never>?
     /// They just talked over a reply, so a bare "stop" is about that reply.
     private var cutOff = false
-    private var wake: AsyncStream<Void>.Continuation?
+    private var transcriptionTiming = VoicePlacement.Timing()
 
-    // Wake only the owning call. The latest chat snapshot and queue are authoritative,
-    // so multiple changes during synthesis need just one pending notification.
-    func replyChanged(_ id: UUID) {
-        if id == turn { wake?.yield(()) }
-    }
+    // The work in progress. A new revision disowns it.
+    private var revision = UUID()
+    private var job: Task<Void, Never>?
+    private var changes: AsyncStream<Void>.Continuation?
 
-    private func route(_ store: Workspace) -> MacSpeechMode {
-        nativeFailed ? .pack : .choose(voice: selected, stats: store.engine.stats, system: store.voice.systemPressure,
-                                     loaded: rendererMode == .streamed)
-    }
-
-    private func permitsOverlap(_ store: Workspace) -> Bool {
-        SpeechOverlap.enabled() &&
-            route(store) != .pack &&
-            SpeechOverlap.allowed(voice: selected, profile: store.engine.profile, stats: store.engine.stats)
-    }
+    // Speech on its way out.
+    private enum Output { case pcm(Data, MacSpeechMode), clause(String, UUID?) }
+    private var chunks: [Output] = []
+    private var handoff = SpeechHandoff()
+    private var renderer: (any LiveSpeech)?
+    private var rendererMode: MacSpeechMode?
+    private var rendering = false
+    private var nativeFailed = false
 
     var active: Bool { packet != nil }
 
@@ -53,93 +46,7 @@ import Foundation
         self.factory = factory
     }
 
-    private func releaseRenderer() {
-        renderer?.close()
-        renderer = nil
-        rendererMode = nil
-    }
-
-    private func prepare(_ mode: MacSpeechMode) throws {
-        if rendererMode == mode, renderer != nil { return }
-        releaseRenderer()
-        if mode == .pack {
-            renderer = try factory(selected, .pack)
-        } else {
-            let make = factory
-            renderer = try MacSpeechRecovery { try make(.phonon, $0 ? mode : .pack) }
-        }
-        rendererMode = mode
-    }
-
-    func close(phoneOnly: Bool = false) {
-        if phoneOnly && !remote { return }
-        interrupt()
-        releaseRenderer()
-        waking?.cancel()
-        waking = nil
-        store?.voice.transcription.release()
-        nativeFailed = false
-        opened = nil
-        cutOff = false
-        expiry?.cancel()
-        expiry = nil
-        packet = nil
-        store = nil
-    }
-
-    private func interrupt() {
-        revision = UUID()
-        wake?.finish()
-        wake = nil
-        job?.cancel()
-        job = nil
-        if rendering { releaseRenderer(); rendering = false }
-        if let store, let turn, store.running == packet?.thread,
-           store.library.chats.first(where: { $0.id == packet?.thread })?.turns.last?.id == turn {
-            store.stop()
-        }
-        turn = nil
-        chunks.removeAll()
-        handoff = SpeechHandoff()
-        packet?.stage = .listening
-        packet?.notice = nil
-    }
-
-    private func validate(_ store: Workspace) throws {
-        guard store.readyForModel else {
-            throw LiveFailure("Wait for the Mac to be ready, then start voice again.")
-        }
-        guard store.phoneModelID == model,
-              store.voice.transcription.kind == .nano, store.voice.transcription.plan.identifier == route,
-              !remote || (store.phoneSpeech?.id == route && store.phoneControls.current?.id == model)
-        else { throw LiveFailure("The model, voice settings or access changed. Start a new call.") }
-        if let reason = store.voice.dictationLimit(pressure: store.engine.stats?.memory_pressure,
-                                                  thermal: store.engine.stats?.thermal_state) {
-            throw LiveFailure(reason)
-        }
-        if let thread = packet?.thread {
-            guard let chat = store.library.chats.first(where: { $0.id == thread }),
-                  !remote || thread != store.temporaryID, chat.turns.last?.id == last,
-                  !chat.turns.contains(where: { !$0.attachments.isEmpty })
-            else { throw LiveFailure("This chat changed or contains files. Open a text chat to continue.") }
-        } else if last != nil { throw LiveFailure("Reopen the conversation.") }
-    }
-
-    func permitsUpload(_ request: LiveRequest, count: Int, in store: Workspace) -> Bool {
-        remote && packet?.session == request.session && packet?.stage == .listening &&
-        count <= 60 * 32000 && SpeechPCM.permits(count) && (try? validate(store)) != nil
-    }
-
-    /// Mac calls only. Reads the phrase so far without creating a turn or touching the chat.
-    func anticipate(_ pcm: Data, session: UUID) async -> String? {
-        guard let store, !remote, packet?.session == session,
-              pcm.count <= 60 * 32000, !store.voice.active, (try? validate(store)) != nil
-        else { return nil }
-        let service = store.voice.transcription
-        // Cancelling a guess must never cancel the one-time model preparation.
-        guard service.prepared, !service.running else { return nil }
-        return try? await service.transcribe(pcm, using: service.plan)
-    }
+    // MARK: Requests
 
     func handle(_ request: LiveRequest, pcm: Data?, in store: Workspace, phone: Bool) throws -> LivePacket {
         if case let .open(thread, after, model, route, voice) = request.action {
@@ -157,84 +64,73 @@ import Foundation
             self.model = model
             self.route = route
             remote = phone
-            last = after
+            latestTurn = after
             selected = voice
             packet = LivePacket(session: request.session, thread: thread, acceptsTranscript: phone)
             do {
                 try validate(store)
                 if voice != .phonon { try prepare(.pack) }
             } catch { close(); throw error }
+            // Load what the first turn needs while the person is still speaking.
             store.voice.transcription.hold()
-            waking = store.engine.wake()
+            warming = store.engine.wake()
         }
         guard let current = packet, current.session == request.session, phone == remote else {
             throw LiveFailure("Voice session ended.")
         }
         if case .end = request.action { close(); return LivePacket(session: request.session, thread: current.thread) }
         do { try validate(store) } catch { close(); throw error }
+        expireUnlessPolled()
+        if !rendering, rendererMode == .streamed, route(store) != .streamed { releaseRenderer() }
+
+        var output: Output?
+        switch request.action {
+        case .open, .end: break
+        case .interrupt: settleInterruption(heardMS: request.heardMS, in: store)
+        case .poll(let receive): output = try poll(request.receipt, receive: receive)
+        case .audio(let count):
+            guard let pcm, pcm.count == count, SpeechPCM.permits(count), count <= 60 * 32000 else {
+                throw LiveFailure("Invalid voice input.")
+            }
+            try beginTurn(.audio(pcm), for: request, in: store)
+        case .transcript(let text):
+            guard pcm == nil, !remote || store.phoneControls.dictation,
+                  text.utf8.count <= 8000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            else { throw LiveFailure("Invalid transcript.") }
+            try beginTurn(.words(text), for: request, in: store)
+        }
+        return try reply(with: output, in: store)
+    }
+
+    private func expireUnlessPolled() {
         expiry?.cancel()
         expiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(10)) } catch { return }
             self?.close()
         }
-        if !rendering, rendererMode == .streamed, route(store) != .streamed { releaseRenderer() }
-        var output: Output?
-        switch request.action {
-        case .open: break
-        case .interrupt:
-            let finished = turn == nil, cut = voiced, played = request.heardMS
-            interrupt()
-            cutOff = played != nil
-            if let played, let cut, let thread = packet?.thread {
-                let heard = ledger.heard(played)
-                if !(finished && heard.all) { store.noteHeard(heard.text, turn: cut, in: thread) }
-            }
-            voiced = nil
-        case .poll(let receive):
-            do { try handoff.poll(request.receipt) }
-            catch { close(); throw error }
-            if request.receipt != nil { wake?.yield(()) }
-            if receive && !chunks.isEmpty {
-                output = chunks.removeFirst()
-                wake?.yield(())
-            }
-        case .audio, .transcript:
-            let words: String?
-            switch request.action {
-            case .audio(let count):
-                guard let pcm, pcm.count == count, SpeechPCM.permits(count), count <= 60 * 32000 else {
-                    throw LiveFailure("Invalid voice input.")
-                }
-                words = nil
-            case .transcript(let text):
-                guard pcm == nil, !remote || store.phoneControls.dictation,
-                      text.utf8.count <= 8000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                else { throw LiveFailure("Invalid transcript.") }
-                words = text
-            default: throw LiveFailure("Unknown voice input.")
-            }
-            guard current.stage == .listening, !store.busy, !store.voice.active else {
-                throw LiveFailure("Voice input unavailable. Wait for the current reply to finish.")
-            }
-            interrupt()
-            voiced = nil // Nothing of this turn has been spoken, and the last one is settled.
-            packet?.stage = .transcribing
-            packet?.heard = ""
-            packet?.answer = ""
-            let token = revision
-            let target = SpeechRoute.select(remote: remote, voice: selected, offered: request.localSpeech)
-            if target == .handset { releaseRenderer() }
-            // Load the voice while the model thinks. A failure surfaces when it is needed.
-            else if route(store) == .streamed { try? prepare(.streamed) }
-            let resumable = request.localSpeech == SpeechRoute.capability
-            let cutOff = self.cutOff
-            self.cutOff = false
-            let doubted = request.overlapped == true ? ledger.heard(.max).text : nil
-            job = Task { [weak self] in
-                await self?.respond(pcm, words: words, token: token, route: target, resumable: resumable, doubted: doubted, cutOff: cutOff)
-            }
-        case .end: break
+    }
+
+    /// Stop the reply and record how much of it was heard, so the next turn can say so.
+    private func settleInterruption(heardMS: Int?, in store: Workspace) {
+        let finished = turn == nil
+        interrupt()
+        cutOff = heardMS != nil
+        if let heardMS, let spokenTurn, let thread = packet?.thread {
+            let heard = ledger.heard(heardMS)
+            if !(finished && heard.all) { store.noteHeard(heard.text, turn: spokenTurn, in: thread) }
         }
+        spokenTurn = nil
+    }
+
+    private func poll(_ receipt: SpeechReceipt?, receive: Bool) throws -> Output? {
+        do { try handoff.poll(receipt) } catch { close(); throw error }
+        if receipt != nil { changes?.yield(()) }
+        guard receive, !chunks.isEmpty else { return nil }
+        defer { changes?.yield(()) }
+        return chunks.removeFirst()
+    }
+
+    private func reply(with output: Output?, in store: Workspace) throws -> LivePacket {
         guard var result = packet else { throw LiveFailure("Voice session ended.") }
         if remote {
             result.placementGoal = VoicePlacement.Goal.selected.rawValue
@@ -257,102 +153,56 @@ import Foundation
         return result
     }
 
-    private func respond(_ pcm: Data?, words: String?, token: UUID, route target: SpeechRoute, resumable: Bool,
-                         doubted: String?, cutOff: Bool) async {
-        var target = target
+    // MARK: One turn
+
+    private struct Utterance {
+        enum Input { case audio(Data), words(String) }
+        let input: Input
+        let route: SpeechRoute
+        let resumable: Bool
+        /// The last reply, if this sound may be its echo.
+        let echoOf: String?
+        let cutOff: Bool
+
+        /// The reply's own voice is not a turn, and neither is asking it to be quiet.
+        func needsNoReply(_ text: String) -> Bool {
+            if let echoOf, Interruption.judge(text, reply: echoOf) == .echo { return true }
+            return cutOff && Interruption.asksForQuiet(text)
+        }
+    }
+
+    private func beginTurn(_ input: Utterance.Input, for request: LiveRequest, in store: Workspace) throws {
+        guard packet?.stage == .listening, !store.busy, !store.voice.active else {
+            throw LiveFailure("Voice input unavailable. Wait for the current reply to finish.")
+        }
+        let said = Utterance(
+            input: input, route: .select(remote: remote, voice: selected, offered: request.localSpeech),
+            resumable: request.localSpeech == SpeechRoute.capability,
+            echoOf: request.overlapped == true ? ledger.heard(.max).text : nil, cutOff: cutOff)
+        interrupt()
+        cutOff = false
+        spokenTurn = nil // Nothing of this turn has been spoken, and the last one is settled.
+        packet?.stage = .transcribing
+        packet?.heard = ""
+        packet?.answer = ""
+        if said.route == .handset { releaseRenderer() }
+        // Load the voice while the model thinks. A failure surfaces when it is needed.
+        else if route(store) == .streamed { try? prepare(.streamed) }
+        let token = revision
+        job = Task { [weak self] in await self?.respond(to: said, token: token) }
+    }
+
+    private func respond(to said: Utterance, token: UUID) async {
         guard let store, token == revision else { return }
         do {
-            let service = store.voice.transcription
-            let text: String
-            if let words { text = words }
-            else if let pcm {
-                let start = ProcessInfo.processInfo.systemUptime
-                text = try await service.transcribe(pcm, using: service.plan)
-                if token == revision {
-                    transcriptionTiming.record(seconds: ProcessInfo.processInfo.systemUptime - start, bytes: pcm.count)
-                }
-            }
-            else { throw LiveFailure("Missing voice input.") }
-            await waking?.value
+            let text = try await transcribe(said.input, token: token, in: store)
+            await warming?.value
             try Task.checkCancellation()
             try validate(store)
             guard token == revision, !store.busy, text.utf8.count <= 8000 else {
                 throw LiveFailure("The Mac is busy or this turn is too long.")
             }
-            // The phone heard something over the last reply. Its own voice is not a turn.
-            if let doubted, Interruption.judge(text, reply: doubted) == .echo {
-                packet?.stage = .listening
-                job = nil
-                return
-            }
-            if cutOff, Interruption.hushes(text) {
-                packet?.stage = .listening
-                job = nil
-                return
-            }
-            packet?.heard = text
-            packet?.stage = .thinking
-            // Hidden reasoning is silence on a call, so spoken turns never request it.
-            let question = Turn(question: text, mode: .local, effort: .none)
-            turn = question.id
-            voiced = question.id
-            opened = opened ?? question.id
-            ledger = SpokenLedger()
-            last = question.id
-            let signals = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
-            wake = signals.continuation
-            defer {
-                signals.continuation.finish()
-                if revision == token { wake = nil }
-            }
-            var changes = signals.stream.makeAsyncIterator()
-            let early = target == .handset || permitsOverlap(store)
-            let destination = store.beginVoiceTurn(
-                thread: packet?.thread, turn: question, remote: remote, earlySpeech: early)
-            packet?.thread = destination
-            var clauses = SpokenClauses()
-            var resume: (line: String, samples: Int)?
-            while token == revision {
-                try Task.checkCancellation()
-                try validate(store)
-                guard let answer = store.library.chats.first(where: { $0.id == destination })?.turns.last,
-                      answer.id == question.id, answer.state != .failed, answer.state != .stopped else {
-                    throw LiveFailure("Reply stopped. You can speak again.")
-                }
-                packet?.answer = String(answer.answer.suffix(1800))
-                let line: String?
-                if chunks.count >= (target == .host ? 4 : 2) {
-                    line = nil
-                } else if let resume {
-                    // Never start competing Mac synthesis during generation on failover.
-                    line = answer.state == .complete ? resume.line : nil
-                } else if answer.state == .complete {
-                    // The fallback voice finishes a whole line before any of it plays, so keep those short.
-                    line = target == .host && route(store) == .pack
-                        ? clauses.next(answer.answer, final: true) : clauses.passage(answer.answer)
-                    if line == nil { break }
-                } else {
-                    line = early && (target == .handset || permitsOverlap(store)) ? clauses.opening(answer.answer) : nil
-                }
-                if let line {
-                    if resume == nil { ledger.add(line) }
-                    if target == .handset {
-                        let result = try await deliver(line, resumable: resumable, token: token, signals: signals.stream)
-                        if case .resume(let samples) = result {
-                            target = .host
-                            resume = (line, samples)
-                            packet?.stage = .thinking
-                        }
-                    } else {
-                        try prepare(route(store))
-                        try await speak(line, for: answer, skipping: resume?.samples ?? 0,
-                                        token: token, signals: signals.stream)
-                        resume = nil
-                    }
-                } else {
-                    guard await changes.next() != nil else { return }
-                }
-            }
+            if !said.needsNoReply(text) { try await answer(text, to: said, token: token, in: store) }
             if revision == token { packet?.stage = .listening; turn = nil; job = nil }
         } catch {
             guard revision == token else { return }
@@ -362,6 +212,114 @@ import Foundation
             packet?.notice = message
         }
     }
+
+    private func transcribe(_ input: Utterance.Input, token: UUID, in store: Workspace) async throws -> String {
+        switch input {
+        case .words(let text): return text
+        case .audio(let pcm):
+            let service = store.voice.transcription
+            let start = ProcessInfo.processInfo.systemUptime
+            let text = try await service.transcribe(pcm, using: service.plan)
+            if token == revision {
+                transcriptionTiming.record(seconds: ProcessInfo.processInfo.systemUptime - start, bytes: pcm.count)
+            }
+            return text
+        }
+    }
+
+    /// Ask the model, and voice its reply line by line as it is written.
+    private func answer(_ text: String, to said: Utterance, token: UUID, in store: Workspace) async throws {
+        // Hidden reasoning is silence on a call, so spoken turns never request it.
+        let question = Turn(question: text, mode: .local, effort: .none)
+        packet?.heard = text
+        packet?.stage = .thinking
+        turn = question.id
+        latestTurn = question.id
+        spokenTurn = question.id
+        firstTurn = firstTurn ?? question.id
+        ledger = SpokenLedger()
+
+        let signals = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        changes = signals.continuation
+        defer {
+            signals.continuation.finish()
+            if revision == token { changes = nil }
+        }
+        var next = signals.stream.makeAsyncIterator()
+        var speaker = said.route
+        let early = speaker == .handset || permitsOverlap(store)
+        let thread = store.beginVoiceTurn(
+            thread: packet?.thread, turn: question, remote: remote, earlySpeech: early)
+        packet?.thread = thread
+
+        var clauses = SpokenClauses()
+        var resume: (line: String, samples: Int)?
+        while token == revision {
+            try Task.checkCancellation()
+            try validate(store)
+            let written = try currentReply(to: question.id, in: store)
+            packet?.answer = String(written.answer.suffix(1800))
+            let complete = written.state == .complete
+            var line: String?
+            if chunks.count >= (speaker == .host ? 4 : 2) {
+                line = nil // Enough is queued.
+            } else if let resume {
+                // Never start competing Mac synthesis during generation on failover.
+                line = complete ? resume.line : nil
+            } else if complete {
+                // The fallback voice finishes a whole line before any of it plays, so keep those short.
+                line = speaker == .host && route(store) == .pack
+                    ? clauses.next(written.answer, final: true) : clauses.passage(written.answer)
+                if line == nil { return }
+            } else if early, speaker == .handset || permitsOverlap(store) {
+                line = clauses.opening(written.answer)
+            }
+            guard let line else {
+                guard await next.next() != nil else { return }
+                continue
+            }
+            if resume == nil { ledger.add(line) }
+            if speaker == .handset {
+                let outcome = try await deliver(line, resumable: said.resumable, token: token, signals: signals.stream)
+                if case .resume(let samples) = outcome {
+                    speaker = .host
+                    resume = (line, samples)
+                    packet?.stage = .thinking
+                }
+            } else {
+                try prepare(route(store))
+                try await speak(line, for: written, skipping: resume?.samples ?? 0, token: token, signals: signals.stream)
+                resume = nil
+            }
+        }
+    }
+
+    private func currentReply(to question: UUID, in store: Workspace) throws -> Turn {
+        guard let reply = store.library.chats.first(where: { $0.id == packet?.thread })?.turns.last,
+              reply.id == question, reply.state != .failed, reply.state != .stopped else {
+            throw LiveFailure("Reply stopped. You can speak again.")
+        }
+        return reply
+    }
+
+    // Wake only the owning call. The latest chat snapshot and queue are authoritative,
+    // so multiple changes during synthesis need just one pending notification.
+    func replyChanged(_ id: UUID) {
+        if id == turn { changes?.yield(()) }
+    }
+
+    /// Mac calls only. Reads the phrase so far without creating a turn or touching the chat.
+    func anticipate(_ pcm: Data, session: UUID) async -> String? {
+        guard let store, !remote, packet?.session == session,
+              pcm.count <= 60 * 32000, !store.voice.active, (try? validate(store)) != nil
+        else { return nil }
+        let service = store.voice.transcription
+        // Cancelling a guess must never cancel the one-time model preparation.
+        guard service.prepared, !service.running else { return nil }
+        return try? await service.transcribe(pcm, using: service.plan)
+    }
+
+    // MARK: Speech
 
     private func deliver(
         _ line: String, resumable: Bool, token: UUID, signals: AsyncStream<Void>
@@ -397,9 +355,7 @@ import Foundation
             }
             guard let store else { throw CancellationError() }
             try validate(store)
-            guard let current = store.library.chats.first(where: { $0.id == packet?.thread })?.turns.last,
-                  current.id == answer.id, current.state != .failed, current.state != .stopped,
-                  current.answer.hasPrefix(answer.answer) else {
+            guard try currentReply(to: answer.id, in: store).answer.hasPrefix(answer.answer) else {
                 throw LiveFailure("Reply stopped. You can speak again.")
             }
             packet?.stage = .speaking
@@ -414,6 +370,96 @@ import Foundation
         rendering = false
         if recovery?.usingFallback == true { nativeFailed = true }
         if mode == .compact || nativeFailed { releaseRenderer() }
+    }
+
+    private func route(_ store: Workspace) -> MacSpeechMode {
+        nativeFailed ? .pack : .choose(voice: selected, stats: store.engine.stats, system: store.voice.systemPressure,
+                                     loaded: rendererMode == .streamed)
+    }
+
+    private func permitsOverlap(_ store: Workspace) -> Bool {
+        SpeechOverlap.enabled() &&
+            route(store) != .pack &&
+            SpeechOverlap.allowed(voice: selected, profile: store.engine.profile, stats: store.engine.stats)
+    }
+
+    private func releaseRenderer() {
+        renderer?.close()
+        renderer = nil
+        rendererMode = nil
+    }
+
+    private func prepare(_ mode: MacSpeechMode) throws {
+        if rendererMode == mode, renderer != nil { return }
+        releaseRenderer()
+        if mode == .pack {
+            renderer = try factory(selected, .pack)
+        } else {
+            let make = factory
+            renderer = try MacSpeechRecovery { try make(.phonon, $0 ? mode : .pack) }
+        }
+        rendererMode = mode
+    }
+
+    // MARK: Ending and access
+
+    func close(phoneOnly: Bool = false) {
+        if phoneOnly && !remote { return }
+        interrupt()
+        releaseRenderer()
+        warming?.cancel()
+        warming = nil
+        store?.voice.transcription.release()
+        nativeFailed = false
+        firstTurn = nil
+        cutOff = false
+        expiry?.cancel()
+        expiry = nil
+        packet = nil
+        store = nil
+    }
+
+    private func interrupt() {
+        revision = UUID()
+        changes?.finish()
+        changes = nil
+        job?.cancel()
+        job = nil
+        if rendering { releaseRenderer(); rendering = false }
+        if let store, let turn, store.running == packet?.thread,
+           store.library.chats.first(where: { $0.id == packet?.thread })?.turns.last?.id == turn {
+            store.stop()
+        }
+        turn = nil
+        chunks.removeAll()
+        handoff = SpeechHandoff()
+        packet?.stage = .listening
+        packet?.notice = nil
+    }
+
+    private func validate(_ store: Workspace) throws {
+        guard store.readyForModel else {
+            throw LiveFailure("Wait for the Mac to be ready, then start voice again.")
+        }
+        guard store.phoneModelID == model,
+              store.voice.transcription.kind == .nano, store.voice.transcription.plan.identifier == route,
+              !remote || (store.phoneSpeech?.id == route && store.phoneControls.current?.id == model)
+        else { throw LiveFailure("The model, voice settings or access changed. Start a new call.") }
+        if let reason = store.voice.dictationLimit(pressure: store.engine.stats?.memory_pressure,
+                                                  thermal: store.engine.stats?.thermal_state) {
+            throw LiveFailure(reason)
+        }
+        if let thread = packet?.thread {
+            guard let chat = store.library.chats.first(where: { $0.id == thread }),
+                  !remote || thread != store.temporaryID, chat.turns.last?.id == latestTurn,
+                  !chat.turns.contains(where: { !$0.attachments.isEmpty })
+            else { throw LiveFailure("This chat changed or contains files. Open a text chat to continue.") }
+        } else if latestTurn != nil { throw LiveFailure("Reopen the conversation.") }
+    }
+
+    func permitsUpload(_ request: LiveRequest, count: Int, in store: Workspace) -> Bool {
+        remote && packet?.session == request.session && packet?.stage == .listening &&
+        count <= 60 * 32000 && SpeechPCM.permits(count) && (try? validate(store)) != nil
     }
 }
 

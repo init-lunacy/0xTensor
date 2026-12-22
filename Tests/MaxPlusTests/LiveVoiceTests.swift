@@ -367,8 +367,8 @@ private func frames(_ count: Int, amplitude: Int16 = 0) -> Data {
 }
 
 @Test func askingForQuietIsNotAQuestion() {
-    for words in ["Stop.", "Okay, stop.", "Hold on a second.", "Wait.", "That's enough, please."] { #expect(Interruption.hushes(words)) }
-    for words in ["No.", "Stop by the store?", "Wait, what was her name?", "Is that it?", "How do I stop it?"] { #expect(!Interruption.hushes(words)) }
+    for words in ["Stop.", "Okay, stop.", "Hold on a second.", "Wait.", "That's enough, please."] { #expect(Interruption.asksForQuiet(words)) }
+    for words in ["No.", "Stop by the store?", "Wait, what was her name?", "Is that it?", "How do I stop it?"] { #expect(!Interruption.asksForQuiet(words)) }
 }
 
 @Test func detectorLearnsItsOwnEchoWithoutGoingDeaf() {

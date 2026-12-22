@@ -33,7 +33,7 @@ Open a text chat and click the waveform in the Mac composer or tap the waveform 
 - **Finish speaking** sends the current phrase early. **Mute** discards the unfinished phrase and ignores microphone input until unmuted. **Interrupt** clears playback and cancels the owned generation. **End** closes the audio graph. Already accepted turns remain in the conversation. A long phrase is split after about 59 seconds.
 - The microphone stays on during a call, including while muted, with the input discarded while muted. Apple voice processing supplies echo cancellation. Use headphones if a speaker or room causes false interruptions. The endpoint detector uses energy and time, so it can mistake steady background speech for an interruption.
 - Calls require Nano selected under **Mac Settings → Voice**, the local voice pack and a running local model. The iPhone also requires the paired Mac, permission for messaging and Mac transcription, access to the active model and an unlocked session. The iPhone sends bounded speech segments or a locally produced transcript over the authenticated connection. Locking, disconnecting or leaving the phone app ends the call. Reconnection never resubmits a turn.
-- Voice uses local text mode. One set of [spoken-style instructions](../Sources/MaxPlus/Voice/LiveSpeech.swift) goes with the first turn of the call: open with a short complete sentence, use contractions, match the mood, no lists or filler. Spoken turns never request hidden reasoning. Speech starts with the first stable sentence when the voice, memory and temperature allow it, on the Mac or a capable iPhone. The queue wakes on reply updates and playback requests. After the first sentence, following sentences are voiced together, up to about 240 characters, so tone carries across them. Pauses and resumes fade over 60 ms. Silence is trimmed to about 200 ms between lines. Phonon uses the English default voice, CPU, one thread, temperature zero and seed 42.
+- Voice uses local text mode. One set of [spoken-style instructions](../Sources/MaxPlus/Voice/SpokenReply.swift) goes with the first turn of the call: open with a short complete sentence, use contractions, match the mood, no lists or filler. Spoken turns never request hidden reasoning. Speech starts with the first stable sentence when the voice, memory and temperature allow it, on the Mac or a capable iPhone. The queue wakes on reply updates and playback requests. After the first sentence, following sentences are voiced together, up to about 240 characters, so tone carries across them. Pauses and resumes fade over 60 ms. Silence is trimmed to about 200 ms between lines. Phonon uses the English default voice, CPU, one thread, temperature zero and seed 42.
 
 ### Where the time goes
 
@@ -50,6 +50,19 @@ DuplexAudio ─ TurnDetector ─ .settled ─ SmartTurn ─ expect(p) ─ .phras
                                  └ early transcript ────────────────────────┘ │
 player ─ NativePhonon ─ SpokenClauses.opening / .passage ─ LiveHost ─ engine ─┘
 ```
+
+Where to look, in the order a turn passes through:
+
+| File | Answers |
+| --- | --- |
+| [LiveSession](../Sources/MaxPlus/Voice/LiveSession.swift) | What does this device do during a call? Capture, interruptions and playback. |
+| [DuplexAudio](../Sources/MaxPlus/Voice/DuplexAudio.swift) | How do the microphone and speaker share one echo-cancelled graph? |
+| [TurnDetector](../Sources/MaxPlus/Voice/TurnDetector.swift), [SmartTurn](../Sources/MaxPlus/Voice/SmartTurn.swift) | When did somebody start, pause or finish? |
+| [Interruption](../Sources/MaxPlus/Voice/Interruption.swift) | Was that sound echo, a "yeah" or a new turn? |
+| [NanoProvider](../Sources/MaxPlus/Voice/NanoProvider.swift), [NanoResident](../Sources/MaxPlus/Voice/NanoResident.swift) | What did they say? |
+| [LiveHost](../Sources/MaxPlus/Voice/LiveHost.swift) | May this turn run, and what gets voiced next? Always on the Mac. |
+| [SpokenReply](../Sources/MaxPlus/Voice/SpokenReply.swift) | How should replies sound, how are they split, and how much was heard? |
+| [LiveSpeech](../Sources/MaxPlus/Voice/LiveSpeech.swift), [NativePhonon](../Sources/MaxPlus/Voice/NativePhonon.swift) | How does text become sound? |
 
 ### Implementation and testing
 
