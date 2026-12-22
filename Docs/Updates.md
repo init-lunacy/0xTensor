@@ -4,7 +4,7 @@
 
 ## Update 0xTensor
 
-**4.0 Beta 1 uses manual updates.** [Download the beta DMG](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg) from the [prerelease](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1). The app reports version 4.0.0, build 22. Check the release page for later builds with the same version number. The in-app checker compares marketing versions and can miss those builds.
+**4.0 Beta 2 uses manual updates.** [Download the beta DMG](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg) from the [prerelease](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.2). The app reports version 4.0.0, build 23. Beta 1 is build 22. Check the release page for later builds with the same version number. The in-app checker compares marketing versions and can miss those builds.
 
 Choose **0xTensor → Check for Updates…**, or go to **Settings → About**. The default channel is Stable. Preview includes tagged prereleases. The app only checks GitHub when you ask, unless you turn on checks at launch and once per day. A check sends a release-list request to GitHub without a model, device profile, token or conversation.
 

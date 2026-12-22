@@ -1,6 +1,6 @@
 # Distributing 0xTensor
 
-The distribution format is a portable Apple silicon app in a Retina disk image. Its first window presents the app, a right-pointing arrow, and the real `/Applications` shortcut. The image contains no machine-specific configuration or downloaded models. The downloadable 4.0 Beta 1 is older than the source on `main`. Follow the checks below for the exact bundle being reviewed.
+The distribution format is a portable Apple silicon app in a Retina disk image. Its first window presents the app, a right-pointing arrow, and the real `/Applications` shortcut. The image contains no machine-specific configuration or downloaded models. Follow the checks below for the exact bundle being reviewed.
 
 For [installation](GettingStarted.md#install-the-mac-app), use an Apple silicon Mac running macOS 26 or later. Max Plus and Swift Imprint require 32 GB of unified memory and 48 GB free on APFS. The initial starter download is about 29 GB. The smaller runtime downloads about 156 MB of browser tools and requires about 4 GB of setup space plus the chosen model. Offline exploration skips the model downloads.
 

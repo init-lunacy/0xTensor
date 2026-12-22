@@ -2,22 +2,22 @@
 
 [Overview](../README.md) · [Documentation](README.md) · [Research archive](../Archive/Research/README.md)
 
-**Two versions.** The downloadable 4.0 Beta 1 is an older release. The source on `main` is newer. It adds live voice and iPhone development support, and removes Model Studio and research tools. The installation sizes and signing details below describe that downloadable beta.
+**Download or build.** The 4.0 Beta 2 disk image is the Mac app with local dictation. Build from source to add live voice calls and the iPhone companion.
 
 | What you have | What you can do |
 | --- | --- |
-| Apple silicon and macOS 26+ | [Install the older Mac beta](#install-the-mac-app) and choose a model |
+| Apple silicon and macOS 26+ | [Install the Mac beta](#install-the-mac-app) and choose a model |
 | Matching development builds on a Mac and iPhone | [Connect iPhone](Continuity.md#pair) from the Mac sidebar |
 | Source and Xcode | Run the [contributor checks](../CONTRIBUTING.md#run-the-checks) or [build the native app](#build-the-native-app) |
-| A source build with no installed model | Explore offline opens the model Library; **Back to setup** returns to first launch |
+| No installed model | Explore offline opens the model Library; **Back to setup** returns to first launch |
 
 ## Install the Mac app
 
-[Download 4.0 Beta 1 for Mac](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg) · [Checksum](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Stable version](https://github.com/init-lunacy/0xTensor/releases/latest)
+[Download 4.0 Beta 2 for Mac](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg) · [Checksum](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg.sha256) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.2) · [Stable version](https://github.com/init-lunacy/0xTensor/releases/latest)
 
-**Requirements** · An Apple silicon Mac with macOS 26 or later. The 225 MiB disk image includes the app and runtime. Model weights download separately after you choose a model.
+**Requirements** · An Apple silicon Mac with macOS 26 or later. The disk image is about 980 MB and includes the app, runtime and dictation model. Model weights download separately after you choose a model.
 
-**Signing** · Build 22 is ad hoc signed and has no Apple notarization. If macOS blocks it, first [verify the download](#verify-or-build-the-disk-image). If you trust the source and macOS says it cannot verify the developer, follow [Apple’s instructions for opening an app](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security**. Stop if macOS reports malware, damage or tampering. You can also build from source.
+**Signing** · Build 23 is ad hoc signed and has no Apple notarization. If macOS blocks it, first [verify the download](#verify-or-build-the-disk-image). If you trust the source and macOS says it cannot verify the developer, follow [Apple’s instructions for opening an app](https://support.apple.com/en-us/102445) under **System Settings → Privacy & Security**. Stop if macOS reports malware, damage or tampering. You can also build from source.
 
 1. If upgrading, quit the previous app when idle. Keep a copy of it and leave Application Support and Keychain items in place. Open **0xTensor.dmg**, drag the app into **Applications**, eject the disk and open 0xTensor from Applications.
 2. If prompted, confirm that the request is from the app you installed before granting Keychain access. The executable can appear as **MaxPlus**. Existing encrypted chats use the original archive key. A new locally signed build can trigger a new prompt.
@@ -42,7 +42,7 @@
 
 See [Hugging Face downloads](Hub.md) for trust boundaries and [updates and recovery](Updates.md) for component repair and rollback.
 
-### Use the workspace in a source build
+### Use the workspace
 
 - **Choose an engine.** In **Models → Library**, Automatic shows the engine it would use. It favors a matching previous check when available, then the model default. Where several engines are compatible you can choose one explicitly. Review the configuration, memory estimate and context limit, then select **Test and use**. The choice is saved only after a short local reply succeeds. This checks that the engine runs. It does not rank quality or speed.
 - **Resume a download.** Open **Models → Downloads** to see how much is already on disk. Resume uses the saved revision and checks completed files again. Discard only if you want to give up that transfer. If Hugging Face denies access, check the publisher’s terms and use **Hugging Face account** to save or replace a read token in Keychain.

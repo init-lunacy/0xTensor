@@ -2,7 +2,7 @@
 
 ## What stays on the Mac
 
-The current source pairs the router with the app and keeps the prior runtime intact. The downloadable 4.0 Beta 1 is an older build; its research features are not part of this app. Historical sources and reports are in the [research archive](Archive/Research/README.md).
+The current source pairs the router with the app and keeps the prior runtime intact. Research features from 4.0 Beta 1 and earlier are no longer part of the app. Historical sources and reports are in the [research archive](Archive/Research/README.md).
 
 The native client connects to the Max Plus router at `127.0.0.1:8863`. The engine listens on `127.0.0.1:8864`. The client checks the listener addresses, process owners and expected executables. Both ports lack per-client authentication. Keep them on loopback. Other processes on the Mac may be able to reach them.
 
@@ -33,7 +33,7 @@ The current app rechecks phone session identity and model permissions before a s
 
 ## Installation trust
 
-The older 4.0 Beta 1 disk image uses ad hoc signing. Its checksums help detect damaged files. Get it from the [project releases](https://github.com/init-lunacy/0xTensor/releases). Setup stages files in your account’s Application Support directory and publishes a complete installation in one rename. Treat that directory as executable code. Only select an existing runtime you trust. The engine and browser run with your account’s permissions.
+The 4.0 Beta 2 disk image uses ad hoc signing. Its checksums help detect damaged files. Get it from the [project releases](https://github.com/init-lunacy/0xTensor/releases). Setup stages files in your account’s Application Support directory and publishes a complete installation in one rename. Treat that directory as executable code. Only select an existing runtime you trust. The engine and browser run with your account’s permissions.
 
 ## Reporting a concern
 

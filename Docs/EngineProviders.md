@@ -1,6 +1,6 @@
 # Engine support
 
-This guide describes the `main` branch. The downloadable 4.0 Beta 1 is an older build. Model choice and engine eligibility remain in the app; Model Studio and tuning workflows are retired. Historical provider research is in the [research archive](../Archive/Research/README.md).
+This guide describes 4.0 Beta 2 and the `main` branch. Model choice and engine eligibility remain in the app; Model Studio and tuning workflows are retired. Historical provider research is in the [research archive](../Archive/Research/README.md).
 
 | Provider | Inputs | Scope |
 | --- | --- | --- |

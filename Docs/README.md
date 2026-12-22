@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Getting started](GettingStarted.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
-[4.0 Beta 1](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Install on Mac](GettingStarted.md#install-the-mac-app) · [Historical verification](../Archive/Research/README.md)
+[4.0 Beta 2](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.2) · [Install on Mac](GettingStarted.md#install-the-mac-app) · [Historical verification](../Archive/Research/README.md)
 
 ## Next release planning
 
@@ -10,7 +10,7 @@
 
 [Product scope and Studio retirement](ProductScope.md) · Archived: [Buy versus build research plan](../Archive/Research/Docs/Planning/ResearchPlan.md) · [Findings and UI fixtures](../Archive/Research/Docs/Planning/ResearchFindings.md) · [Precision Bloom visual review](../Archive/Research/Docs/Planning/InterfaceReview.md)
 
-These guides describe the `main` branch. It adds live voice and the iPhone companion, and retires Model Studio, Auto Tune and research agents. The downloadable 4.0 Beta 1 is older, and the screenshots show that build.
+These guides cover 4.0 Beta 2 and the `main` branch. Live voice and the iPhone companion need a build from source. Model Studio, Auto Tune and research agents are retired. Some screenshots show older builds.
 
 ## Using 0xTensor
 

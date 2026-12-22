@@ -1,6 +1,6 @@
 # Continue a chat on iPhone
 
-**Development build** · One Mac, one paired iPhone, same local network. The public beta does not contain this feature.
+**Development build** · One Mac, one paired iPhone, same local network. The iPhone app is not in the public download. Build it with Xcode.
 
 The Mac keeps the encrypted conversation library and runs the model. The iPhone fetches recent text over an authenticated local connection. No relay, account or cloud history is required. Keep the Mac awake, unlocked and running 0xTensor.
 

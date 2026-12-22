@@ -4,11 +4,11 @@
 </picture>
 
 <p align="center">
-  <strong>0xTensor 4.0 Beta 1</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  <strong>0xTensor 4.0 Beta 2</strong> &nbsp; · &nbsp; macOS 26+ &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 <p align="center">
-  <a href="https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg"><strong>Download the beta for Mac ↓</strong></a> &nbsp; · &nbsp;
-  <a href="https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1">Release notes</a> &nbsp; · &nbsp;
+  <a href="https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg"><strong>Download the beta for Mac ↓</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.2">Release notes</a> &nbsp; · &nbsp;
   <a href="Docs/GettingStarted.md">Setup</a> &nbsp; · &nbsp;
   <a href="Docs/README.md">Docs</a>
 </p>
@@ -20,9 +20,9 @@
 
 **0xTensor** is a native Mac app for chatting with local models on Apple silicon. Choose a model and a compatible engine, work with files and local tools, and continue on iPhone with matching development builds.
 
-**The source is ahead of the download.** The `main` branch adds live voice calls and the iPhone companion, and retires Model Studio, Auto Tune and the research agents. The downloadable **4.0 Beta 1** is the older app. The screenshots show that build. Earlier research is kept in the [research archive](Archive/Research/README.md).
+**What the download includes.** 4.0 Beta 2 is the Mac app with local dictation. Live voice calls and the iPhone companion need a build from source. Model Studio, Auto Tune and the research agents are retired, and earlier research is kept in the [research archive](Archive/Research/README.md). Some screenshots show older builds.
 
-**Before you install** · Apple silicon, macOS 26 or later. This beta is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [SHA-256](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Stable release](https://github.com/init-lunacy/0xTensor/releases/latest)
+**Before you install** · Apple silicon, macOS 26 or later, and a 980 MB download that includes the dictation model. This beta is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [SHA-256](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg.sha256) · [Stable release](https://github.com/init-lunacy/0xTensor/releases/latest)
 
 ## From download to first chat
 
@@ -31,7 +31,7 @@
   <a href="Docs/Media/setup-4.png"><img src="Docs/Media/setup-4.png" width="400" alt="First launch offers Max Plus, Swift Imprint, Hugging Face and offline exploration"></a>
 </p>
 
-1. [Download the disk image](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg), drag **0xTensor** to **Applications**, eject the disk and open the app. No Terminal or Homebrew required.
+1. [Download the disk image](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.2/0xTensor.dmg), drag **0xTensor** to **Applications**, eject the disk and open the app. No Terminal or Homebrew required.
 2. Choose one of the paths below. The app handles the runtime and downloads.
 3. When chat says **Ready**, try “What is 814 × 27?” The answer is **21,978**. With Max Plus, click the activity indicator to inspect the calculation.
 
@@ -39,11 +39,11 @@
 | --- | --- | --- |
 | **Max Plus** or **Swift Imprint** | Chat with images, PDFs and local tools | 32 GB unified memory, 48 GB free on APFS and a shared 29 GB download |
 | **Browse Hugging Face models** | Smaller text models in GGUF or MLX-LM format | Space for the model plus about 4 GB for setup. [Check compatibility](Docs/EngineProviders.md) |
-| **Explore offline** | Browse the local model Library before setup, when built from source | No model download |
+| **Explore offline** | Browse the local model Library before setup | No model download |
 
 ## Continue on iPhone
 
-**Development builds only.** The public 4.0 Beta 1 disk image predates iPhone support. With matching builds, open **Connect iPhone** in the Mac sidebar, enable sharing, then tap **Scan Mac code** on the unlocked phone. Compare six digits before approving. Both devices need the same Wi-Fi.
+**Needs Xcode.** The iPhone app isn’t in the download or on the App Store, so you build it from source. Then open **Connect iPhone** in the Mac sidebar, enable sharing, then tap **Scan Mac code** on the unlocked phone. Compare six digits before approving. Both devices need the same Wi-Fi.
 
 Keep Max Plus on the Mac and use the phone for chat, dictation, camera input or speech playback. The Mac controls access. The iPhone keeps encrypted drafts for recovery. No cloud history or public server is required.
 
@@ -102,4 +102,4 @@ Use Exa, Wikipedia or your own SearXNG instance for web searches. Dictate a ques
 
 <sub>Captured in earlier native Mac builds with sample conversations. [Screenshot details](Docs/Media/README.md)</sub>
 
-[MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1)
+[MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.2)

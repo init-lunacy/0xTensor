@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Privacy and security](../SECURITY.md)
 
-This guide describes voice on the `main` branch. The downloadable 4.0 Beta 1 has read aloud and Apple dictation, with no live calls or iPhone companion. Calls need a source build with the [speech pack](../Build/Phonon/README.md). Automated checks do not cover a real microphone or speaker.
+This guide describes voice on the `main` branch. The 4.0 Beta 2 download has read aloud and dictation with Nano or Apple. Live calls need a source build with the [speech pack](../Build/Phonon/README.md). Automated checks do not cover a real microphone or speaker.
 
 ![Voice settings and dictation](Media/voice.jpg)
 

@@ -1,6 +1,6 @@
 # 0xTensor engineering guide
 
-The Mac app is a SwiftUI executable with AppKit integration. Native and browser chat use the local router on port 8863; the selected inference engine uses port 8864. The `main` branch is ahead of 4.0 Beta 1 and has retired Model Studio, Auto Tune and research-agent tools. The older guide and research sources are preserved in the [research archive](../Archive/Research/README.md).
+The Mac app is a SwiftUI executable with AppKit integration. Native and browser chat use the local router on port 8863; the selected inference engine uses port 8864. Model Studio, Auto Tune and research-agent tools are retired. The older guide and research sources are preserved in the [research archive](../Archive/Research/README.md).
 
 ## Start here
 
