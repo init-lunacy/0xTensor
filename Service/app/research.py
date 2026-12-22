@@ -180,9 +180,9 @@ def research(text, plan, notice):
         query = params.get("query", "").strip()[:300]
         if not query:
             raise ValueError("No search query generated. Try a more specific question.")
-        notice("Searching Exa · " + query)
+        notice("Searching Exa · " + query, work="search")
         hits = search(query)
-        notice("Selecting sources")
+        notice("Selecting sources", work="reading")
         listed = "\n".join(
             f"{i}. {h['title']} ({urllib.parse.urlsplit(h['url']).hostname})"
             for i, h in enumerate(hits, 1)
@@ -196,7 +196,8 @@ def research(text, plan, notice):
         ).get("ids", [])
         chosen = [h for i, h in enumerate(hits, 1) if i in ids][:2] or hits[:1]
     notice(
-        "Reading " + ", ".join(urllib.parse.urlsplit(h["url"]).hostname for h in chosen)
+        "Reading " + ", ".join(urllib.parse.urlsplit(h["url"]).hostname for h in chosen),
+        work="reading",
     )
     try:
         pages = read([h["url"] for h in chosen])
@@ -334,7 +335,7 @@ def deep_research(text, plan, notice):
 
     def find(q):
         nonlocal failures
-        notice("Search · " + q)
+        notice("Search · " + q, work="search")
         try:
             previous = sorted({site(h["url"]) for h in hits})
             focus = (
@@ -355,7 +356,7 @@ def deep_research(text, plan, notice):
     chosen = 1
     if hits:
         titles = "\n".join(f"{site(h['url'])}: {h['title']}" for h in hits)[:900]
-        notice("Checking coverage")
+        notice("Checking coverage", work="reading")
         try:
             chosen = plan(
                 NEXT,
@@ -404,7 +405,7 @@ def deep_research(text, plan, notice):
             break
         if h not in pick:
             pick.append(h)
-    notice("Opening " + ", ".join(site(h["url"]) for h in pick))
+    notice("Opening " + ", ".join(site(h["url"]) for h in pick), work="reading")
 
     def fetch(h):
         try:
@@ -430,7 +431,7 @@ def deep_research(text, plan, notice):
         notice("A search was unavailable")
     assessment = None
     if len({site(x["url"]) for x in docs}) >= 2:
-        notice("Matching passages across sites")
+        notice("Matching passages across sites", work="reading")
         try:
             assessment = crosscheck(queries[0], docs, plan)
         except errors:

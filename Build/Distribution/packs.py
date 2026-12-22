@@ -1,5 +1,4 @@
 """Maintainer utility. Build only the named support assets, never a runtime state directory."""
-import ast
 import gzip
 import hashlib
 import json
@@ -52,8 +51,7 @@ for profile in ('Heretic Focus', 'Heretic M4', 'Heretic Apex 32'):
         models[profile + '/' + name] = folder / name
 models['Model SHA256.txt'] = source / 'Heretic M4/Model SHA256.txt'
 models['diagonal.npy'] = source.parent / 'work/max/diagonal.npy'
-pins = next(ast.literal_eval(node.value) for node in ast.parse((here.parent / 'Calibrate.py').read_text()).body
-            if isinstance(node, ast.Assign) and node.targets[0].id == 'PINS')
+pins = json.loads((here.parent / "Reference/ProjectionPins.json").read_text())
 for key, digest in pins.items():
     path = source / key
     assert hashlib.sha256(path.read_bytes()).hexdigest() == digest

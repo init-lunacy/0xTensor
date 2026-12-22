@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Keep AppKit's selection, undo, dictation and marked-text semantics.
 struct PromptEditor: NSViewRepresentable {
+    @Environment(\.tensorTheme) private var ui
     @Binding var text: String
     @Binding var height: CGFloat
     @Binding var focused: Bool
@@ -91,7 +92,7 @@ struct PromptEditor: NSViewRepresentable {
         view.maxSize = NSSize(
             width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         view.autoresizingMask = [.width]
-        view.font = .systemFont(ofSize: 16)
+        view.font = .systemFont(ofSize: ui.type.input)
         view.isAutomaticQuoteSubstitutionEnabled = false
         view.isAutomaticDashSubstitutionEnabled = false
         view.isAutomaticTextReplacementEnabled = false
@@ -102,6 +103,7 @@ struct PromptEditor: NSViewRepresentable {
     }
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? Editor else { return }
+        if view.font?.pointSize != ui.type.input { view.font = .systemFont(ofSize: ui.type.input) }
         let coord = context.coordinator
         let changedChat = coord.host.selection != selection
         coord.host = self

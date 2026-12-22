@@ -10,16 +10,17 @@
   <a href="https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg"><strong>Download the beta for Mac ↓</strong></a> &nbsp; · &nbsp;
   <a href="https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1">Release notes</a> &nbsp; · &nbsp;
   <a href="Docs/GettingStarted.md">Setup</a> &nbsp; · &nbsp;
-  <a href="Docs/AgentGuide.md">Agents</a> &nbsp; · &nbsp;
   <a href="Docs/README.md">Docs</a>
 </p>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="Resources/Bloom.png">
-  <img src="Docs/Media/bloom.gif" align="right" width="74" height="74" alt="Ten petals turning independently, as they do while a comparison runs">
+  <img src="Docs/Media/bloom.gif" align="right" width="74" height="74" alt="Precision Bloom turns one petal clockwise and settles">
 </picture>
 
-**0xTensor** is a native Mac app for chatting with local models and tuning them on Apple silicon. Choose how much you care about accuracy, response time and memory. Model Studio tests configurations against the same questions and shows you where each one gained or lost ground.
+**0xTensor** is a native Mac app for chatting with local models on Apple silicon. Choose a model and a compatible engine, work with files and local tools, and continue on iPhone with matching development builds.
+
+**Working tree · unreleased.** This source retires Model Studio, Auto Tune and research agents from the app. The downloadable **4.0 Beta 1** is an older build with those features and no iPhone companion. Its screenshots and release evidence describe that build. Historical research is preserved in the [research archive](Archive/Research/README.md).
 
 **Before you install** · Apple silicon, macOS 26 or later. This beta is ad hoc signed and has no Apple notarization. macOS may block it. [Installation and verification](Docs/GettingStarted.md#install-the-mac-app) · [SHA-256](https://github.com/init-lunacy/0xTensor/releases/download/v4.0.0-beta.1/0xTensor.dmg.sha256) · [Stable release](https://github.com/init-lunacy/0xTensor/releases/latest)
 
@@ -36,9 +37,17 @@
 
 | Start with | Best for | What you need |
 | --- | --- | --- |
-| **Max Plus** or **Swift Imprint** | Chat with images, PDFs, local tools and the full tuning workflow | 32 GB unified memory, 48 GB free on APFS and a shared 29 GB download |
+| **Max Plus** or **Swift Imprint** | Chat with images, PDFs and local tools | 32 GB unified memory, 48 GB free on APFS and a shared 29 GB download |
 | **Browse Hugging Face models** | Smaller text models in GGUF or MLX-LM format | Space for the model plus about 4 GB for setup. [Check compatibility](Docs/EngineProviders.md) |
-| **Explore offline** | Compare optimization strategies before installing a model | No model download |
+| **Explore offline** | Browse the local model Library before setup in this working tree | No model download |
+
+## Continue on iPhone
+
+**Development builds only.** The public 4.0 Beta 1 disk image predates iPhone support. With matching builds, open **Connect iPhone** in the Mac sidebar, enable sharing, then tap **Scan Mac code** on the unlocked phone. Compare six digits before approving. Both devices need the same Wi-Fi.
+
+Keep Max Plus on the Mac and use the phone for chat, dictation, camera input or speech playback. The Mac controls access. The iPhone keeps encrypted drafts for recovery. No cloud history or public server is required.
+
+[Pair and troubleshoot](Docs/Continuity.md#pair) · [Choose where speech runs](Docs/Voice.md#placement-and-turns)
 
 ## Find a model that fits
 
@@ -46,40 +55,7 @@ Open **Models** and search Hugging Face. **Fits my Mac** estimates memory and st
 
 [![0xTensor showing two GGUF quantizations with download sizes and estimated memory use on an Apple M4](Docs/Media/models-4.png)](Docs/GettingStarted.md#choose-a-smaller-model-in-40)
 
-[Browse and install models](Docs/Hub.md) · [Updates and repair](Docs/Updates.md) · [4.0 verification results](Docs/Verification40.md)
-
-## Try the optimizer
-
-To try a policy of your own, import the [example proposal](Docs/Auto/Studio35/Proposal.json) in **Agent research** and click **Check proposal**. You can also run the same check from source with Swift 6.2 and the macOS 26 SDK.
-
-```sh
-zsh Benchmarks/build.zsh
-.build/OptimizerBench research check \
-  < Docs/Auto/Studio35/Proposal.json
-```
-
-This compares a proposed search policy with the Controlled planner (revision 3.4) across **96 paired simulations**. In the [recorded result](Docs/Auto/Studio35/Check.json), the proposal did better in 21 cases, worse in 12 and tied in 63. A [larger replication](Docs/Auto/Studio35/Report.md) found no reliable gain, so the original planner stayed in place.
-
-![Optimizer Bench comparing seven search strategies on 32 simulated problems. The bars show how much of the possible improvement each strategy retained.](Docs/Media/bench.jpg)
-
-The app’s **Benchmarks** tab runs the separate comparison shown above. Each simulated problem has a known best configuration. A score of 94.2% means the planner recovered that share of the available improvement after validation. Model accuracy is measured separately on live questions.
-
-## Tune a model on your Mac
-
-After setup, open **Model Studio** with <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd>. Start in **Optimize** to set your priorities, then open **Autopilot** to choose a model and a search budget.
-
-<p align="center">
-  <a href="Docs/Media/priorities.jpg"><img src="Docs/Media/priorities.jpg" width="375" alt="Optimize with an accuracy floor, memory limit and adjustable priorities for five metrics"></a>
-  <a href="Docs/Media/autopilot.jpg"><img src="Docs/Media/autopilot.jpg" width="375" alt="Autopilot with Max Plus, two Splash engines and a Balanced budget of 16 pilots"></a>
-</p>
-
-1. **Screen a few settings.** Choose **Quick** and turn off **Protected benchmark** for a short trial. Studio can show promising settings, but this run cannot select a replacement.
-2. **Check a serious candidate.** Choose **Balanced** and turn protection back on. Finalists answer 106 questions twice. Studio checks the original 14 questions and required tools separately.
-3. **Review the tradeoffs.** In **Experiments**, compare accuracy, first visible text, total time and peak memory. Applying a validated winner takes a separate confirmation.
-
-On the [M4 test machine](Docs/Auto/Studio34/Report.md#live-m4-audit), halving the reasoning allowance cut total time from 69.28 to 44.86 seconds across 16 replies. It also cost one correct answer. Studio kept the existing configuration.
-
-[Walk through Autopilot](Docs/Auto/Autopilot.md) · [Check model compatibility](Docs/Auto/Autopilot.md#what-studio-can-change) · [Understand weight calibration](Docs/Calibration.md)
+[Browse and install models](Docs/Hub.md) · [Updates and repair](Docs/Updates.md) · [Historical verification](Archive/Research/README.md)
 
 ## Chat with files and code
 
@@ -105,23 +81,15 @@ Use Exa, Wikipedia or your own SearXNG instance for web searches. Dictate a ques
 
 [Search providers](Docs/Search.md) · [Voice](Docs/Voice.md) · [Interactive answers](Docs/Widgets.md) · [Privacy and security](SECURITY.md)
 
-## Connect a research agent
-
-![Agent research inbox showing a proposed policy awaiting review, with experiment context set to private](Docs/Media/research.jpg)
-
-Choose **Agent research → Copy MCP configuration**. Add the entry to a client that supports the Model Context Protocol (MCP). An agent can explore search policies, propose a new precision mix or leave an idea for review. The app rechecks each proposal locally. After setup, you decide whether to start a live experiment and whether to apply its result.
-
-[Read the agent guide](Docs/AgentGuide.md) · [Inspect the example client](Benchmarks/research_client.py) · [See the replication study](Docs/Auto/Studio35/Report.md)
-
 ## Inside the project
 
 | I want to… | Start here |
 | --- | --- |
-| Build or troubleshoot Studio | [Getting started](Docs/GettingStarted.md) |
-| Trace a chat or an experiment in Swift | [Architecture and code map](Docs/Engineering.md#start-here) |
-| Reproduce the measurements | [Evidence by version](Docs/README.md#research-and-verification) |
+| Build or troubleshoot the app | [Getting started](Docs/GettingStarted.md) |
+| Trace a chat or a model switch in Swift | [Architecture and code map](Docs/Engineering.md#start-here) |
+| Reproduce the measurements | [Verification and historical research](Docs/README.md#research-and-verification) |
 | Change the app or add a test | [Contributing](CONTRIBUTING.md) |
 
-<sub>Captured in the native Mac app with sample conversations. The benchmark panel shows a local simulation. The research inbox is shown for illustration. [Screenshot details](Docs/Media/README.md)</sub>
+<sub>Captured in earlier native Mac builds with sample conversations. [Screenshot details](Docs/Media/README.md)</sub>
 
 [MIT license](LICENSE) · [Third-party software and model files](THIRD_PARTY.md) · [Release notes](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1)

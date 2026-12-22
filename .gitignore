@@ -18,6 +18,8 @@ __pycache__/
 *.dmg
 *.log
 !Docs/Tests.log
+!Archive/Research/Docs/Tests.log
+!Archive/Research/Docs/Auto/OfflineTests.log
 !Docs/Auto/OfflineTests.log
 
 # Machine-local settings, keys and experiment state

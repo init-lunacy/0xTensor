@@ -9,17 +9,25 @@ import Testing
     let files = FileManager.default
     try files.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? files.removeItem(at: dir) }
-    let launcher = dir.appending(path: "Test Launcher.command")
+    let resources = dir.appending(path: "Resources")
+    let routing = resources.appending(path: "Routing")
+    try files.createDirectory(at: routing, withIntermediateDirectories: true)
+    let script = resources.appending(path: "Guardian.zsh")
+    try files.copyItem(at: root.appending(path: "Resources/Guardian.zsh"), to: script)
+    let launcher = routing.appending(path: "Start Heretic Max Plus.command")
+    // The coexisting legacy launcher must never service this app's traffic.
+    try "echo wrong > started".write(to: dir.appending(path: launcher.lastPathComponent),
+                                    atomically: true, encoding: .utf8)
     try """
     trap 'echo done > stopped; exit' TERM
-    echo "$1" > started
+    echo "$1 $2" > started
     while true; do sleep 0.1; done
     """.write(to: launcher, atomically: true, encoding: .utf8)
     let guardian = Process()
     guardian.executableURL = URL(filePath: "/bin/zsh")
     guardian.currentDirectoryURL = dir
     guardian.arguments = [
-        "-f", root.appending(path: "Resources/Guardian.zsh").path, launcher.lastPathComponent,
+        "-f", script.path, launcher.lastPathComponent,
     ]
     try guardian.run()
     defer { if guardian.isRunning { guardian.terminate() } }
@@ -28,7 +36,7 @@ import Testing
         if files.fileExists(atPath: started.path) { break }
         try await Task.sleep(for: .milliseconds(50))
     }
-    #expect(try String(contentsOf: started, encoding: .utf8) == "--headless\n")
+    #expect(try String(contentsOf: started, encoding: .utf8) == "--headless --installed\n")
     guardian.terminate()
     for _ in 0..<80 {
         if !guardian.isRunning { break }

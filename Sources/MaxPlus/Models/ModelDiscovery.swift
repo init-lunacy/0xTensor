@@ -63,51 +63,48 @@ import Observation
         }
         defer { if token == request { loading = false } }
         do {
-            let client = try catalog.client()
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
             if HubValidation.identifier(term) {
-                let detail = try await client.detail(term)
+                let detail = try await catalog.client(restricted: true).detail(term)
                 guard request == token else { return }
                 details[term] = detail
                 results = [detail.model]
                 selection = detail.model
             } else {
-                let models = try await client.search(term, sort: sort.field, limit: limit)
+                let models = try await HubClient().search(term, sort: sort.field, limit: limit)
                 guard request == token else { return }
                 var seen = Set<String>()
                 results = models.filter { seen.insert($0.id).inserted }
                 loading = false
-                if fitsOnly { await inspectFits(catalog) } else { selection = results.first }
+                if fitsOnly { await inspectFits() } else { selection = results.first }
             }
         } catch {
             if request == token && !Task.isCancelled { problem = error.localizedDescription }
         }
     }
 
-    func inspectFits(_ catalog: ModelCatalog) async {
+    func inspectFits() async {
         guard fitsOnly, !loading, !fitting else { return }
         let token = request
         fitting = true
         defer { if token == request { fitting = false } }
-        do {
-            let client = try catalog.client()
-            let ids = results.map(\.id).filter { details[$0] == nil }
-            for start in stride(from: 0, to: ids.count, by: 3) {
-                guard fitsOnly, token == request, !Task.isCancelled else { return }
-                let batch = ids[start..<min(start + 3, ids.count)]
-                let rows = await withTaskGroup(of: HubDetail?.self, returning: [HubDetail].self) {
-                    group in
-                    for id in batch { group.addTask { try? await client.detail(id) } }
-                    var page = [HubDetail]()
-                    for await result in group { if let result { page.append(result) } }
-                    return page
-                }
-                guard request == token, fitsOnly else { return }
-                for detail in rows { details[detail.model.id] = detail }
-                if let selected = selection, !visible.contains(selected) { selection = nil }
-                if selection == nil { selection = visible.first }
+        let client = HubClient()
+        let ids = results.map(\.id).filter { details[$0] == nil }
+        for start in stride(from: 0, to: ids.count, by: 3) {
+            guard fitsOnly, token == request, !Task.isCancelled else { return }
+            let batch = ids[start..<min(start + 3, ids.count)]
+            let rows = await withTaskGroup(of: HubDetail?.self, returning: [HubDetail].self) {
+                group in
+                for id in batch { group.addTask { try? await client.detail(id) } }
+                var page = [HubDetail]()
+                for await result in group { if let result { page.append(result) } }
+                return page
             }
-        } catch { problem = error.localizedDescription }
+            guard request == token, fitsOnly else { return }
+            for detail in rows { details[detail.model.id] = detail }
+            if let selected = selection, !visible.contains(selected) { selection = nil }
+            if selection == nil { selection = visible.first }
+        }
     }
 
     func inspect(_ catalog: ModelCatalog) async {
@@ -115,7 +112,7 @@ import Observation
         guard let id = selection?.id, details[id] == nil else { return }
         let token = request
         do {
-            let detail = try await catalog.client().detail(id)
+            let detail = try await catalog.client(restricted: selection?.gated == true).detail(id)
             guard request == token, !Task.isCancelled else { return }
             details[id] = detail
         } catch {

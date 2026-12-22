@@ -5,11 +5,16 @@ unsetopt BG_NICE
 umask 077
 # Validate the adapter's complete argument shape before touching ports or files.
 case "${2:-}:$#" in
-  tuned:6|stock:6|tuned:9|stock:9|tuned:15|stock:15|mlx:12|llama:15|llama:16) ;;
+  tuned:6|stock:6|tuned:9|stock:9|tuned:15|stock:15|mlx:12|mlx:14|llama:15|llama:16) ;;
   *) exit 2 ;;
 esac
 model=$1
 variant=$2
+prefill=256
+if [[ "$variant" == mlx && $# == 14 ]]; then
+  [[ "${13}" == prefill-v1 && ( "${14}" == 128 || "${14}" == 256 || "${14}" == 512 ) ]]
+  prefill=${14}
+fi
 format=$3
 adapter=$4
 key=$5
@@ -69,28 +74,31 @@ if [[ "$variant" == mlx ]]; then
   [[ "$route" != standard && "$adapter" == no && -f "$model/config.json" ]]
   export STUDIO_TEXT_ONLY=1
   "$runtime/python/bin/python3" -I -B "${0:A:h}/MLXHost.py" --model "$model" \
-    --home "$HOME/Library/Application Support/0xTensor/Providers" --port 8864 --context 8192 &
+    --home "$HOME/Library/Application Support/0xTensor/Providers" --port 8864 --context 8192 --prefill-step-size "$prefill" &
 elif [[ "$variant" == llama ]]; then
   export STUDIO_CONTEXT=8192
   [[ "$route" != standard && "$adapter" == no && "$model" == *.gguf ]]
   "$runtime/python/bin/python3" -I -B "${0:A:h}/LlamaHost.py" "$model" "${13}" "${14}" "${15}" "${16:-${14}}" &
 else
+cacheOptions=(--persistent-cache --cache-dir "$SPLASH_DATA_DIR/prefix")
+if [[ "${TENSOR_PROOF_COLD_PREFIX:-0}" == 1 ]]; then cacheOptions=(); fi
 "$runtime/python/bin/python3" -I -B "${launcher[@]}" serve \
   --model imprintlabs/Swift-Qwen4-35B-A3B-MLX-Imprint --model-dir "$model" \
   --draft-model "$draft" \
   --offline --host 127.0.0.1 --port 8864 --served-model-name swift-heretic-max --announce-served-name \
   --max-context 64K --max-concurrent-requests 1 --gpu-share "$gpu" --verify-rows "$verification" \
   --weights original --max-memory 22G --kv-format "$format" "${states[@]}" \
-  --max-cache-disk 1G --cache-history-spacing 4K --persistent-cache --cache-dir "$SPLASH_DATA_DIR/prefix" \
+  --max-cache-disk 1G --cache-history-spacing 4K "${cacheOptions[@]}" \
   --default-reasoning-effort high --strict-thinking auto --idle-release 10m &
 fi
 engine_pid=$!
+unset TENSOR_MLX_PREFIX_KEY
 until curl --noproxy '*' --max-time 2 -fsS http://127.0.0.1:8864/ready >/dev/null 2>&1; do
   kill -0 "$engine_pid" 2>/dev/null || exit 1
   sleep 1
 done
 if [[ "$route" == standard ]]; then
-  ./runtime/python/bin/python3 -E -s -B app/server.py &
+  ./runtime/python/bin/python3 -I -B "${0:A:h}/Routing/server.py" &
 else
   ./runtime/python/bin/python3 -I -B "${0:A:h}/Routing/apex.py" "$route" &
 fi

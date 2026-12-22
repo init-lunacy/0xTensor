@@ -63,7 +63,7 @@ struct HistorySection: Identifiable {
         }
         return HistoryPeriod.allCases.compactMap { key in
             guard let items = buckets[key] else { return nil }
-            return Self(id: key, chats: items.sorted { $0.updated > $1.updated })
+            return Self(id: key, chats: key == .pinned ? items.sorted(by: ThreadRecord.pinnedFirst) : items.sorted { $0.updated > $1.updated })
         }
     }
 }

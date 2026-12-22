@@ -215,3 +215,15 @@ func liveService() async throws {
         #expect(restored.chats.last?.turns.last?.answer == "Keep this")
     }
 #endif
+
+@Test func emptyLibraryDefersKeychainAndDoesNotClobberConcurrentCreation() async throws {
+    let temp = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: temp) }
+    let fresh = Vault(folder: temp)
+    #expect(try await fresh.load().chats.isEmpty)
+    let url = temp.appending(path: "Library.v1")
+    let marker = Data("concurrent library".utf8)
+    try marker.write(to: url)
+    await #expect(throws: AppFailure.self) { try await fresh.save(Library()) }
+    #expect(try Data(contentsOf: url) == marker)
+}

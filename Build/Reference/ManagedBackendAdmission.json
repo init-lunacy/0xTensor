@@ -1,0 +1,19 @@
+{
+  "Start Heretic Max Plus.command": "20fad9ffd9c3bbbd22770d3f31392a3193e10721fc0681dace83809dd9c6dcd3",
+  "app/browsing.py": "42533d36779daae43cbb16c741f7b51f1677e81470de7a910939469069bac91b",
+  "app/chat.html": "43dc2d81556cb71e1b885d76d46c75b49c7806dd2fb0141ee4898f8a2cb76241",
+  "app/companion.py": "f9106893a8336f7eb8a94f63e73a5e1a121acd7157b98380e99a00a85d0546c9",
+  "app/controls.css": "6d9185a2cf70b7ef02c167ca438fbbf232325fa8a6b9d20854b6ecb7639ce6cc",
+  "app/controls.js": "7d3d03bb46d18b9b5e2dc7ab1d17d158801be147291f7500c9d6ad0e279894f0",
+  "app/engine": "aa7f06cf2d0181dc19aa6170bdaf09d8c9dc1e34a5b608c5053b664405060ed2",
+  "app/lifecycle.py": "fbba679a4783a8ff448029b07b40fea4a0a1a89e9a96841bf7ca7c905d6b1d36",
+  "app/math_worker.py": "1dae2a156559c9aee471b04bb1635d4ad2988c1215490a2255bd2811c0524d59",
+  "app/navigate.cjs": "c7a4f99ec1db1dd2c316897e29936d2147c35ab3d3fdc8fb9bebdfa787e919a7",
+  "app/research.py": "c39cc86579e4913d5cb7d6a5c60f31587a861159e6963e86e5a17640e98aa446",
+  "app/server.py": "84c61687c8b6509a1f174fa42975526c46e34dc5d27d88be76e2afb05841927f",
+  "app/verify.py": "b03071368826c5520639d9c206eede2223fa2a81f3330e3152eb400baa35f00b",
+  "runtime/engine/splash": "73c17ba47b48e9666462960053776304ea9247716966267436a1e73ac0b61273",
+  "runtime/engine/splash.metallib": "096bf246c131accc424f0eaa8f2080ad9cf24a86d1d5c280132297700471a358",
+  "runtime/install/launcher.py": "87002f59fbdf94d71d0e3c2014471453d20f2ba0d981d7337fc7047d25f63660",
+  "runtime/python/bin/python3": "7710b0490e6af648676d7ad163fa1d54bffb75d8505162609a1c3c9b76e1929d"
+}

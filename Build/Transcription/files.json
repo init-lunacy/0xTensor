@@ -1,0 +1,166 @@
+{
+  "CohereBoundaryHead.mlmodelc/analytics/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereBoundaryHead.mlmodelc/analytics/coremldata.bin",
+    "7911c3040ef4177a36fb66b94522549c3ebad28156e8206d25457dd7a96d88c7"
+  ],
+  "CohereBoundaryHead.mlmodelc/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereBoundaryHead.mlmodelc/coremldata.bin",
+    "6999cc03b2d9b6a77de6391e81667cb9370621b7a523ede892a07125452d8e5f"
+  ],
+  "CohereBoundaryHead.mlmodelc/metadata.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereBoundaryHead.mlmodelc/metadata.json",
+    "84532cdd35ff662ff528df287d690b8cd5cdacb0"
+  ],
+  "CohereBoundaryHead.mlmodelc/model.mil": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereBoundaryHead.mlmodelc/model.mil",
+    "d35fb13db130b57d50631dee245a75ebfea0d3de"
+  ],
+  "CohereBoundaryHead.mlmodelc/weights/weight.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereBoundaryHead.mlmodelc/weights/weight.bin",
+    "11125af9dea59044410270dc5f4d874b2ef096fe5ad3e14414b1512560d8d6c9"
+  ],
+  "CohereCrossKV.mlmodelc/analytics/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereCrossKV.mlmodelc/analytics/coremldata.bin",
+    "c44afbe3413bf69943d28d1e3b23333f4ec1939fc99af755831e9b00549c566c"
+  ],
+  "CohereCrossKV.mlmodelc/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereCrossKV.mlmodelc/coremldata.bin",
+    "f04cca5bdd65499d1b05556e5bc2de3465e6a048b80e858a49122eaa4f032f35"
+  ],
+  "CohereCrossKV.mlmodelc/metadata.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereCrossKV.mlmodelc/metadata.json",
+    "b50649afadd6962d757f3470dad53443e0599f51"
+  ],
+  "CohereCrossKV.mlmodelc/model.mil": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereCrossKV.mlmodelc/model.mil",
+    "c5737dd31289e2856843351414098af1536d1703"
+  ],
+  "CohereCrossKV.mlmodelc/weights/weight.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereCrossKV.mlmodelc/weights/weight.bin",
+    "9bb78b81803bcbf2e4d194dfebf2e84a96359fc56d94404bab3a80b661d328d7"
+  ],
+  "CohereDecoderStepCS.mlmodelc/analytics/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereDecoderStepCS.mlmodelc/analytics/coremldata.bin",
+    "d415fe30fd7d6a41f544ee843abac76cafc4b55580e0e830250c69950e648924"
+  ],
+  "CohereDecoderStepCS.mlmodelc/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereDecoderStepCS.mlmodelc/coremldata.bin",
+    "19eba464c9d047eea9098590cdd3d16a7d6067b1653c868d2de788de812510c1"
+  ],
+  "CohereDecoderStepCS.mlmodelc/metadata.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereDecoderStepCS.mlmodelc/metadata.json",
+    "6e4ec88d20fbb546bee98842a11286d280cdda61"
+  ],
+  "CohereDecoderStepCS.mlmodelc/model.mil": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereDecoderStepCS.mlmodelc/model.mil",
+    "08e034c1764444ef1f0434e3fd2c4198bcd4a67e"
+  ],
+  "CohereDecoderStepCS.mlmodelc/weights/weight.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereDecoderStepCS.mlmodelc/weights/weight.bin",
+    "d0b839de06e419d2faccc9bbd1bf5554b754f2cacbe4bdb5446163974b55fb79"
+  ],
+  "CohereEncoder.mlmodelc/analytics/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereEncoder.mlmodelc/analytics/coremldata.bin",
+    "1538f27886853097311e9466741684458dc455736cd5068dae32c3cf71d234dc"
+  ],
+  "CohereEncoder.mlmodelc/coremldata.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereEncoder.mlmodelc/coremldata.bin",
+    "d71ae99af7b9e1574eea579aa6c923d2b3428c2008abb8009867c56fbc969c06"
+  ],
+  "CohereEncoder.mlmodelc/metadata.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereEncoder.mlmodelc/metadata.json",
+    "b89eb18581d09543b8eab2302dcc20fccab83014"
+  ],
+  "CohereEncoder.mlmodelc/model.mil": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereEncoder.mlmodelc/model.mil",
+    "693bbd3516f725f6e63f0b142452bbb25cb87530"
+  ],
+  "CohereEncoder.mlmodelc/weights/weight.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/CohereEncoder.mlmodelc/weights/weight.bin",
+    "8c0e977db5829594a2d076298a81d998adc40bf7a38ef3e367db112dc0f246a7"
+  ],
+  "LICENSE": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/LICENSE",
+    "d645695673349e3947e8e5ae42332d0ac3164cd7"
+  ],
+  "NOTICE": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/NOTICE",
+    "9bb189fc20f555059205c71da5542d6b900571ea"
+  ],
+  "README.md": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/README.md",
+    "481302f64627ffdc19516ced6f89fdf24ce03cdb"
+  ],
+  "assets/aligner_params.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/aligner_params.json",
+    "3621723fecd734498bbef10c2abd3555de8adf02"
+  ],
+  "assets/casefold_table.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/casefold_table.json",
+    "800679e6f23a4f5a61f7c8d60e5ffbb3e92c1fbf"
+  ],
+  "assets/ctc_normalizer_exceptions.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/ctc_normalizer_exceptions.json",
+    "1275675a5674802ab2403a5e35b835fb9dcf69c4"
+  ],
+  "assets/ctc_tokenizer.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/ctc_tokenizer.json",
+    "ad965ab8722d4ec4596199ce8339664d426cdc6d"
+  ],
+  "assets/decoder_tokenizer.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/decoder_tokenizer.json",
+    "7acf528af2a831c669854fd442689eeb2e4dc19f"
+  ],
+  "assets/mel_filters.f32.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/assets/mel_filters.f32.bin",
+    "bce5ec5f194a5913f6508cee5a85512e7bad2352db8fc28f5c6ff75af8b09137"
+  ],
+  "config.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/config.json",
+    "ab97909598413ee549d2cbab0ae18480a8a02d0f"
+  ],
+  "decoder_meta.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/decoder_meta.json",
+    "be3c47673caafab14dbe07e6a4d5e16622bb78e5"
+  ],
+  "embed_tokens.f16.bin": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/embed_tokens.f16.bin",
+    "3a19be8c267f396fd66995bc0f465d52c831d0c9fae424b3a509b815d773eaa3"
+  ],
+  "manifest.json": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/manifest.json",
+    "c6f98d23b227fc9a1c03da0350923ab62e2b57c7"
+  ],
+  "swift/Package.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Package.swift",
+    "1ab9f3ee2d2e37f5d0514dbda5caef2334f4264a"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereAligner.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereAligner.swift",
+    "349706431c47a7310af91fa0aee684f9f9fb5533"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereAssets.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereAssets.swift",
+    "531ae6ba1495f100df6aab7f2b2f65f5764f3162"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereEngine.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereEngine.swift",
+    "f16913d202547bf848e935e68a56d556baa1e1de"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereMelExtractor.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereMelExtractor.swift",
+    "d6b2ef8d4be9fce42dd36bf57ab4e895f070712b"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereTokenizers.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereTokenizers.swift",
+    "2b61c2b21673ea3b4a6f73b9620a7b903500c84e"
+  ],
+  "swift/Sources/CohereTranscribeCLI/CohereTranscriber.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/CohereTranscriber.swift",
+    "47fdda42b4af0aba73455e436f181968fd2af992"
+  ],
+  "swift/Sources/CohereTranscribeCLI/main.swift": [
+    "https://huggingface.co/symphonics/cohere-transcribe-2.0-nano-CoreML/resolve/32110f559cde74a6cca6f8337c1e820547911cd1/swift/Sources/CohereTranscribeCLI/main.swift",
+    "66967a84a895f02cb44462ff445cd863725df3a0"
+  ]
+}

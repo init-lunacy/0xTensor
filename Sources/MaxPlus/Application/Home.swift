@@ -1,12 +1,15 @@
 import SwiftUI
 
 struct Home: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     @AppStorage("sidebar") private var sidebar = true
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @AppStorage("interface.sidebarWidth") private var railWidth = Double(InterfaceTheme.Layout.sidebar)
+    @State private var railDrag: CGFloat = 0
     @AppStorage("showStarters") private var showStarters = true
     @State private var dropping = false
     @State private var title = ""
+    @State private var space = ChatMotion()
 
     private var empty: Bool { store.current?.turns.isEmpty != false }
     var body: some View {
@@ -16,7 +19,7 @@ struct Home: View {
                 ContentUnavailableView {
                     Label("0xTensor is locked", systemImage: "lock.shield")
                 } actions: {
-                    Button("Unlock") { Task { await store.unlock() } }.buttonStyle(.borderedProminent)
+                    Button("Unlock") { Task { await store.unlock() } }.buttonStyle(PrimaryAction())
                 }
             } else if let problem = store.loadIssue {
                 ContentUnavailableView {
@@ -29,22 +32,26 @@ struct Home: View {
             } else {
                 HStack(spacing: 0) {
                     if sidebar {
-                        Sidebar().frame(width: 257).transition(
-                            reduce ? .identity : .move(edge: .leading).combined(with: .opacity))
-                        Divider()
+                        Sidebar().frame(width:RailDivider.bounded(railWidth+railDrag))
+                            .overlay(alignment:.trailing) {
+                                RailDivider(width:$railWidth,translation:$railDrag,baseline:InterfaceTheme.Layout.sidebar)
+                                    .offset(x:3)
+                            }
+                            .transition(ui.motion.slide(from:.leading))
+                        Rectangle().fill(ui.border).frame(width:1)
                     }
                     VStack(spacing: 0) {
                         titlebar
+                        PhoneHandoffBar()
                         if empty {
                             Spacer(minLength: 6)
-                            Welcome().transition(.opacity)
-                            Spacer().frame(height: 28)
+                            Welcome().transition(.identity)
+                            Spacer().frame(height: 22)
                         } else if let chat = store.current {
-                            Transcript(thread: chat).id(chat.id).transition(.opacity)
+                            Transcript(thread: chat).modifier(PaneArrival()).id(chat.id).transition(.identity)
                         }
-                        VStack(spacing: 12) {
-                            if store.engine.online && store.engine.stats?.weights.released == true
-                                && store.busy
+                        VStack(spacing: ui.layout.inset) {
+                            if store.busy && [.idle, .restoring].contains(store.engine.status.state)
                             {
                                 Label("Waking the model…", systemImage: "moon.stars").font(.caption)
                                     .foregroundStyle(.secondary)
@@ -55,17 +62,13 @@ struct Home: View {
                                         .lineLimit(3).textSelection(.enabled)
                                     Spacer()
                                     Glyph("xmark", "Dismiss", size: 11) { store.banner = nil }
-                                }.padding(.horizontal, 10).background(
-                                    .orange.opacity(0.1), in: .rect(cornerRadius: 12))
+                                }.padding(.horizontal, ui.layout.gap).background(
+                                    .orange.opacity(0.1), in: .rect(cornerRadius: ui.corner(.inset)))
                             }
-                            if store.lab.running {
-                                Button(store.lab.status) { store.panel = .studio }.controlSize(.small)
-                            } else {
-                                engineNotice
-                            }
-                            Composer()
+                            engineNotice
+                            Composer().shortcutPulse("⌘L")
                             if empty && !store.temporary && showStarters {
-                                Suggestions(visible: !store.draft.ready && !store.importing).padding(
+                                Suggestions(visible: store.draft.text.isEmpty && store.draft.uploads.isEmpty && !store.importing).padding(
                                     .top, 6
                                 ).transition(.opacity)
                             }
@@ -77,37 +80,29 @@ struct Home: View {
                                 )
                                 .font(.caption).foregroundStyle(.secondary)
                             }
-                        }.frame(maxWidth: 735).padding(.horizontal, 32).padding(.bottom, empty ? 0 : 16)
+                        }
+                        .modifier(ComposerAnchor(empty: empty))
+                        .frame(maxWidth: InterfaceTheme.Layout.columnWidth).padding(.horizontal, 32)
+                        .padding(.bottom, empty ? 0 : 16)
                         if empty {
                             Spacer(minLength: 16)
                             Spacer().frame(height: 46)
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .animation(reduce ? nil : Motion.reveal, value: empty)
-                        .animation(reduce ? nil : Motion.touch, value: store.selection)
-                        .animation(reduce ? nil : Motion.reveal, value: store.engine.online)
-                        .background {
-                            Color(nsColor: .textBackgroundColor)
-                            if empty {
-                                RadialGradient(
-                                    colors: [Color.iris.opacity(0.055), .clear], center: .center,
-                                    startRadius: 10, endRadius: 465
-                                ).allowsHitTesting(false)
-                            }
-                        }
+                        .animation(ui.motion.reveal, value: store.engine.online)
+                        .background(InterfaceTheme.canvas)
                 }.ignoresSafeArea(.container, edges: .top)
-                    .animation(reduce ? nil : Motion.travel, value: sidebar)
-                    .animation(reduce ? nil : Motion.touch, value: dropping)
+                    .animation(ui.motion.travel, value: sidebar)
+                    .animation(ui.motion.touch, value: dropping)
                     .overlay {
                         if dropping {
-                            RoundedRectangle(cornerRadius: 22).fill(.ultraThinMaterial)
+                            RoundedRectangle(cornerRadius: ui.corner(.composer)).fill(ui.dropTarget)
                                 .overlay {
                                     Label("Drop images or PDFs", systemImage: "arrow.down.doc").font(
                                         .title2.weight(.semibold))
                                 }
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 22).stroke(
-                                        Color.iris, style: StrokeStyle(lineWidth: 2, dash: [6]))
+                                    DropBoundary()
                                 }.padding(13)
                                 .allowsHitTesting(false)
                         }
@@ -121,23 +116,23 @@ struct Home: View {
                     }
             }
         }
-        .frame(minWidth: sidebar ? 874 : 640, minHeight: 590)
+        .coordinateSpace(name: "chat")
+        .environment(\.chatMotion, space)
+        .onChange(of: store.locked) { if store.locked { space.reset() } }
+        .transformEnvironment(\.motionBudget) { $0.generating = store.busy }
+        .frame(minWidth: sidebar ? 874 : 640, minHeight: 590).background(InterfaceTheme.canvas)
         .overlay(alignment: .top) {
-            if let message = store.notice {
-                Text(message).padding(.horizontal, 14).padding(.vertical, 9).background(
-                    .thickMaterial, in: Capsule()
-                ).shadow(radius: 3)
-                    .padding(.top, 50).transition(.opacity.combined(with: .move(edge: .top)))
+            if !store.locked, let message = store.notice {
+                Notice(message: message)
+                    .padding(.top, 50).transition(ui.motion.slide(from: .top))
             }
-        }.animation(reduce ? nil : .smooth(duration: 0.18), value: store.notice)
+        }.animation(ui.motion.toast, value: store.notice)
         .sheet(item: $store.panel) { panel in
             if !store.locked {
                 switch panel {
                 case .memory: MemoryPanel()
                 case .status: StatusPanel()
-                case .studio: ModelStudio()
-                case .models: ModelBrowser()
-                case .tune: ModelStudio(page: .autopilot)
+                case .models: ModelBrowser(page: store.recoveryIssue == nil ? .discover : .library)
                 }
             }
         }
@@ -180,10 +175,8 @@ struct Home: View {
         if !engine.online {
             HStack(spacing: 9) {
                 if engine.loading {
-                    ProgressView().controlSize(.small)
-                    Text(
-                        engine.phase == .checking
-                            ? "Connecting to Max Plus…" : "Loading the model on your Mac…")
+                    EngineBloom(state: EngineBloomState(engine.status), size: 22)
+                    Text(engine.status.state.label + "…")
                     Spacer()
                     Button("Status") { store.panel = .status }
                 } else {
@@ -193,31 +186,32 @@ struct Home: View {
                         Text("The local engine is stopped.")
                     }
                     Spacer()
-                    Button("Start engine") { engine.start() }
+                    if store.recoveryIssue != nil {
+                        Button("Choose another model") { store.panel = .models }
+                    }
+                    Button(store.recoveryIssue == nil ? "Start engine" : "Retry restoration") {
+                        Task { await store.connectEngine() }
+                    }.disabled(!store.canChangeEngine)
                 }
-            }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 8)
+            }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, ui.layout.small)
         }
     }
     private var titlebar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: ui.layout.gap) {
             if !sidebar {
                 Glyph("sidebar.left", "Show sidebar") { sidebar = true }.padding(.leading, 72)
                 Glyph("square.and.pencil", "New chat") { store.newChat() }
             }
             Button {
-                store.panel = .studio
+                store.panel = .models
             } label: {
-                HStack(spacing: 6) {
-                    Text(store.engine.profile.label).font(.system(size: 16, weight: .semibold))
-                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }.padding(.horizontal, 7).frame(height: 29)
-            }.buttonStyle(SoftButton()).help("Choose a model, engine or search provider")
+                ModelIdentityView(placement: .toolbar).frame(height: 29)
+            }.buttonStyle(SoftButton()).help("Choose a model")
             if store.temporary { Text("Temporary").foregroundStyle(.secondary) }
             Spacer()
-            Glyph("circle.dashed", "Temporary chat  ⇧⌘N", size: 17) {
+            Glyph("circle.dashed", "Temporary chat  ⇧⌘N", size: 14) {
                 store.requestTemporary()
-            }.foregroundStyle(store.temporary ? Color.iris : Color.secondary).disabled(store.busy)
+            }.shortcutPulse("⇧⌘N").foregroundStyle(store.temporary ? ui.accent : Color.secondary).disabled(store.busy)
             Menu {
                 if let chat = store.current, !store.temporary {
                     Button(chat.pinned ? "Unpin" : "Pin", systemImage: "pin") { store.pin(chat.id) }
@@ -231,11 +225,11 @@ struct Home: View {
                 Button("Lock 0xTensor", systemImage: "lock") { store.lock() }
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }
             } label: {
-                Image(systemName: "ellipsis").font(.system(size: 17, weight: .medium)).frame(
+                Image(systemName: "ellipsis").font(.system(size: ui.type.action, weight: .medium)).frame(
                     width: 28, height: 30)
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("More actions")
-        }.frame(height: 52).padding(.horizontal, 17).background(WindowDragGestureArea())
+        }.frame(height: 46).padding(.horizontal, 17).background(WindowDragGestureArea())
     }
 }
 

@@ -5,12 +5,23 @@ struct ResponseActivity {
     let turn: Turn
 
     var waiting: Bool { turn.state == .sending && turn.answer.isEmpty }
+    var motif: MatrixMotif {
+        if !waiting { return turn.state == .complete ? .success : .settled }
+        return turn.work?.mark ?? .thinking
+    }
     var visible: Bool {
-        waiting || !turn.thought.isEmpty || !turn.actions.isEmpty || turn.recall != nil
+        waiting || turn.steps?.isEmpty == false || !turn.thought.isEmpty || !turn.actions.isEmpty
+            || turn.recall != nil
             || turn.audit != nil
     }
     var title: String {
         if waiting {
+            if let work = turn.work {
+                if work == .reading, turn.attachments.contains(where: \.pdf) {
+                    return "Reading document"
+                }
+                return work.label
+            }
             return turn.actions.last ?? (turn.thought.isEmpty ? "Preparing response" : "Thinking")
         }
         if turn.state == .failed { return "Response interrupted" }
@@ -27,48 +38,45 @@ struct ResponseActivity {
     }
 }
 
+/// Only these values move the status row. Token counts and elapsed time aren't transitions.
+struct ReplyStage: Equatable {
+    let title: String
+    let motif: MatrixMotif
+    let active: Bool
+
+    init(_ activity: ResponseActivity) {
+        title = activity.title
+        motif = [.stopped, .failed].contains(activity.turn.state) ? .interrupted : activity.motif
+        active = activity.waiting
+    }
+
+    init(title: String, motif: MatrixMotif, active: Bool) {
+        self.title = title
+        self.motif = motif
+        self.active = active
+    }
+}
+
 struct ActivityDisclosure: View {
     let activity: ResponseActivity
     @Binding var expanded: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        Button {
-            withAnimation(reduce ? nil : Motion.travel) { expanded.toggle() }
-        } label: {
-            HStack(spacing: 8) {
-                if activity.waiting {
-                    Bloom(size: 19, active: true)
-                } else {
-                    Image(systemName: "waveform.path").frame(width: 19)
-                }
-                Text(activity.title).lineLimit(2)
-                    .contentTransition(.opacity)
-                    .animation(reduce ? nil : Motion.reveal, value: activity.title)
-                if activity.waiting {
-                    TimelineView(.periodic(from: Date(), by: 1)) { tick in
-                        duration(tick.date)
-                    }
-                } else {
-                    duration(.now)
-                }
-                Image(systemName: "chevron.right").font(.caption2.bold())
-                    .rotationEffect(.degrees(expanded ? 90 : 0))
-            }
-            .font(.callout.weight(.medium)).foregroundStyle(activity.waiting ? Color.iris : .secondary)
-            .padding(.vertical, 6).padding(.horizontal, 10)
-            .background(Color.iris.opacity(activity.waiting ? 0.08 : 0.035), in: Capsule())
-            .contentShape(Capsule())
+        ReplyStatus(stage: ReplyStage(activity), expanded: $expanded) {
+            ReplyClock(activity: activity)
         }
-        .buttonStyle(SoftButton(radius: 18))
-        .help(expanded ? "Hide response activity" : "Show response activity")
-        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
     }
+}
 
-    @ViewBuilder private func duration(_ date: Date) -> some View {
-        if let label = activity.duration(at: date) {
-            Text(label).monospacedDigit().foregroundStyle(.secondary)
-                .contentTransition(.numericText())
+/// A single timer label survives the first token. Pausing the schedule freezes
+/// the clock while the view moves into its final position.
+private struct ReplyClock: View {
+    let activity: ResponseActivity
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1, paused: !activity.waiting)) { tick in
+            if let label = activity.duration(at: tick.date) {
+                Text(label).monospacedDigit().contentTransition(.identity)
+            }
         }
     }
 }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 
@@ -81,4 +82,19 @@ func wikipediaPublicSearchSmoke() async throws {
         provider: .wikipedia, question: "Swift programming language")
     #expect(!sources.isEmpty)
     #expect(sources.allSatisfy { $0.url.hasPrefix("https://en.wikipedia.org/") && $0.opened == false })
+}
+
+@Test func alternateEvidenceUsesOnlyLocalGeneration() async throws {
+    let turn = Turn(question: "A test", mode: .web, effort: .auto)
+    let plan = RequestPlan(turns: [], current: turn, notes: ["sensitive test"]).withEvidence(
+        .wikipedia,
+        [Source(url: "https://en.wikipedia.org/wiki/Apple", title: "Apple", quote: "A fruit")])
+    let data = try await plan.encoded(
+        using: Vault(folder: .temporaryDirectory, key: SymmetricKey(size: .bits256)))
+    let body = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(body["mode"] as? String == "local")
+    #expect(body["memory"] == nil)
+    #expect(String(decoding: data, as: UTF8.self).contains("A fruit"))
+    #expect(!String(decoding: data, as: UTF8.self).contains("sensitive test"))
+    #expect(plan.current.question == "A test")
 }

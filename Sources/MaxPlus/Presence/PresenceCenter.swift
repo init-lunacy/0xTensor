@@ -3,12 +3,11 @@ import Observation
 
 /// Public surfaces accept category and progress only; never pass document or conversation content.
 enum PresenceCategory: String, CaseIterable, Sendable {
-    case chat, setup, tune, catalog
+    case chat, setup, catalog
     var label: String {
         switch self {
         case .chat: "Response"
         case .setup: "Setup"
-        case .tune: "Optimization"
         case .catalog: "Model download"
         }
     }
@@ -16,7 +15,6 @@ enum PresenceCategory: String, CaseIterable, Sendable {
         switch self {
         case .chat: "Thinking"
         case .setup: "Setting up"
-        case .tune: "Optimizing"
         case .catalog: "Downloading model"
         }
     }
@@ -24,24 +22,25 @@ enum PresenceCategory: String, CaseIterable, Sendable {
         switch self {
         case .chat: "sparkles"
         case .setup, .catalog: "arrow.down.circle"
-        case .tune: "slider.horizontal.3"
         }
     }
     var notificationKey: String { "presenceNotify." + rawValue }
 }
 
-enum PresenceOutcome: String, Sendable { case succeeded, failed, cancelled }
+enum PresenceOutcome: String, CaseIterable, Sendable { case succeeded, failed, cancelled }
 struct PresenceActivity: Identifiable, Equatable, Sendable {
     let id: UUID
     let category: PresenceCategory
+    var notificationBody: String { label + ". Open 0xTensor to continue." }
     var progress: Double?
     var outcome: PresenceOutcome?
+    var answering = false
     var label: String {
         switch outcome {
         case .succeeded: category.label + " complete"
         case .failed: category.label + " needs attention"
         case .cancelled: category.label + " stopped"
-        case nil: category.activeLabel
+        case nil: answering ? "Responding" : category.activeLabel
         }
     }
     var symbol: String {
@@ -49,7 +48,7 @@ struct PresenceActivity: Identifiable, Equatable, Sendable {
         case .succeeded: "checkmark.circle.fill"
         case .failed: "exclamationmark.circle.fill"
         case .cancelled: "stop.circle"
-        case nil: category.symbol
+        case nil: answering ? "text.alignleft" : category.symbol
         }
     }
 }
@@ -60,10 +59,18 @@ struct PresenceActivity: Identifiable, Equatable, Sendable {
     // UUIDs are kept for the app session: a late callback must never produce a second completion.
     @ObservationIgnored private var seen: Set<UUID> = []
     var current: PresenceActivity? { activities.last ?? completion }
+    var waitingForReply: Bool { activities.contains { $0.category == .chat && !$0.answering } }
     func begin(id: UUID, category: PresenceCategory) {
         guard seen.insert(id).inserted else { return }
         completion = nil
         activities.append(PresenceActivity(id: id, category: category))
+    }
+    /// Only a phase change crosses this boundary. No token or prompt reaches the public display.
+    func answerStarted(id: UUID) {
+        guard let index = activities.firstIndex(where: { $0.id == id && $0.category == .chat }),
+            !activities[index].answering
+        else { return }
+        activities[index].answering = true
     }
     func update(id: UUID, progress: Double?) {
         guard let index = activities.firstIndex(where: { $0.id == id }) else { return }

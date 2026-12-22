@@ -70,6 +70,10 @@ def splash(target, draft, runtime, temp):
 
 
 def intake(source, draft, runtime, root, *, native_mlx=False):
+    return publish(source, draft, runtime, root, native_mlx=native_mlx)[0]
+
+
+def publish(source, draft, runtime, root, *, native_mlx=False):
     require(source.is_absolute() and not source.is_symlink(), "Select a local model.")
     require(all(not p.is_symlink() for p in [root, *root.parents]), "Unsafe model directory.")
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -129,6 +133,7 @@ def intake(source, draft, runtime, root, *, native_mlx=False):
         key = hashlib.sha256(manifest).hexdigest()
         dest = root / key
         (stage / "asset.json").write_bytes(manifest)
+        created = None
         if dest.exists():
             require(
                 not dest.is_symlink() and digest(dest / "asset.json") == key,
@@ -141,9 +146,10 @@ def intake(source, draft, runtime, root, *, native_mlx=False):
                     "Imported weights changed.",
                 )
         else:
+            created = stage.stat().st_ino
             result = ctypes.CDLL(None).renamex_np(os.fsencode(stage), os.fsencode(dest), 4)
             require(result == 0, "Unable to publish isolated import.")
-        return key
+        return key, created
 
 
 if __name__ == "__main__":
@@ -151,13 +157,13 @@ if __name__ == "__main__":
     try:
         require(len(sys.argv) == 4, "Choose target, draft and runtime.")
         store = Path.home() / "Library/Application Support/Heretic Max Plus/Studio35/Models"
-        key = intake(
+        key, created = publish(
             Path(sys.argv[1]),
             None if sys.argv[2] in ("-", "--mlx-lm") else Path(sys.argv[2]),
             Path(sys.argv[3]),
             store, native_mlx=sys.argv[2] == "--mlx-lm",
         )
-        print("IMPORTED " + key)
+        print("IMPORTED " + key + (f" {created}" if created is not None else ""))
     except (OSError, ValueError, TypeError, RuntimeError, LookupError, OverflowError) as error:
         print("ERROR " + str(error)[:500])
         sys.exit(1)

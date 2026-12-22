@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RuntimeMaintenance: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     @State private var confirm = false
     @State private var rollback = false
@@ -10,7 +11,7 @@ struct RuntimeMaintenance: View {
             let core = root.standardizedFileURL.path == LocalInstallation.core.path
             let backup = LocalInstallation.home.appending(
                 path: core ? "Core-v1.rollback" : "Local-v1.rollback")
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: ui.layout.small) {
                 Label("Runtime & tools", systemImage: "shippingbox").font(.headline)
                 Text(
                     "Restore the engines and browser from this app’s verified release. Models, edits and chats stay in place."
@@ -32,7 +33,7 @@ struct RuntimeMaintenance: View {
                     }.disabled(store.updates.busy || store.locked)
                 }
                 if let error = store.setup.error { Text(error).foregroundStyle(.orange) }
-            }.padding(14).background(Color.mist, in: .rect(cornerRadius: 14))
+            }.padding(ui.layout.padding).tensorSurface(.card, fill: ui.mist)
                 .alert(
                     rollback ? "Restore previous components?" : "Reinstall runtime and tools?",
                     isPresented: $confirm

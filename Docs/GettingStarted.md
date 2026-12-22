@@ -1,15 +1,15 @@
 # Getting started
 
-[Overview](../README.md) · [Documentation](README.md) · [Model Studio](Studio.md)
+[Overview](../README.md) · [Documentation](README.md) · [Research archive](../Archive/Research/README.md)
 
-Choose the route that matches what you have. You can explore the search logic without installing an inference engine.
+**Two versions.** The downloadable 4.0 Beta 1 is an older release. This local working tree is unreleased, removes Model Studio and research tools, and includes iPhone development support. The installation sizes and signing details below describe that downloadable beta.
 
 | What you have | What you can do |
 | --- | --- |
-| Apple silicon and macOS 26+ | [Install the Mac app](#install-the-mac-app) and choose a model or run offline comparisons |
-| Source and Xcode | [Run a simulation](#run-a-simulation), check an agent proposal or run the Swift tests |
-| The installed app and its configured runtime | [Open Studio](#open-studio) and run live comparisons |
-| Source, the Max Plus installation and compatible weights | [Build the native app](#build-the-native-app) for that installation |
+| Apple silicon and macOS 26+ | [Install the older Mac beta](#install-the-mac-app) and choose a model |
+| Matching development builds on a Mac and iPhone | [Connect iPhone](Continuity.md#pair) from the Mac sidebar |
+| Source and Xcode | Run the [contributor checks](../CONTRIBUTING.md#run-the-checks) or [build the native app](#build-the-native-app) |
+| No installed model in this working tree | Explore offline opens the model Library; **Back to setup** returns to first launch |
 
 ## Install the Mac app
 
@@ -38,25 +38,27 @@ Choose the route that matches what you have. You can explore the search logic wi
 1. Choose **Browse Hugging Face models** on first launch, or **Models** in the sidebar. Opening Discover sends the displayed search to Hugging Face. Public listings need no account.
 2. Search by name or paste a model ID. Choose **Fits my Mac** to check variants from the current result page against memory and free disk space. Fit is an estimate. Inspect the model card and license before choosing **Install**. **Compare** shows two variants side by side.
 3. Initial runtime setup downloads 156 MB of browser tools and needs about 4 GB of scratch space in addition to the model. Single-file GGUF uses the included llama.cpp. MLX-LM text models add about 86 MB of verified packages. A Splash import requires a matching DFlash2 draft. Vision remains available with the starter profiles.
-4. **Downloads** shows the active transfer. Pause, resume or discard it there. After installation select **Library → Test and use**. A short local response is required to save the choice. The test uses a synthetic prompt and checks that a reply was generated. **Tune** opens Autopilot with the available controls on supported hardware. Quality testing remains a separate step. Tuning requires at least 16 GB of memory.
+4. **Downloads** shows the active transfer. Pause, resume or discard it there. After installation select **Library → Test and use**. A short local response is required to save the choice. The test uses a synthetic prompt and checks that a reply was generated. Quality testing remains a separate step.
 
 See [Hugging Face downloads](Hub.md) for trust boundaries and [updates and recovery](Updates.md) for component repair and rollback.
 
-### Use the workspace
+### Use the workspace in this working tree
 
-**Model Studio** is the workspace for tuning, testing and switching models. Press **⌥⌘M** and use **Model & engine** to switch between installed profiles. Choose **Autopilot** for a guided comparison, or **Weight editor** to build a separate calibrated copy. The **Benchmarks** tab compares search strategies. For example, **Adaptive** is optimizer revision 3.2 and **Controlled** is revision 3.4. Those numbers identify research methods in saved experiments.
+- **Choose an engine.** In **Models → Library**, Automatic shows the engine it would use. It favors a matching previous check when available, then the model default. Where several engines are compatible you can choose one explicitly. Review the configuration, memory estimate and context limit, then select **Test and use**. The choice is saved only after a short local reply succeeds. This checks that the engine runs. It does not rank quality or speed.
+- **Resume a download.** Open **Models → Downloads** to see how much is already on disk. Resume uses the saved revision and checks completed files again. Discard only if you want to give up that transfer. If Hugging Face denies access, check the publisher’s terms and use **Hugging Face account** to save or replace a read token in Keychain.
+- **Remove a copy.** On an eligible Library card, open **Manage local copy** (•••) and choose **Move local copy to Trash…**. Review the model and size before confirming. This is limited to newly downloaded single-file GGUF copies whose ownership the app can verify. Active models and copies needed for recovery are protected. Starter models, manual imports, older or reused copies and shared runtimes stay in place. Keep the Trash intact if you might need Finder’s **Put Back**. Reopen the Library after restoring. The displayed size is model data, not guaranteed free space.
 
-**Explore offline** skips setup. Run **Benchmarks → Run comparison** or open **Agent research** to [connect an agent](AgentGuide.md). Use **Set up local AI…** to return to the picker.
+**Explore offline** opens the model Library without starting a model. Choose **Back to setup** to return to first launch. The old Studio keyboard shortcut, tuning pages, simulator and research inbox are retired; see the [research archive](../Archive/Research/README.md) for historical material.
 
 ### What setup installs
 
 The disk image contains the runtime, tuned Metal library, tool service and local web app. Starter setup downloads the original model and draft from Hugging Face, the projection pack from GitHub, and browser components from PyPI and Google. See [sources and notices](../THIRD_PARTY.md). Downloads are checked against a [pinned catalog](../Build/Distribution/Catalog.json). The app shares unchanged model files using APFS clones. Finder may report a larger logical size than the additional space used.
 
-The managed installation lives in `~/Library/Application Support/0xTensor/Local-v1`. Its parent holds partial downloads until setup succeeds. Chat history and experiment records are [stored separately](../SECURITY.md). Local chat works offline after setup. Web, Browser and Deep research require network access. In 4.0, the lightweight installation uses a sibling `Core-v1` folder and the optional MLX-LM provider uses `Providers`. The portable build includes llama.cpp. Configured builds can still use their pinned Docker binary.
+The managed installation lives in `~/Library/Application Support/0xTensor/Local-v1`. Its parent holds partial downloads until setup succeeds. The encrypted chat library keeps its [existing storage location](../SECURITY.md). Archived experiment files are left in place. Local chat works offline after setup. Web, Browser and Deep research require network access. In 4.0, the lightweight installation uses a sibling `Core-v1` folder and the optional MLX-LM provider uses `Providers`. The portable build includes llama.cpp. Configured builds can still use their pinned Docker binary.
 
 ### Connect an existing runtime
 
-If you already have the original layout, select **Use an existing installation…** and choose the **Heretic Max Plus** folder. 0xTensor checks the [reference hashes](../Build/Reference) for both engine trees. This choice applies to the current session. Quit other builds before connecting because they share the chat library, research inbox and engine ports.
+If you already have the original layout, select **Use an existing installation…** and choose the **Heretic Max Plus** folder. 0xTensor checks the [reference hashes](../Build/Reference) for both engine trees. This choice applies to the current session. Quit other builds before connecting because they share the chat library and engine ports. This working tree uses an app-paired router and keeps the prior runtime intact; switching still requires verified ownership and compatible files.
 
 ### Verify or build the disk image
 
@@ -73,34 +75,6 @@ python3 -m venv .build/dmg-venv
 .build/dmg-venv/bin/python3 -m pip install -r Build/DMG/requirements.txt
 zsh Build/dmg.zsh
 ```
-
-## Run a simulation
-
-Use an Apple silicon Mac with Xcode, Swift 6.2 or later and the macOS 26 SDK. From the root of the checkout, run
-
-```sh
-zsh Benchmarks/build.zsh
-.build/OptimizerBench research guide
-.build/OptimizerBench research check < Docs/Auto/Studio35/Proposal.json
-```
-
-The build script uses the Swift compiler and the [shared source list](../Build/optimizer-sources.zsh). It needs no model files, API key or live service. The first build may take a minute.
-
-The final command writes JSON. Look for `comparison.cases` equal to 96. The example gives 21 wins, 12 losses and 63 ties. The [saved check](Auto/Studio35/Check.json) contains per-family results. One successful simulation is only a reason to investigate further.
-
-To change the example, copy [Proposal.json](Auto/Studio35/Proposal.json), edit the hypothesis and formula, then pass your copy to the same command. See the [formula reference](AgentGuide.md#invent-a-search-policy). The check runs locally and leaves your inbox unchanged.
-
-## Open Studio
-
-1. Launch **0xTensor**. Allow file access to your configured installation if prompted. An existing encrypted chat library may require Keychain approval.
-2. Wait for **Ready**. In **Local**, try “Use the calculator to multiply 814 by 27.” The expected answer is **21,978**.
-3. Press **⌥⌘M** or choose **Model Studio** in the sidebar. **Benchmarks → Run comparison** exercises the simulator without switching the chat model.
-4. For live tuning, leave the shared web client idle and connect power. Follow the [Autopilot walkthrough](Auto/Autopilot.md). For a manual comparison, use [Optimize](Studio.md#choose-what-to-compare).
-
-<p align="center">
-  <a href="Media/model.jpg"><img src="Media/model.jpg" width="375" alt="The Model and engine page with the default Heretic Focus profile"></a>
-  <a href="Media/weights.jpg"><img src="Media/weights.jpg" width="375" alt="The Weight editor showing precision and group size for a separate checkpoint"></a>
-</p>
 
 ## Build the native app
 
@@ -126,7 +100,7 @@ parent/
     └── models/Heretic-Focus/
 ```
 
-The [bundle script](../Build/bundle.zsh) and [manifest generator](../Build/metadata.py) show the precise inputs. Additional profiles use their own folders. The [weight editor](Calibration.md) needs the original adapter, calibration captures and pinned model files. The GGUF path also needs the local llama.cpp binary detected at build time.
+The [bundle script](../Build/bundle.zsh) and [manifest generator](../Build/metadata.py) show the precise inputs. Additional profiles use their own folders. The GGUF path also needs the local llama.cpp binary detected at build time.
 
 ### Build and verify
 
@@ -142,15 +116,24 @@ open "$app"
 
 If the checkout lives elsewhere, set `MAX_PLUS_HOME` to the absolute path of the **Heretic Max Plus** directory before building. The companion folders still need to sit alongside that directory. The build records the backend path, hashes local dependencies and signs the app on this Mac. Rebuild after moving the backend. Launch the bundle so the helpers, manifests and permission descriptions are present.
 
+## Replace or remove the app
+
+Quit the Mac app and let its engine stop. Keep the working app bundle as a rollback copy until the replacement opens your history and answers a local question. Run only one copy at a time. The app carries its matching router, so going back to the prior app restores its launch behavior without patching your local engine.
+
+To remove just the app, move the closed bundle to the Trash. Leave the following items in place by default.
+
+- Keep the encrypted chat library, its attachments and its Keychain key together. Losing the key can make history permanently unreadable. Verify a restorable backup before considering any separate data cleanup.
+- Model files, imports, shared runtimes, pending transfers and migration backups live separately. A weight size in Models estimates model data, not space you can safely reclaim. Keep any files a previous version might need.
+- If you are leaving permanently, revoke paired iPhones from the Mac before quitting. Removing the app does not clear browser history or site data. Preserve any wanted conversations in the same browser profile and origin. Manage any locally installed certificate separately.
+
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| The build asks for the Max Plus folder | Verify the executable launcher and `MAX_PLUS_HOME`. The simulator is independent of this folder. |
+| The build asks for the Max Plus folder | Verify the executable launcher and `MAX_PLUS_HOME`. The portable build has a separate setup path. |
 | The build cannot find a stock runtime file | Check the sibling **Swift Local** tree, even if you normally use the tuned engine. |
-| Studio reports a port conflict | Quit other Max Plus builds or stop your own external launcher. The app uses loopback ports 8863 and 8864. |
+| The app reports a port conflict | Quit other Max Plus builds or stop your own external launcher. The app uses loopback ports 8863 and 8864. |
 | The history cannot open | Check the Keychain prompt and choose **Try again**. Keep the existing key and encrypted library together. |
-| A trial offers no winner | Confirm that protection was enabled, then inspect the limits, control drift, tool scores and timing uncertainty. |
 | The model lacks vision, tools or rate readings | Support varies by model and backend. Verify the capability with a separate task. |
 
 [Security and data boundaries](../SECURITY.md) · [Engineering guide](Engineering.md) · [Documentation index](README.md)

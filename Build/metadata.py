@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import plistlib
+import shutil
 import sys
 
 contents = Path(sys.argv[1]) / "Contents"
@@ -22,16 +23,38 @@ plist = dict(
     NSHighResolutionCapable=True,
     LSMinimumSystemVersion="26.0",
     NSAppTransportSecurity={"NSAllowsLocalNetworking": True},
+    NSLocalNetworkUsageDescription="Connect to a paired iPhone when you turn on local sharing.",
+    NSBonjourServices=["_0xtensor._tcp"],
     NSDocumentsFolderUsageDescription="Max Plus uses its local engine and model files in your selected folder.",
-    NSMicrophoneUsageDescription="Use the microphone when you start on-device dictation.",
+    NSMicrophoneUsageDescription="Use the microphone for dictation and live voice on this Mac.",
     NSSpeechRecognitionUsageDescription="Recognize speech on this Mac without cloud transcription.",
 )
+# Pair the client, router policies and admission protocol with this app.
+# Tools, engine and models stay in the existing verified installation.
+project = Path(__file__).resolve().parent.parent
+resources = contents / "Resources"
+routing = resources / "Routing"
+routing.mkdir(exist_ok=True)
+sources = list((project / "Resources/Routing").glob("*.py"))
+sources += [project / "Service/Start Heretic Max Plus.command"]
+sources += [project / "Service/app" / name for name in
+            ("server.py", "lifecycle.py", "research.py", "chat.html", "controls.js", "controls.css")]
+admission = {}
+for path in sources:
+    shutil.copyfile(path, routing / path.name)
+    admission["Routing/" + path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+for name in ("Guardian.zsh", "Managed.zsh"):
+    shutil.copyfile(project / "Resources" / name, resources / name)
+    admission[name] = hashlib.sha256((resources / name).read_bytes()).hexdigest()
+(resources / "RouterAdmission.json").write_text(json.dumps(admission, sort_keys=True))
 if portable:
     # Use the reference runtime hashes even when building on a machine with its own installation.
     reference = Path(__file__).parent / "Reference"
     for name in ("Backend", "Stock", "StudioRuntime", "StudioStock"):
         source = "StudioRuntime" if name == "StudioStock" else name
         (contents / f"Resources/{name}.json").write_bytes((reference / f"{source}.json").read_bytes())
+    for name in ("ManagedBackendV4.json", "ManagedBackendPreAdmission.json", "ManagedBackendAdmission.json"):
+        (contents / "Resources" / name).write_bytes((reference / name).read_bytes())
     managed = json.loads((reference / "Backend.json").read_text())
     service = contents / "Resources/Distribution/Service"
     for path in sorted(service.rglob("*")):
@@ -56,7 +79,7 @@ if llama.is_file():
 (contents/"Info.plist").write_bytes(plistlib.dumps(plist))
 paths = ["Start Heretic Max Plus.command", "app/engine", "runtime/install/launcher.py",
          "runtime/python/bin/python3", "runtime/engine/splash", "runtime/engine/splash.metallib",
-         "app/navigate.cjs", "app/chat.html","app/controls.js"]
+         "app/navigate.cjs", "app/chat.html", "app/controls.js", "app/controls.css"]
 paths += [str(p.relative_to(backend)) for p in sorted((backend/"app").glob("*.py"))]
 hashes = {name: hashlib.sha256((backend/name).read_bytes()).hexdigest() for name in paths}
 (contents/"Resources/Backend.json").write_text(json.dumps(hashes, indent=2))

@@ -11,6 +11,27 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("app", type=Path)
 args = parser.parse_args()
 app = args.app.resolve()
+# Both local builds and the distribution copy pass through this boundary.
+contents = app / "Contents"
+resources = contents / "Resources"
+for stale in ("Helpers/MaxPlusLab", "Helpers/OptimizerBench", "Resources/Calibrate.py",
+              "Resources/Discovery.py", "Resources/AgentGuide.md", "Resources/screening.json"):
+    if (contents / stale).exists():
+        parser.error(f"Obsolete component in bundle: {stale}")
+for required in ("Helpers/FormulaRenderer", "Resources/StudioImport.py", "Resources/MLXPrefix.py",
+                 "Resources/MLXHost.py", "Resources/LlamaHost.py", "Resources/LiveSpeech.py"):
+    if not (contents / required).is_file():
+        parser.error(f"Missing component in bundle: {required}")
+router = json.loads((resources / "RouterAdmission.json").read_bytes())
+for required in ("Guardian.zsh", "Managed.zsh", "Routing/server.py", "Routing/apex.py",
+                 "Routing/lifecycle.py", "Routing/chat.html", "Routing/Start Heretic Max Plus.command"):
+    if required not in router:
+        parser.error(f"Router manifest omits {required}")
+for name, digest in router.items():
+    path = resources / name
+    if resources not in path.resolve().parents or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        parser.error(f"Mismatched router component: {name}")
+
 identity = os.environ.get("SIGNING_IDENTITY", "")
 if identity and not identity.startswith("Developer ID Application:"):
     parser.error("SIGNING_IDENTITY must be a Developer ID Application identity")
@@ -39,15 +60,24 @@ paths = sorted(app.rglob("*"), key=lambda p: len(p.parts), reverse=True)
 for path in paths:
     if path.is_symlink() or not path.is_file():
         continue
+    # codesign treats the principal executable as the whole app. Sign it last,
+    # after all helper executables, resource bundles and manifests are ready.
+    if path == app / "Contents/MacOS/MaxPlus":
+        continue
     if identity == "-" and "Sparkle.framework" in path.relative_to(app).parts:
         continue
     with path.open("rb") as stream:
         is_code = stream.read(4) in magic
     if is_code:
         sign(path)
-if identity != "-":
-    for path in paths:
-        if not path.is_symlink() and path.is_dir() and path.suffix in {".framework", ".xpc", ".app", ".bundle"}:
+for path in paths:
+    if path.is_symlink() or not path.is_dir():
+        continue
+    # This resource bundle is next to its SwiftPM helper and must be sealed even for ad hoc builds.
+    if path == app / "Contents/Helpers/SwiftMath_SwiftMath.bundle":
+        sign(path)
+    elif identity != "-" and path.suffix in {".framework", ".xpc", ".app", ".bundle"}:
+        if "SwiftMath_SwiftMath.bundle" not in path.parts:
             sign(path)
 llama = app / "Contents/Frameworks/llama"
 if llama.is_dir():

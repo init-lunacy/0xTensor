@@ -50,10 +50,11 @@ struct TensorRelease: Decodable, Sendable {
     }
     var busy: Bool {
         guard let workspace else { return true }
-        return workspace.busy || workspace.lab.running || workspace.voice.active || workspace.importing
-            || workspace.setup.running
+        return workspace.busy || workspace.voice.active || workspace.importing
+            || workspace.setup.running || workspace.live.active || workspace.voice.transcription.running
+            || workspace.changingEngine || workspace.recoveryIssue != nil
             || workspace.engine.loading || workspace.catalog.busy
-            || !workspace.presence.activities.isEmpty
+            || workspace.hasPendingSave
     }
 
     func attach(to store: Workspace) {
@@ -158,6 +159,7 @@ struct TensorRelease: Decodable, Sendable {
 #endif
 
 struct UpdateSettings: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     @AppStorage("tensorPreview") private var preview = false
     @AppStorage("tensorAutoCheck") private var automatic = false
@@ -175,9 +177,9 @@ struct UpdateSettings: View {
                 }.labelsHidden().fixedSize().disabled(updates.checking)
                     .onChange(of: preview) { Task { await updates.check() } }
             }
-            Toggle("Check GitHub on launch and daily", isOn: $automatic)
+            Toggle("Check GitHub on launch and daily", isOn: $automatic).toggleStyle(PrecisionSwitch())
             if updates.trusted {
-                Toggle("Download signed app updates in the background", isOn: $downloads)
+                Toggle("Download signed app updates in the background", isOn: $downloads).toggleStyle(PrecisionSwitch())
                     .disabled(!automatic)
             }
             if let release = updates.available, let image = release.image {
@@ -207,6 +209,6 @@ struct UpdateSettings: View {
                     : "This build uses manual app updates. Installed models stay on your Mac."
             )
             .font(.caption).foregroundStyle(.secondary)
-        }.padding(16).background(Color.mist, in: .rect(cornerRadius: 16)).frame(maxWidth: 460)
+        }.padding(ui.layout.section).tensorSurface(.surface, fill: ui.mist).frame(maxWidth: 460)
     }
 }

@@ -35,8 +35,6 @@ app="$work/0xTensor.app"
 resources="$app/Contents/Resources"
 [[ -s "$resources/ManagedBackend.json" && -x "$resources/Distribution/Service/app/engine" ]]
 (cd "$resources/Distribution" && /usr/bin/shasum -a 256 -c Runtime.sha256)
-"$app/Contents/Helpers/OptimizerBench" research check < Docs/Auto/Studio35/Proposal.json |
-  python3 -c 'import json,sys; assert json.load(sys.stdin)["comparison"]["cases"] == 96'
 python3 Build/DMG/sign.py "$app"
 notarize() {
   local target=$1 label=$2

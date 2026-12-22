@@ -1,64 +1,33 @@
 import AppKit
 import SwiftUI
 
-/// This state deliberately contains no prompt, response, transcript, filename or model path.
-enum PresenceState: String, Equatable {
-    case idle, starting, generating, listening, speaking, voice, optimizing, attention
-    var label: String {
-        switch self {
-        case .idle: "Ready"
-        case .starting: "Waking up"
-        case .generating: "Thinking"
-        case .listening: "Listening"
-        case .speaking: "Speaking"
-        case .voice: "Voice ready"
-        case .optimizing: "Optimizing"
-        case .attention: "Engine needs attention"
+struct PresenceMark: View {
+    let signal: PresenceSignal
+    let size: CGFloat
+    var body: some View {
+        if let motif = signal.motif {
+            MatrixMark(motif, scale: .compact, value: signal.progress ?? 0)
+        } else {
+            PrecisionMark(size: size)
         }
-    }
-    var symbol: String {
-        switch self {
-        case .idle: "sparkle"
-        case .starting: "circle.dotted"
-        case .generating: "ellipsis"
-        case .listening: "mic.fill"
-        case .speaking: "waveform"
-        case .voice: "headphones"
-        case .optimizing: "slider.horizontal.3"
-        case .attention: "exclamationmark.circle"
-        }
-    }
-    var animates: Bool { self != .idle && self != .attention && self != .voice }
-    @MainActor static func read(_ store: Workspace) -> Self {
-        guard !store.locked else { return .idle }
-        if store.voice.listening { return .listening }
-        if store.voice.speaking { return .speaking }
-        if store.lab.running { return .optimizing }
-        if store.engine.loading || store.engine.stats?.weights.restoring == true { return .starting }
-        if store.busy { return .generating }
-        if store.voice.active { return .voice }
-        if case .failed = store.engine.phase { return .attention }
-        return .idle
     }
 }
 
 struct PresenceIcon: View {
     @Environment(Workspace.self) private var store
     var body: some View {
-        let state = PresenceState.read(store)
-        let activity = store.presence.current
-        let label = store.locked ? "Locked" : activity?.label ?? state.label
-        Image(systemName: store.locked ? "lock.fill" : activity?.symbol ?? (state == .idle ? "sparkles" : state.symbol))
-            .accessibilityLabel("0xTensor · " + label)
-            .help("0xTensor · " + label)
+        let signal = PresenceSignal.read(store)
+        StatusBloom(signal: signal)
+            .accessibilityLabel("0xTensor · " + signal.label)
+            .help("0xTensor · " + signal.label)
     }
 }
 
 struct PresenceSettings: View {
+    @Environment(\.tensorTheme) private var ui
     @AppStorage("topPresenceEnabled") private var enabled = false
     @AppStorage("presenceNotify.chat") private var chat = false
     @AppStorage("presenceNotify.setup") private var setup = false
-    @AppStorage("presenceNotify.tune") private var tune = false
     @AppStorage("presenceNotify.catalog") private var catalog = false
     @State private var permissionMessage: String?
     var body: some View {
@@ -74,15 +43,16 @@ struct PresenceSettings: View {
             if let permissionMessage {
                 Text(permissionMessage).font(.caption).foregroundStyle(.secondary)
             }
-        }.padding(14)
+        }.padding(ui.layout.padding)
         SettingToggle("Chat responses", "text.bubble", $chat)
         SettingToggle("Setup downloads", "arrow.down.circle", $setup)
-        SettingToggle("Optimization runs", "slider.horizontal.3", $tune)
         SettingToggle("Model downloads", "square.stack.3d.up", $catalog)
     }
 }
 
 struct PresenceObserver: View {
+    @Environment(\.tensorTheme) private var ui
+    @Environment(\.colorScheme) private var scheme
     @Environment(Workspace.self) private var store
     @Environment(\.openWindow) private var openWindow
     @AppStorage("topPresenceEnabled") private var enabled = false
@@ -99,20 +69,18 @@ struct PresenceObserver: View {
                 }
                 refresh()
             }
-            .onChange(of: PresenceState.read(store), initial: true) { _, _ in refresh() }
-            .onChange(of: store.presence.current) { _, _ in refresh() }
+            .onChange(of: PresenceSignal.read(store)) { _, _ in refresh() }
+            .onChange(of: ui) { _, _ in refresh() }
+            .onChange(of: scheme) { _, _ in refresh() }
             .onChange(of: enabled) { _, _ in refresh() }
             .onChange(of: store.locked) { _, _ in refresh() }
             .onChange(of: store.setup.event?.fraction) { _, value in
                 store.presence.update(category: .setup, progress: value)
             }
-            .onChange(of: store.lab.progress) { _, value in
-                store.presence.update(category: .tune, progress: value)
-            }
             .task(id: store.presence.completion?.id) {
                 guard let event = store.presence.completion else { return }
                 await notifications.complete(event)
-                try? await Task.sleep(for: .seconds(event.outcome == .failed ? 5 : 2.4))
+                try? await Task.sleep(for: InterfaceMotion.completionLifetime(failed: event.outcome == .failed))
                 guard !Task.isCancelled else { return }
                 store.presence.clearCompletion(id: event.id)
             }
@@ -128,45 +96,72 @@ struct PresenceObserver: View {
                     // Waking is separate from session activation; it cannot undo a lock.
                     refresh()
                 }
-            .onDisappear { presenter.dismiss() }
+            .onDisappear { presenter.reset() }
     }
     private func suspend() { sessionActive = false; refresh() }
     private func resume() { sessionActive = true; refresh() }
     private func refresh() {
         notifications.privacyChanged(locked: store.locked, sessionActive: sessionActive && !sleeping)
         presenter.update(
-            PresenceState.read(store), activity: store.presence.current,
+            PresenceSignal.read(store), theme: ui, scheme: scheme,
             enabled: enabled && !store.locked && sessionActive && !sleeping)
     }
 }
 
-private struct PresenceCapsule: View {
-    let state: PresenceState
-    var activity: PresenceActivity?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+struct PresenceCapsule: View {
+    let signal: PresenceSignal
+    @Environment(\.tensorTheme) private var ui
+    private let size = InterfaceTheme.Layout.presence
     var body: some View {
-        HStack(spacing: 10) {
-            Bloom(size: 34, active: activity.map { $0.outcome == nil } ?? state.animates)
+        HStack(spacing: 8) {
+            PresenceMark(signal: signal, size: 16)
+                .modifier(DotSwap(state: signal.motif == .success))
             VStack(alignment: .leading, spacing: 5) {
-                Text(activity?.label ?? state.label)
-                    .font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                if let progress = activity?.progress, activity?.outcome == nil {
-                    ProgressView(value: progress).tint(Color.iris)
-                        .frame(width: 148).accessibilityLabel("Activity progress")
+                Text(signal.compactLabel)
+                    .font(.system(size: ui.type.detail, weight: .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.82)
+                    .frame(width: 156, alignment: .leading)
+                if let progress = signal.progress {
+                    ProgressView(value: progress).tint(.white).controlSize(.small)
+                        .frame(width: 156, height: 6).accessibilityLabel("Activity progress")
                 }
             }
-            Spacer(minLength: 6)
-            Image(systemName: activity?.symbol ?? state.symbol).font(.system(size: 12, weight: .medium))
+            Spacer(minLength: 0)
+            Image(systemName: signal.symbol).font(.system(size: ui.type.detail, weight: .medium))
                 .foregroundStyle(.white.opacity(0.7))
         }
-        .padding(.horizontal, 17).frame(width: 292, height: 58)
+        .modifier(CapsuleEntrance())
+        .padding(.horizontal, 17).frame(width: size.width, height: size.height)
         .foregroundStyle(.white)
-        .background(.black.opacity(0.96), in: .rect(cornerRadius: 23))
-        .overlay { RoundedRectangle(cornerRadius: 23).stroke(.white.opacity(0.13), lineWidth: 0.5) }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: state)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.28), value: activity)
+        .background(.black.opacity(0.96), in: .rect(cornerRadius: ui.corner(.presence)))
+        .overlay { RoundedRectangle(cornerRadius: ui.corner(.presence)).stroke(.white.opacity(0.13), lineWidth: 0.5) }
+        .animation(ui.motion.presence, value: signal.label)
+        .animation(ui.motion.progress, value: signal.progress)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("0xTensor · " + (activity?.label ?? state.label))
+        .accessibilityLabel("0xTensor · " + (signal.label))
+    }
+}
+
+private struct CapsuleEntrance: ViewModifier {
+    @Environment(\.tensorTheme) private var ui
+    @State private var arrived = false
+    func body(content: Content) -> some View {
+        content.mask {
+            Rectangle().scaleEffect(x: arrived || ui.motion.reduced ? 1 : 0.14)
+        }.onAppear { withAnimation(ui.motion.feedback) { arrived = true } }
+    }
+}
+
+/// A detached panel does not inherit the main window's SwiftUI environment.
+private struct PanelRoot: View {
+    let signal: PresenceSignal
+    let theme: InterfaceTheme
+    let scheme: ColorScheme
+
+    var body: some View {
+        PresenceCapsule(signal: signal)
+            .environment(\.tensorTheme, theme)
+            .environment(\.colorScheme, scheme)
     }
 }
 
@@ -180,9 +175,8 @@ private struct PresenceCapsule: View {
     @ObservationIgnored private var panel: PresencePanel?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var workspaceObservers: [NSObjectProtocol] = []
-    private var state = PresenceState.idle
-    private var activity: PresenceActivity?
-    private var enabled = false
+    private var root: PanelRoot?
+    private var retraction: UUID?
     private var sessionActive = true
 
     init() {
@@ -228,19 +222,32 @@ private struct PresenceCapsule: View {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
     }
-    func update(_ state: PresenceState, activity: PresenceActivity?, enabled: Bool) {
-        self.state = state
-        self.activity = activity
-        self.enabled = enabled
-        render()
+    func update(_ signal: PresenceSignal, theme: InterfaceTheme, scheme: ColorScheme, enabled: Bool) {
+        let retract = enabled && sessionActive && !signal.showsPanel && !theme.motion.reduced
+        root = enabled && signal.showsPanel ? PanelRoot(signal: signal, theme: theme, scheme: scheme) : nil
+        if retract, let panel, panel.isVisible {
+            let ticket = UUID()
+            retraction = ticket
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = theme.motion.panelDuration
+                panel.animator().alphaValue = 0
+                panel.animator().setFrame(panel.frame.offsetBy(dx: 0, dy: 7), display: true)
+            } completionHandler: { [weak self] in
+                Task { @MainActor in
+                    guard let self, self.retraction == ticket, self.root == nil else { return }
+                    self.dismiss()
+                }
+            }
+        } else { render() }
     }
-    func dismiss() {
+    func reset() { root = nil; dismiss() }
+    private func dismiss() {
+        retraction = nil
         panel?.orderOut(nil)
         panel?.contentView = nil
     }
     private func render() {
-        guard enabled, sessionActive, activity?.outcome != .cancelled,
-            activity != nil || (state != .idle && state != .voice) else {
+        guard let root, sessionActive else {
             dismiss()
             return
         }
@@ -252,8 +259,8 @@ private struct PresenceCapsule: View {
         self.panel = panel
         // Keep all content below both the camera housing and the native menu bar.
         let safeTop = min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
-        let width: CGFloat = 292
-        let height: CGFloat = 58
+        let width = InterfaceTheme.Layout.presence.width
+        let height = InterfaceTheme.Layout.presence.height
         guard screen.visibleFrame.width >= width + 24, screen.visibleFrame.height >= height + 24 else {
             dismiss()
             return
@@ -263,14 +270,15 @@ private struct PresenceCapsule: View {
             screen.visibleFrame.maxX - width - 12)
         panel.setFrame(
             NSRect(x: x, y: safeTop - height - 8, width: width, height: height), display: false)
-        if let hosting = panel.contentView as? NSHostingView<PresenceCapsule> {
-            hosting.rootView = PresenceCapsule(state: state, activity: activity)
+        if let hosting = panel.contentView as? NSHostingView<PanelRoot> {
+            hosting.rootView = root
         } else {
-            panel.contentView = NSHostingView(rootView: PresenceCapsule(state: state, activity: activity))
+            panel.contentView = NSHostingView(rootView: root)
         }
-        let appearing = !panel.isVisible
+        let appearing = !panel.isVisible || retraction != nil
+        retraction = nil
         if appearing {
-            panel.alphaValue = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 1 : 0
+            panel.alphaValue = root.theme.motion.reduced ? 1 : 0
         }
         let destination = panel.frame
         if appearing, panel.alphaValue == 0 {
@@ -279,7 +287,7 @@ private struct PresenceCapsule: View {
         panel.orderFrontRegardless()
         if appearing, panel.alphaValue == 0 {
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.28
+                context.duration = root.theme.motion.panelDuration
                 panel.animator().setFrame(destination, display: true)
                 panel.animator().alphaValue = 1
             }

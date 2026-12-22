@@ -11,21 +11,27 @@ import os
 import pathlib
 import re
 import threading
+import sys
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# The app supplies the router and page together. Keep the existing verified
+# runtime's browser, math worker and model files in their original locations.
+WEB = pathlib.Path(__file__).resolve().parent
+ROOT = pathlib.Path.cwd() if WEB.name == "Routing" else WEB.parent
+sys.path[:0] = [str(WEB), str(ROOT / "app")]
 from browsing import browse
 from companion import attach_background, choose_effort, compact, recalled, text
-from lifecycle import Lifetime, connected
+from lifecycle import Admission, connected
 from research import deep_research, function, research
 from verify import budget, compute, method, policy
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "runtime" / "server"
 HOST = "127.0.0.1"
 PORT = int(os.getenv("SWIFT_CHAT_PORT", "8863"))
 BROWSER_SLOT = threading.BoundedSemaphore(1)
 API = 8864
+ADMISSION = Admission()
 CALC = function(
     "calculate",
     "Evaluate numeric arithmetic locally, including decimals, parentheses, + - * / % and **.",
@@ -166,10 +172,19 @@ def emit_fraction(chunks, emit):
         emit(item)
 
 
-def respond(body, emit, check=lambda: None):
-    def notice(action, sources=None):
+def respond(body, emit, check=lambda: None, *, phases=False):
+    # Only the interactive native client requests these transient, content-free edges.
+    def phase(name):
+        if phases:
+            check()
+            emit({"work": name})
+
+    def notice(action, sources=None, *, work="thinking"):
         check()
-        emit({"activity": action, "sources": sources})
+        event = {"activity": action, "sources": sources}
+        if phases:
+            event["work"] = work
+        emit(event)
 
     def plan_step(tool, question):
         check()
@@ -226,6 +241,10 @@ def respond(body, emit, check=lambda: None):
         ]
     else:
         system += " Web is off for this turn. Do not claim live web access."
+    memory = body.get("memory")
+    recalling = isinstance(memory, dict) and (memory.get("notes") or memory.get("recent"))
+    if recalling:
+        phase("memory")
     notes, snippets = recalled(body, query)
     if mode != "local":
         snippets = []
@@ -318,6 +337,9 @@ def respond(body, emit, check=lambda: None):
         item.get("type") in ("image_url", "file") for item in messages[-1]["content"]
     ):
         request["temperature"] = 0.25
+        phase("image" if any(p.get("type") == "image_url" for p in messages[-1]["content"]) else "reading")
+    elif mode != "local" or recalling:
+        phase("reading" if mode != "local" else "thinking")
     successful = False
     name = value = ""
     for step in range(5):
@@ -426,6 +448,7 @@ def respond(body, emit, check=lambda: None):
         if name not in {t["function"]["name"] for t in tools}:
             raise ValueError("Unexpected tool name")
         successful = False
+        phase("code" if name == "python" else "tool")
         try:
             args = json.loads(tool["function"]["arguments"])
             if name == "calculate":
@@ -495,17 +518,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send_error(403)
         if self.path == "/v1/models":
-            try:
-                with local(self.path) as res:
-                    data = res.read()
-            except (ValueError, OSError, http.client.HTTPException):
-                return self.send_error(503)
-            self.headers_for("application/json")
+            return ADMISSION.models(self, local)
         else:
             if self.path == "/":
-                path = ROOT / "app/chat.html"
+                path = WEB / "chat.html"
             elif self.path in ("/controls.js", "/controls.css"):
-                path = ROOT / "app" / self.path[1:]
+                path = WEB / self.path[1:]
             elif self.path == "/favicon.ico":
                 path = ASSETS / "favicon.svg"
             elif re.fullmatch("/chat-assets/[a-zA-Z0-9.-]+", self.path):
@@ -527,45 +545,7 @@ class Handler(BaseHTTPRequestHandler):
             or self.headers.get_content_type() != "application/json"
         ):
             return self.send_error(403)
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            return self.send_error(400)
-        if not 0 < n <= 128 * 1024 * 1024:
-            return self.send_error(413)
-        self.headers_for("text/event-stream")
-
-        def send(data):
-            self.wfile.write(b"data: " + json.dumps(data).encode() + b"\n\n")
-            self.wfile.flush()
-
-        try:
-            try:
-                payload = json.loads(self.rfile.read(n))
-                with Lifetime(self.connection).scope() as life:
-                    respond(payload, send, life.check)
-            except (BrokenPipeError, ConnectionResetError):
-                return
-            except (
-                OSError,
-                ValueError,
-                TypeError,
-                IndexError,
-                KeyError,
-                AttributeError,
-                http.client.HTTPException,
-            ) as e:
-                send(
-                    {
-                        "error": {
-                            "message": str(e)
-                            or "Unable to reach Swift. Check the local server."
-                        }
-                    }
-                )
-            self.wfile.write(b"data: [DONE]\n\n")
-        except OSError:
-            pass
+        return ADMISSION.chat(self, respond, phases=self.headers.get("X-Tensor-Activity") == "1")
 
 
 if __name__ == "__main__":

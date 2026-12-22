@@ -1,92 +1,106 @@
 import SwiftUI
 
 struct Welcome: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) var store
-    @Environment(\.accessibilityReduceMotion) var reduce
-    @State private var shown = false
-    @State private var greeting = true
-    @State private var hovering = false
+    private var textured: Bool {
+        store.draft.text.isEmpty && store.draft.uploads.isEmpty && !store.importing && !store.busy
+            && !store.catalog.busy && !store.setup.running
+            && !store.voice.active && !store.engine.status.state.busy
+    }
     var body: some View {
-        VStack(spacing: 17) {
-            Bloom(size: 72, active: store.engine.loading || greeting || hovering)
-                .onHover { hovering = $0 }
-                .task {
-                    try? await Task.sleep(for: .seconds(2.6))
-                    greeting = false
+        ViewThatFits(in: .vertical) {
+            greeting(size: 196)
+            greeting(size: 112)
+            greeting(size: 0)
+            Color.clear.frame(height: 0)
+        }
+    }
+    private func greeting(size: CGFloat) -> some View {
+        VStack(spacing: 14) {
+            if size > 0 {
+                let state = EngineBloomState(
+                    store.engine.status, thinking: store.presence.waitingForReply)
+                WelcomeBloom(size: size, state: state, textured: textured)
+                if state.pressure {
+                    Label("Memory pressure", systemImage: "memorychip")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .shadow(color: .iris.opacity(0.15), radius: 16, y: 6)
-            Text(store.temporary ? "Temporary chat" : "How can I help?")
-                .font(.system(size: 36, weight: .semibold, design: .rounded)).tracking(-0.95)
-        }.opacity(shown ? 1 : 0.35).offset(y: shown ? 0 : 7)
-            .onAppear { withAnimation(reduce ? nil : .smooth(duration: 0.44)) { shown = true } }
+            }
+            Text(store.temporary ? "Temporary chat" : "What’s on your mind?")
+                .font(.system(size: ui.type.welcome, weight: .semibold))
+                .tracking(-0.85)
+        }.fixedSize(horizontal: false, vertical: true)
     }
 }
+
 struct Suggestions: View {
     let visible: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(Workspace.self) var store
+    @Environment(Workspace.self) private var store
+    var body: some View {
+        SuggestionStrip(visible: visible) { prompt in
+            if let prompt {
+                store.draft.text = prompt
+                store.focusTicket += 1
+            } else {
+                store.pick()
+            }
+        }
+    }
+}
+
+struct SuggestionStrip: View {
+    @Environment(\.tensorTheme) private var ui
+    let visible: Bool
+    let choose: (String?) -> Void
+
+    private enum Choice: Int, CaseIterable {
+        case write, code, ideas, file
+        var content: (title: String, symbol: String, prompt: String?) {
+            switch self {
+            case .write: ("Write", "pencil.line", "Help me write ")
+            case .code: ("Code", "chevron.left.forwardslash.chevron.right", "Help me build ")
+            case .ideas: ("Brainstorm", "lightbulb", "Brainstorm ideas for ")
+            case .file: ("Analyze a file", "doc.text.magnifyingglass", nil)
+            }
+        }
+    }
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { choices }
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    writing
-                    coding
+            HStack(spacing: ui.layout.gap) {
+                ForEach(Choice.allCases, id: \.self) { chip($0) }
+            }
+            VStack(spacing: ui.layout.small) {
+                HStack(spacing: ui.layout.gap) {
+                    chip(.write)
+                    chip(.code)
                 }
-                HStack(spacing: 10) {
-                    ideas
-                    file
+                HStack(spacing: ui.layout.gap) {
+                    chip(.ideas)
+                    chip(.file)
                 }
             }
         }.allowsHitTesting(visible).accessibilityHidden(!visible).disabled(!visible)
     }
-    @ViewBuilder private var choices: some View {
-        writing
-        coding
-        ideas
-        file
-    }
-    private var writing: some View {
-        prompt("Write", "pencil.line", .orange, "Help me write ")
-    }
-    private var coding: some View {
-        prompt("Code", "chevron.left.forwardslash.chevron.right", .blue, "Help me build ")
-    }
-    private var ideas: some View {
-        prompt("Brainstorm", "lightbulb", .iris, "Brainstorm ideas for ")
-    }
-    private var file: some View {
-        Button {
-            store.pick()
+
+    private func chip(_ item: Choice) -> some View {
+        let content = item.content
+        return Button {
+            choose(content.prompt)
         } label: {
-            chip("Analyze a file", "doc.text.magnifyingglass", .teal)
-        }.buttonStyle(SoftButton(radius: 18))
-    }
-    private func prompt(_ label: String, _ icon: String, _ color: Color, _ text: String) -> some View {
-        Button {
-            store.draft.text = text
-            store.focusTicket += 1
-        } label: {
-            chip(label, icon, color)
-        }.buttonStyle(SoftButton(radius: 18))
-    }
-    private func chip(_ label: String, _ icon: String, _ color: Color) -> some View {
-        let index = ["Write", "Code", "Brainstorm", "Analyze a file"].firstIndex(of: label) ?? 0
-        return HStack(spacing: 7) {
-            Image(systemName: icon).foregroundStyle(color).font(.system(size: 14, weight: .medium))
-            Text(label).font(.system(size: 13, weight: .medium))
+            HStack(spacing: 7) {
+                Image(systemName: content.symbol).foregroundStyle(InterfaceTheme.muted).font(
+                    .system(size: 11, weight: .medium))
+                Text(content.title).font(.system(size: ui.type.detail, weight: .regular))
+            }
+            .fixedSize().padding(.horizontal, 9).frame(height: ui.layout.icon)
+            .tensorSurface(.control, fill: Color.clear, border: ui.border)
         }
-        .fixedSize().padding(.horizontal, 14).frame(height: 35).background(
-            .regularMaterial, in: Capsule()
-        )
-        .overlay { Capsule().stroke(.primary.opacity(0.09)) }
-        .opacity(visible ? 1 : 0)
-        .offset(y: visible || reduce ? 0 : -7)
-        .scaleEffect(visible || reduce ? 1 : 0.95)
+        .buttonStyle(SoftButton())
+        .modifier(ResolveMask(fraction: visible ? 1 : 0, pixels: !ui.motion.reduced))
+        .offset(y: visible ? 0 : ui.motion.chipOffset)
         .animation(
-            reduce
-                ? nil
-                : .smooth(duration: visible ? 0.24 : 0.17)
-                    .delay(Double(visible ? index : 3 - index) * 0.023), value: visible)
+            ui.motion.suggestion(visible: visible, index: item.rawValue, count: Choice.allCases.count),
+            value: visible)
     }
 }

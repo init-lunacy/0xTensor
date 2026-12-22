@@ -1,0 +1,6 @@
+module TensorPhonon {
+    header "Voice.h"
+    link "tensor_phonon"
+    link framework "Accelerate"
+    export *
+}

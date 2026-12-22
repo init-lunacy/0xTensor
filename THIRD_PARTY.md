@@ -7,6 +7,9 @@ The native app pins its Swift dependencies in [Package.resolved](Package.resolve
 | [MarkdownUI](https://github.com/gonzalezreal/swift-markdown-ui/blob/5f613358148239d0292c0cef674a3c2314737f9e/LICENSE) | 2.4.1 | SwiftUI Markdown rendering |
 | [swift-cmark](https://github.com/swiftlang/swift-cmark/blob/08ddb528923cc1a6527e02b7a1aee9e516ca749a/COPYING) | 0.9.0 | Markdown parsing |
 | [NetworkImage](https://github.com/gonzalezreal/NetworkImage/blob/2849f5323265386e200484b0d0f896e73c3411b9/LICENSE) | 6.0.1 | Transitive dependency of MarkdownUI |
+| [SwiftMath](https://github.com/mgriebling/SwiftMath/blob/404bdc709e43d0940e27969db0d98adc6ff39c4b/LICENSE) | 1.8.1 | Offline typesetting inside the FormulaRenderer helper |
+
+SwiftMath ships with the licenses for its math fonts in the helper’s adjacent `SwiftMath_SwiftMath.bundle/mathFonts.bundle` directory.
 
 ## Bundled runtime
 

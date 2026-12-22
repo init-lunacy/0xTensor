@@ -1,4 +1,4 @@
-#memory-open {display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;text-align:left;border-radius:9px}
+#memory-open {display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;text-align:left;border-radius:8px;background:var(--tint);font-size:13px}
 #memory-open:hover,.switch:hover {background:var(--hover)}
 #memory-badge {margin-left:auto;color:var(--accent);font-size:12px}
 #memory {width:min(486px,calc(100vw - 32px));max-height:85vh;overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--border);box-shadow:0 18px 80px #0002;border-radius:22px;padding:23px}

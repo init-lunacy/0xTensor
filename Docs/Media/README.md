@@ -2,6 +2,12 @@
 
 [Overview](../../README.md) · [Guides](../README.md)
 
+## iPhone companion in development
+
+[Scan instructions](pair-start.png) · [Mac comparison](pair-mac.png) · [iPhone comparison](pair-phone.png) · [Pairing guide](../Continuity.md#pair)
+
+These native captures use disposable fixtures. No live invitation, pairing secret or personal chat appears in them.
+
 ## Installation and chat in 4.0
 
 [Disk image layout](install-4.png) · [First launch](setup-4.png) · [Model browser](models-4.png) · [Building a chart](building-4.png) · [Finished chart](chart-4.png) · [Menu bar](menu-4.png)
@@ -22,7 +28,7 @@ The installer layout comes from the disk image builder. Discover shows public li
 
 ## Workspace gallery
 
-These screenshots show the 4.0 interface. **Model Studio** is the tuning workspace and **Max Plus** is the tuned profile.
+These screenshots show the older 4.0 release. The working tree retains **Max Plus** and retires **Model Studio**.
 
 Open any image at full resolution to read the controls. The conversation examples use fictional data in the native SwiftUI views. The comparison panel shows the actual output of a local simulation. The research proposal is an inactive example.
 
@@ -36,7 +42,7 @@ Open any image at full resolution to read the controls. The conversation example
 
 ## Model Studio
 
-[Model selection](../Studio.md) · [Autopilot](../Auto/Autopilot.md) · [Calibration](../Calibration.md)
+[Model selection](../../Archive/Research/Docs/Studio.md) · [Autopilot](../../Archive/Research/Docs/Auto/Autopilot.md) · [Calibration](../../Archive/Research/Docs/Calibration.md)
 
 <p align="center">
   <a href="model.jpg"><img src="model.jpg" width="375" alt="Model and engine preferences"></a>
@@ -64,4 +70,4 @@ Open any image at full resolution to read the controls. The conversation example
 
 These layouts use the [app icon artwork](../../Build/Artwork.swift) and native captures from the [workspace preview](../../Sources/MaxPlus/Application/PreviewDriver.swift) and [setup preview](../../Sources/MaxPlus/Application/ExperiencePreview.swift). The chat scenes used a separate set of sample conversations. The backgrounds, headings and window shadows are presentation artwork. The [1280 × 640 social preview](social.jpg) is available for repository settings.
 
-The [five-second loop](bloom.gif) renders the ten petals from [Bloom.swift](../../Sources/MaxPlus/Presence/Bloom.swift) at 20 frames per second. The README provides a [still image](../../Resources/Bloom.png) for viewers who prefer reduced motion.
+The [three-second loop](bloom.gif) shares the silhouette and hinge transform in [BloomPlate](../../Sources/MaxPlus/Components/BloomPlate.swift) with the native UI. The icon compiler renders one turn at 20 frames per second and holds the final pose. To regenerate it, run the commands in [Interface](../Interface.md#precision-bloom). The README provides a [still image](../../Resources/Bloom.png) for viewers who prefer reduced motion.

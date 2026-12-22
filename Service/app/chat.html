@@ -11,30 +11,33 @@
   * { box-sizing: border-box }
   :root {
     color-scheme: light dark;
-    --sidebar: 260px;
+    --rail: 226px;
+    --sidebar: var(--rail);
     --sidebar-duration: .22s;
     --bg: #fff;
     --side: #f9f9f9;
     --text: #171717;
-    --muted: #727272;
-    --link: #2563eb;
+    --muted: #64666a;
+    --link: #295a95;
+    --accent: var(--text);
+    --tint: light-dark(#e9edf1,#303337);
     --hover: #ececec;
     --bubble: #f1f1f1;
     --composer: #fff;
     --border: #e5e5e5;
-    --shadow: 0 8px 28px #00000012;
+    --shadow: 0 2px 8px #0000000a;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #212121;
-      --side: #181818;
+      --bg: #101112;
+      --side: #171819;
       --text: #ececec;
       --muted: #9b9b9b;
       --link: #60a5fa;
       --hover: #2b2b2b;
       --bubble: #303030;
-      --composer: #2f2f2f;
-      --border: #424242;
+      --composer: #1d1e20;
+      --border: #37383b;
       --shadow: 0 8px 28px #0005;
     }
   }
@@ -44,28 +47,33 @@
   button:disabled { cursor: default; opacity: .45 }
   svg { display: block }
 
-  aside { position: fixed; inset: 0 auto 0 0; z-index: 20; overflow-y: auto; width: 260px; padding: 12px 8px; background: var(--side); border-right: 1px solid var(--border); transition: transform var(--sidebar-duration) ease, visibility 0s }
-  .brand { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 10px; font-size: 17px; font-weight: 650; letter-spacing: -.02em }
-  .brand img { width: 19px; height: 19px }
+  aside { position: fixed; inset: 0 auto 0 0; z-index: 20; overflow-y: auto; width: var(--rail); padding: 12px 8px; background: var(--side); border-right: 1px solid var(--border); transition: transform var(--sidebar-duration) ease, visibility 0s }
+  .brand { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; font-size: 14px; font-weight: 650; letter-spacing: -.02em }
+  aside { display:flex; flex-direction:column; align-items:stretch; font-size:13px }
+  aside > * { flex-shrink:0 }
+  #recents { flex:1; align-content:start; padding-bottom:16px }
+  .utilities { position:sticky; bottom:0; padding-top:8px; border-top:1px solid var(--border); background:var(--side) }
+  button:focus-visible, summary:focus-visible { outline:2px solid var(--link); outline-offset:-2px }
+  .recent:focus-within { background:var(--hover) }
   #sidebar-close, #sidebar-open { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 9px; color: var(--muted) }
   #sidebar-close { margin-left: auto }
   #sidebar-open { position: fixed; top: 14px; left: 18px; z-index: 12; display: none }
   #sidebar-close:hover, #sidebar-open:hover { color: var(--text); background: var(--hover) }
-  #new-chat { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 9px; padding: 9px 10px; border-radius: 9px; text-align: left }
+  #new-chat { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 9px; text-align: left }
   #new-chat:hover { background: var(--hover) }
   #new-chat svg { width: 18px; height: 18px }
   .recent-label { margin: 22px 10px 7px; color: var(--muted); font-size: 12px; font-weight: 600 }
   .recent-label:has(+ #recents:empty) { display: none }
   #recents { display: grid; gap: 2px }
   .recent { position: relative; display: flex; align-items: center; width: 100%; border-radius: 9px; overflow: hidden }
-  .recent:hover, .recent.active { background: var(--hover) }
-  .recent-open { flex: 1; min-width: 0; padding: 8px 10px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap }
+  .recent:hover { background: var(--hover) }
+  .recent.active { background:var(--tint); font-weight:550 }
+  .recent-open { flex: 1; min-width: 0; padding: 5px 36px 5px 10px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap }
   .recent-delete { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--muted); opacity: 0; pointer-events: none }
-  .recent:hover .recent-open, .recent:focus-within .recent-open { padding-right: 38px }
   .recent:hover .recent-delete, .recent:focus-within .recent-delete { opacity: 1; pointer-events: auto }
   .recent-delete:hover { color: var(--text); background: var(--bubble) }
   @media (hover: none) {
-    .recent-open { padding-right: 38px }
+    .recent-open { min-height:40px }
     .recent-delete { opacity: 1; pointer-events: auto }
   }
 
@@ -73,7 +81,22 @@
   #credentials[hidden] { display: none }
   #api-key { width: 100%; margin-top: 6px; padding: 6px 8px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px }
 
-  main { min-height: 100vh; margin-left: var(--sidebar); transition: margin-left var(--sidebar-duration) ease }
+  #storage-origin, main > [role="status"]:not(:empty), #recovery:not(:empty) {
+    width:min(720px,calc(100% - 36px)); margin:0 auto; font-size:12px; overflow-wrap:anywhere
+  }
+  #storage-origin { padding-top:16px; color:var(--muted); text-align:center }
+  #storage-status:empty, #model-status:empty { display:none }
+  main > [role="status"]:not(:empty), #recovery section {
+    margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--bubble)
+  }
+  #recovery p { white-space:pre-wrap; margin:0 0 6px; max-height:8em; overflow:auto }
+  #recovery p:first-child {font-weight:600}
+  #recovery p:empty {display:none}
+  #recovery button {font-size:13px; padding:6px 8px; border-radius:7px; color:var(--link)}
+  #recovery button:hover {background:var(--hover)}
+  body.empty:has(#recovery section) #empty {display:none}
+  body.empty:has(#recovery section) #form {top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+  main { min-height: 100vh; min-height: 100dvh; margin-left: var(--sidebar); transition: margin-left var(--sidebar-duration) ease }
   #chat { width: min(760px, 100%); margin: auto; padding: 38px 20px 150px }
   #empty { position: fixed; top: calc(50% - 58px); left: calc(var(--sidebar) + (100vw - var(--sidebar)) / 2); transform: translateX(-50%); font-size: 25px; font-weight: 600; letter-spacing: -.025em; transition: left var(--sidebar-duration) ease }
   .message { margin: 28px 0; overflow-wrap: anywhere }
@@ -103,8 +126,11 @@
   .copy-code, .copy-markdown { display: grid; place-items: center; width: 34px; height: 34px; flex: none; padding: 6px; border-radius: 20px; color: var(--muted) }
   .copy-code:hover, .copy-markdown:hover { color: var(--text); background: var(--hover) }
   .copy-markdown[hidden] { display: none }
-  .waiting { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--text); border-radius: 50%; animation: spin .8s linear infinite }
-  @keyframes spin { to { transform: rotate(360deg) } }
+  .waiting { width:40px; height:16px; color:var(--text); background:radial-gradient(circle, currentColor 1.25px, transparent 1.5px) 0 0/5px 5px }
+  @media (prefers-reduced-motion:no-preference) {
+    .waiting:not([hidden]) { mask:linear-gradient(90deg,#0004 25%,#000 50%,#0004 75%) 100% 0/240% 100%; animation:sweep 1.45s ease-in-out infinite }
+    @keyframes sweep { to {mask-position:-70% 0} }
+  }
   details { margin-bottom: 12px; color: var(--muted); font-size: 14px }
   summary { width: fit-content; cursor: pointer; user-select: none; font-weight: 500 }
   .reasoning { max-height: 300px; overflow-y: auto; margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--border); white-space: pre-wrap }
@@ -146,7 +172,7 @@
   .effort-chevron { position: absolute; right: 10px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); pointer-events: none }
   select { appearance: none; padding: 0; border: 0; outline: 0; background: transparent; cursor: pointer }
   #effort { padding-right: 18px }
-  #send { width: 34px; height: 34px; flex: none; border-radius: 50%; color: var(--bg); background: var(--text); font-size: 17px }
+  #send { display:grid; place-items:center; padding:0; width: 34px; height: 34px; flex: none; border-radius: 50%; color: var(--bg); background: var(--text); font-size: 17px }
   #send:disabled { color: var(--muted); background: var(--hover) }
   #mobile-header, #scrim { display: none }
 
@@ -171,8 +197,10 @@
     #menu, #mobile-new { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px }
     #menu:hover, #mobile-new:hover { background: var(--hover) }
     #mobile-header .brand { padding: 0; font-size: 16px }
-    #chat { padding: 66px 16px 140px }
-    #empty { top: calc(50% - 58px); left: 50%; font-size: 23px }
+    main { padding-top:52px }
+    #storage-origin { padding-top:6px; line-height:1.3 }
+    #chat { padding: 14px 16px 140px }
+    #empty { left:50% }
     form { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100% - 16px) }
     textarea { max-height: 140px }
   }
@@ -184,17 +212,21 @@
   @media (prefers-reduced-motion: reduce) {
     :root { --sidebar-duration: 0s }
   }
-  :root {--link:light-dark(#006d61,#79dec2);--accent:light-dark(#046d5b,#93e0c7);--tint:light-dark(#e2f4ee,#20433a);--bg:light-dark(#fefefd,#181a1b);--side:light-dark(#f6f6f3,#121414)}
   #empty {width:max-content;max-width:95%;display:grid;gap:7px;text-align:center;top:calc(50% - 76px);font-size:30px}
-  .model-name {font-size:13px;letter-spacing:.01em;color:var(--accent);font-weight:550}
-  form {flex-wrap:wrap;gap:7px;padding:12px 14px;border-radius:24px}
+  @media(max-width:720px) {
+    #empty { top:calc(50% - 54px) }
+    #empty .model-name, body.typing #empty { display:none }
+    body.typing #form, body.empty.typing:has(#recovery section) #form { top:auto; bottom:calc(8px + var(--keyboard)); max-height:var(--available); overflow-y:auto }
+  }
+  .model-name {display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;letter-spacing:.01em;color:var(--accent);font-weight:550}
+  form {flex-wrap:wrap;gap:7px;padding:12px 14px;border-radius:17px}
   .composer {order:-1;flex-basis:100%;padding:0 5px}
   body.empty .composer {flex-basis:100%}
   .toolbar {margin-left:auto}
-  #send:not(:disabled) {background:var(--accent)}
-  #web {display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:14px;border-radius:17px;color:var(--muted)}
-  #web:hover {background:var(--hover)}
-  #web[aria-pressed=true] {background:var(--tint);color:var(--accent)}
+  #send.stopping path, #send:not(.stopping) rect { display:none }
+  #send:not(:disabled):active { transform:scale(.94) }
+  #send, .recent, #new-chat, #memory-open { transition:background-color .14s,transform .14s }
+  #form:focus-within { border-color:color-mix(in srgb,var(--text) 38%,var(--border)) }
   #webinfo {order:-1;flex:1 0 100%;font-size:12px;padding:0 5px;color:var(--accent)}
   #webinfo[hidden] {display:none}
   .actions {color:var(--accent);font-size:13px;overflow-wrap:anywhere;margin:0 0 10px}
@@ -203,15 +235,22 @@
   .links a {font-size:12px;color:var(--link);background:var(--tint);padding:4px 9px;border-radius:8px;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
   .links a:hover {text-decoration:underline}
 
-  #web:focus-visible, #effort:focus-visible {outline:2px solid var(--accent)}
-  @media(max-width:420px){.effort>span {display:none}form{padding:10px 8px;gap:2px} #web {padding:6px}}
+  @media(max-width:420px){.effort>span {display:none}form{padding:10px 8px;gap:2px}}
   @media(prefers-reduced-motion:reduce){* {transition:none!important}}
 </style>
 <link rel="stylesheet" href="/controls.css">
 
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <path id="petal" d="M-5-19C-18-34-8-78 10-83C23-87 27-68 20-50C15-35 5-19-5-19Z"/>
+      <g id="bloom" fill="currentColor">
+        <use href="#petal" transform="rotate(0)"/><use href="#petal" transform="rotate(36)"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(108)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(252)"/><use href="#petal" transform="rotate(288)"/><use href="#petal" transform="rotate(324)"/>
+      </g>
+    </defs>
+  </svg>
 <aside id="sidebar">
   <div class="brand">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 13l4-7m0 12L15 4m-2 15 7-12m-1 12 3-5"/></svg>
+    <svg width="18" height="18" viewBox="-84 -84 168 168" aria-hidden="true"><use href="#bloom"/></svg>
     0xTensor
     <button id="sidebar-close" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" aria-controls="sidebar" aria-expanded="true">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m7-12-3 3 3 3"/></svg>
@@ -221,12 +260,14 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6"/><path d="M18 2v8M14 6h8"/></svg>
     New chat
   </button>
-  <button type="button" id="memory-open" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4z"/><path d="M9 8h6m-6 4h4"/></svg>Memory<span id="memory-badge"></span></button>
   <div class="recent-label">Recents</div>
   <nav id="recents" aria-label="Recent chats"></nav>
   <label id="credentials" hidden>This server needs an API key
     <input id="api-key" type="password" autocomplete="off" spellcheck="false" aria-label="API key">
   </label>
+  <div class="utilities">
+    <button type="button" id="memory-open" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4z"/><path d="M9 8h6m-6 4h4"/></svg>Memory<span id="memory-badge"></span></button>
+  </div>
 </aside>
 <button id="sidebar-open" type="button" aria-label="Open sidebar" title="Open sidebar" aria-controls="sidebar" aria-expanded="false">
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m4-12 3 3-3 3"/></svg>
@@ -234,10 +275,10 @@
 <div id="scrim"></div>
 <header id="mobile-header">
   <button id="menu" type="button" aria-label="Open sidebar" aria-controls="sidebar" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <div class="brand">0xTensor</div>
+  <div class="brand"><svg width="18" height="18" viewBox="-84 -84 168 168" aria-hidden="true"><use href="#bloom"/></svg>0xTensor</div>
   <button id="mobile-new" type="button" aria-label="New chat"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6"/><path d="M18 2v8M14 6h8"/></svg></button>
 </header>
-<main><div id="chat"></div></main>
+<main><p id="storage-status" role="status"></p><p id="storage-origin"></p><p id="model-status" role="status"></p><div id="recovery" aria-label="Unfinished submissions"></div><div id="chat"></div></main>
 <form id="form">
   <button id="scroll-bottom" type="button" hidden aria-label="Jump to latest message">&#8595; Jump to latest</button>
   <button id="attach" type="button" aria-label="Add images or PDFs" title="Add images or PDFs">
@@ -246,7 +287,7 @@
   <input id="file-input" type="file" accept="image/*,application/pdf" multiple hidden>
   <div class="composer">
     <div id="attachments" aria-label="Attachments"></div>
-    <textarea id="input" rows="1" placeholder="Ask anything or attach an image or PDF" autofocus></textarea>
+    <textarea id="input" rows="1" aria-label="Message 0xTensor" placeholder="Message 0xTensor"></textarea>
   </div>
   <div id="webinfo" hidden></div>
   <label id="mode-box" title="Select tools for this message">
@@ -265,7 +306,12 @@
       </select>
       <svg class="effort-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
     </label>
-    <button id="send" aria-label="Send">&#8593;</button>
+    <button id="send" aria-label="Send">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 20V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>
+      </svg>
+    </button>
   </div>
 </form>
 
@@ -378,6 +424,12 @@
   let messages = [];
   let attachments = [];
   let controller;
+  let validating = false;
+  let modelMetadata = null;
+  let modelRequest = 0;
+  const recoveryKey = 'splash-recovery-v1';
+  let failedSubmissions = [];
+  let restoredSubmission = null;
   let followResponse = false;
   // Until /v1/models says otherwise; a text-only model takes no images and no PDFs.
   let imagesAccepted = true;
@@ -398,22 +450,45 @@
 
   // What the served model takes, as /v1/models reports it: images and PDFs or
   // text alone, what a request may carry, and the efforts it tells apart.
+  function modelSignature(model) {
+    return JSON.stringify(model && [model.id, model.binding, model.input_modalities, model.limits, model.reasoning]);
+  }
+
+  function modelName(model) {
+    return model?.id || 'This server’s model';
+  }
+
   async function loadModel() {
+    const request = ++modelRequest;
     try {
-      const response = await fetch('v1/models', {headers: authorization()});
+      const response = await fetch('v1/models', {headers: authorization(), cache: 'no-store'});
+      if (request !== modelRequest) return false;
       askForKeyIfUnauthorized(response);
-      if (!response.ok) return;
-      const model = (await response.json()).data?.[0];
-      const modalities = model?.input_modalities;
-      if (!Array.isArray(modalities)) return;
-      imagesAccepted = modalities.includes('image');
-      pdfsAccepted = modalities.includes('pdf');
+      if (!response.ok) throw new Error('Model metadata unavailable');
+      let model = (await response.json()).data?.[0];
+      if (request !== modelRequest) return false;
+      if (!model || (!Array.isArray(model.input_modalities) && !(typeof model.id === 'string' && model.id))) throw new Error('Model metadata unavailable');
+      // Older local text hosts report only an ID. Do not infer file or effort support.
+      model = {...model, input_modalities: model.input_modalities ?? ['text'],
+        reasoning: model.reasoning ?? {thinks: null, efforts: []}};
+      if (!model.input_modalities.includes('text') || !Array.isArray(model.reasoning.efforts)) throw new Error('Model metadata unavailable');
+      const changed = modelMetadata && modelSignature(modelMetadata) !== modelSignature(model);
+      modelMetadata = model;
+      imagesAccepted = model.input_modalities.includes('image');
+      pdfsAccepted = model.input_modalities.includes('pdf');
       limits = model.limits ?? null;
       attach.hidden = !imagesAccepted && !pdfsAccepted;
-      attachments = attachments.filter(attachment => takes(attachment.type));
-      renderAttachments();
       showEfforts(model.reasoning);
-    } catch { /* The server still rejects input the model cannot take. */ }
+      renderAttachments();
+      $('#model-status').textContent = changed
+        ? `Model or runtime changed to ${modelName(model)}. Review files and thinking effort before sending.` : '';
+      return true;
+    } catch {
+      if (request !== modelRequest) return false;
+      modelMetadata = null;
+      $('#model-status').textContent = 'Model metadata unavailable. Draft kept; try again when the server is ready.';
+      return false;
+    }
   }
 
   function effortTitle(value) {
@@ -426,12 +501,12 @@
   // takes no effort, and the menu hides. Until the server answers, the
   // markup's Auto and Off.
   function showEfforts(reasoning) {
-    thinking.hidden = reasoning.thinks === null;
+    thinking.hidden = reasoning.thinks === null && !chosenEffort;
     const auto = reasoning.thinks === false ? 'Off' : null;
     const choices = thinking.hidden ? [] : [
       ['', auto ? `Auto (${auto})` : 'Auto'],
       ...[...reasoning.efforts].reverse().map(value => [value, effortTitle(value)]),
-      ['none', 'Off'],
+      ...(reasoning.thinks === null ? [] : [['none', 'Off']]),
     ];
     effort.replaceChildren(...choices.map(([value, title]) => {
       const option = document.createElement('option');
@@ -442,9 +517,15 @@
     selectEffort();
   }
 
-  // The effort picked last where the menu offers it, else Auto.
+  // Preserve an unavailable choice visibly until the user chooses another.
   function selectEffort() {
-    effort.value = [...effort.options].some(option => option.value === chosenEffort) ? chosenEffort : '';
+    if (![...effort.options].some(option => option.value === chosenEffort) && chosenEffort) {
+      const option = document.createElement('option');
+      option.value = chosenEffort;
+      option.textContent = `${effortTitle(chosenEffort)} (unavailable — choose another)`;
+      effort.append(option);
+    }
+    effort.value = chosenEffort;
   }
 
   function storageGet(key) {
@@ -459,7 +540,117 @@
       localStorage.setItem(key, value);
       return true;
     }
-    catch { /* Chat still works if browser storage is full or disabled. */ return false; }
+    catch {
+      $('#storage-status').textContent = 'Browser storage is full or unavailable. Changes remain in this tab only; keep it open to recover them.';
+      return false;
+    }
+  }
+
+  // Recovery stays separate from chat history and from the draft being typed.
+  // A pending send is checkpointed before POST; reload never repeats its effects.
+  function checkpoint() {
+    const state = {version: 1, origin: location.origin, activeId,
+      draft: {text: input.value, attachments, mode: mode.value, effort: chosenEffort,
+        restoredSubmission, context: controller ? messages.slice(0, -1) : messages},
+      failed: failedSubmissions};
+    try { storageSet(recoveryKey, JSON.stringify(state)); }
+    catch { $('#storage-status').textContent = 'Recovery could not be saved. Keep this tab open.'; }
+  }
+
+  function recoverAttachments(items) {
+    return Array.isArray(items) ? items.filter(item => item && typeof item.type === 'string').map(item => {
+      const available = typeof item.url === 'string' &&
+        (item.type === 'application/pdf' ? item.url.startsWith('data:application/pdf;base64,') :
+          item.type.startsWith('image/') && item.url.startsWith('data:image/'));
+      return {...item, url: available ? item.url : null, error: !available || Boolean(item.error)};
+    }) : [];
+  }
+
+  function restoreRecovery() {
+    try {
+      const state = JSON.parse(storageGet(recoveryKey));
+      if (state?.version !== 1 || state.origin !== location.origin) return;
+      const conversation = conversations.find(item => item.id === state.activeId);
+      if (conversation) { activeId = conversation.id; messages = conversation.messages; }
+      if (state.draft && typeof state.draft.text === 'string') {
+        input.value = state.draft.text;
+        attachments = recoverAttachments(state.draft.attachments);
+        if (descriptions[state.draft.mode] !== undefined) setMode(state.draft.mode);
+        chosenEffort = typeof state.draft.effort === 'string' ? state.draft.effort : '';
+        selectEffort();
+      }
+      failedSubmissions = Array.isArray(state.failed) ? state.failed.filter(item =>
+        typeof item?.id === 'string' && typeof item.text === 'string' && Array.isArray(item.context))
+        .filter(item => descriptions[item.mode] !== undefined && typeof item.effort === 'string')
+        .map(item => ({...item, attachments: recoverAttachments(item.attachments),
+          error: item.error || 'Interrupted before completion; outcome unknown.'})) : [];
+      if (Array.isArray(state.draft?.context)) {
+        messages = state.draft.context.map(cleanMessage).filter(Boolean);
+        if (conversation && JSON.stringify(messages) !== JSON.stringify(conversation.messages)) activeId = null;
+      }
+      if (failedSubmissions.some(item => item.id === state.draft?.restoredSubmission)) restoredSubmission = state.draft.restoredSubmission;
+    } catch { $('#storage-status').textContent = 'Saved recovery could not be read. Existing storage was left intact.'; }
+    renderAttachments();
+    renderRecovery();
+    resize();
+  }
+
+  function renderRecovery() {
+    const panel = $('#recovery');
+    panel.replaceChildren();
+    for (const item of failedSubmissions) {
+      const row = document.createElement('section');
+      const label = document.createElement('p');
+      label.textContent = `Unfinished · ${modelName(item.model)} · ${item.mode} · thinking ${item.effort || 'Auto'} · ${item.error || 'Sending; outcome unknown until completion'}`;
+      const text = document.createElement('p');
+      text.textContent = item.text;
+      const files = document.createElement('p');
+      files.textContent = item.attachments.map(file => `${file.name || file.type}${file.url ? '' : ' (unavailable — remove or reattach)'}`).join(', ');
+      const partial = document.createElement('p');
+      partial.textContent = item.partial ? `Incomplete answer (excluded from future prompts): ${item.partial}` : '';
+      const restore = document.createElement('button');
+      restore.type = 'button';
+      restore.textContent = 'Restore for review and retry';
+      restore.disabled = Boolean(controller || validating);
+      restore.onclick = () => {
+        if (controller || validating) return;
+        if (input.value || attachments.length) {
+          $('#model-status').textContent = 'Keep or clear the current draft before restoring this submission.';
+          return;
+        }
+        if (!window.confirm(`Restore this ${item.mode} submission to ${modelName(item.model)}? A retry can repeat tool actions. Nothing is sent until you choose Send.`)) return;
+        // Preserve the original context as well as its destinations; partial output never enters it.
+        const original = conversations.find(conversation => conversation.id === item.activeId);
+        // A retry from an older point forks rather than overwriting later successful turns.
+        const sameContext = original && JSON.stringify(original.messages) === JSON.stringify(item.context);
+        activeId = sameContext ? item.activeId : null;
+        messages = item.context.map(cleanMessage).filter(Boolean);
+        input.value = item.text;
+        attachments = item.attachments.map(file => ({...file}));
+        restoredSubmission = item.id;
+        chosenEffort = item.effort;
+        renderChat();
+        setMode(item.mode);
+        selectEffort();
+        renderAttachments();
+        resize();
+        checkpoint();
+        focusComposer();
+      };
+      const discard = document.createElement('button');
+      discard.type = 'button';
+      discard.textContent = 'Remove recovery';
+      discard.disabled = Boolean(controller || validating);
+      discard.onclick = () => {
+        if (controller || validating || !window.confirm('Remove this saved recovery?')) return;
+        failedSubmissions = failedSubmissions.filter(value => value !== item);
+        if (restoredSubmission === item.id) restoredSubmission = null;
+        checkpoint();
+        renderRecovery();
+      };
+      row.append(label, text, files, partial, restore, discard);
+      panel.append(row);
+    }
   }
 
   // What a message says in place of an image or a PDF that isn't kept.
@@ -775,16 +966,37 @@
   }
 
   function renderChat() {
-    setMode("local");
     chat.replaceChildren();
     document.body.classList.toggle('empty', !messages.length);
     if (!messages.length) {
       const empty = document.createElement('div');
       empty.id = 'empty';
-      empty.innerHTML = '<span class="model-name">0xTensor</span>How can I help?';
+      empty.innerHTML = '<span class="model-name"><svg width="18" height="18" viewBox="-84 -84 168 168" aria-hidden="true"><use href="#bloom"/></svg>0xTensor</span>How can I help?';
       chat.append(empty);
-    } else messages.forEach(message => addMessage(message));
+      scrollTo({top: 0, behavior: 'instant'});
+      return;
+    }
+    messages.forEach(message => addMessage(message));
     scrollToLatest();
+  }
+
+  // Safari pans the visual viewport when the software keyboard appears.
+  function fitKeyboard() {
+    const viewport = window.visualViewport;
+    const typing = mobileLayout.matches && viewport.scale === 1 && innerHeight - viewport.height > 100;
+    document.body.classList.toggle('typing', typing);
+    if (!typing) return;
+    const inset = Math.max(0, innerHeight - viewport.height - viewport.offsetTop);
+    form.style.setProperty('--keyboard', `\${inset}px`);
+    form.style.setProperty('--available', `\${Math.max(80, viewport.height - 64)}px`);
+  }
+  window.visualViewport?.addEventListener('resize', fitKeyboard);
+  window.visualViewport?.addEventListener('scroll', fitKeyboard);
+
+  function focusComposer() {
+    if (!mobileLayout.matches && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      input.focus({preventScroll: true});
+    }
   }
 
   function renderRecents() {
@@ -795,6 +1007,7 @@
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'recent-open';
+      if (conversation.id === activeId) open.setAttribute('aria-current', 'page');
       open.textContent = conversation.title;
       open.title = conversation.title;
       open.disabled = Boolean(controller);
@@ -813,7 +1026,7 @@
   }
 
   function deleteChat(id) {
-    if (controller) return;
+    if (controller || validating) return;
     const conversation = conversations.find(item => item.id === id);
     if (!conversation || !window.confirm(`Delete chat "${conversation.title}"? This cannot be undone.`)) return;
     conversations = conversations.filter(conversation => conversation.id !== id);
@@ -822,29 +1035,35 @@
   }
 
   function newChat() {
-    if (controller) return;
+    if (controller || validating) return;
+    restoredSubmission = null;
     activeId = null;
     messages = [];
-    clearAttachments();
+    // Navigation carries the current draft, including pending file reads.
+    if (!input.value && !attachments.length) setMode('local');
     document.body.classList.remove('menu-open');
     updateSidebar();
     renderChat();
     renderRecents();
-    input.focus({preventScroll: true});
+    checkpoint();
+    focusComposer();
   }
 
   function openChat(id) {
-    if (controller) return;
+    if (controller || validating) return;
     const conversation = conversations.find(item => item.id === id);
     if (!conversation) return;
+    restoredSubmission = null;
     activeId = id;
     messages = conversation.messages;
-    clearAttachments();
+    // Navigation carries the current draft, including pending file reads.
+    if (!input.value && !attachments.length) setMode('local');
     document.body.classList.remove('menu-open');
     updateSidebar();
     renderChat();
     renderRecents();
-    input.focus({preventScroll: true});
+    checkpoint();
+    focusComposer();
   }
 
   function persist(firstPrompt) {
@@ -890,8 +1109,9 @@
       item.className = pdf ? 'attachment pdf' : 'attachment';
       const name = attachment.name || (pdf ? 'Attached PDF' : 'Attached image');
       const limit = overLimit(attachment);
-      item.title = limit ? `${name} is larger than the model’s ${size(limit)} limit` : name;
-      const status = attachment.error ? 'Read failed' : limit ? 'Too large' : null;
+      item.title = limit !== null ? `${name} is larger than the model’s ${size(limit)} limit` : name;
+      const status = attachment.error ? 'Unavailable — reattach' : !takes(attachment.type) ? 'Unsupported — remove or change model' : limit !== null ? 'Too large' : null;
+      if (status) item.title = `${name}: ${status}`;
       let preview;
       if (pdf) {
         preview = fileChip('attachment-file', name, status ?? size(attachment.bytes), Boolean(status));
@@ -913,6 +1133,7 @@
       remove.addEventListener('click', () => {
         attachments = attachments.filter(value => value !== attachment);
         renderAttachments();
+        checkpoint();
       });
       item.append(preview, remove);
       attachmentsBox.append(item);
@@ -947,38 +1168,39 @@
     });
   }
 
-  // Attaches the images and PDFs the model takes, read in the order chosen;
-  // one over its limit stays unread, to be taken off.
+  // Keep selected files in order, including unsupported files, so changing
+  // the model never discards input. Readers update only their own stable entries.
   async function addFiles(files) {
-    const taken = Array.from(files).filter(file => takes(file.type));
+    const taken = Array.from(files).filter(file => file.type === 'application/pdf' || file.type.startsWith('image/'));
     if (!taken.length) return;
     // Readers update stable entries, even if rollback moves them to a new draft.
     const selected = taken.map(file => ({name: file.name, type: file.type, bytes: file.size, url: null, error: false}));
     attachments.push(...selected);
     renderAttachments();
+    checkpoint();
     await Promise.all(taken.map(async (file, index) => {
       const attachment = selected[index];
-      if (overLimit(attachment)) return;
+      // Read even over-limit files so a later compatible model can use them.
       try {
         attachment.url = await readFile(file);
       } catch {
         attachment.error = true;
       }
-      if (attachments.includes(attachment)) renderAttachments();
+      if (attachments.includes(attachment)) { renderAttachments(); checkpoint(); }
     }));
   }
 
   function canSend() {
     return Boolean(input.value.trim() || attachments.length) &&
-      attachments.every(attachment => attachment.url && !overLimit(attachment));
+      attachments.every(attachment => attachment.url && !attachment.error && takes(attachment.type) && overLimit(attachment) === null);
   }
 
   function updateComposer() {
-    send.disabled = !controller && !canSend();
+    send.disabled = !controller && (validating || !canSend());
   }
 
   function setRunning(running) {
-    send.textContent = running ? '\u25a0' : '\u2191';
+    send.classList.toggle('stopping', running);
     send.setAttribute('aria-label', running ? 'Stop' : 'Send');
     effort.disabled = running; mode.disabled = running; $('#memory-open').disabled=running;
     attach.disabled = running;
@@ -986,6 +1208,7 @@
     $('#mobile-new').disabled = running;
     renderRecents();
     updateComposer();
+    renderRecovery();
   }
 
   function consume(event, assistant, box) {
@@ -1044,9 +1267,50 @@
   }
 
   async function complete() {
-    if (controller || !canSend()) return;
+    if (controller || validating || !canSend()) return;
+    const intendedModel = modelMetadata;
+    const draftBefore = JSON.stringify([input.value, attachments, mode.value, chosenEffort, activeId]);
+    validating = true;
+    updateComposer();
+    const fresh = await loadModel();
+    validating = false;
+    updateComposer();
+    if (!fresh) return;
+    if (modelSignature(intendedModel) !== modelSignature(modelMetadata) ||
+        draftBefore !== JSON.stringify([input.value, attachments, mode.value, chosenEffort, activeId])) {
+      $('#model-status').textContent = `Destination, runtime or draft changed. Review ${modelName(modelMetadata)}, files and thinking effort, then choose Send again.`;
+      return;
+    }
+    if (!canSend()) return;
+    const reasoning = modelMetadata.reasoning;
+    if (chosenEffort && (reasoning.thinks === null ||
+        chosenEffort !== 'none' && !reasoning.efforts.includes(chosenEffort))) {
+      $('#model-status').textContent = 'Thinking effort is unavailable. Choose an offered effort before sending.';
+      return;
+    }
+    if (messages.some(message => Array.isArray(message.content) && message.content.some(part => {
+      if (part.type !== 'image_url' && part.type !== 'file') return false;
+      const type = part.type === 'file' ? 'application/pdf' : 'image/unknown';
+      const data = part.file?.file_data || part.image_url?.url || '';
+      const encoded = data.split(',')[1] || '';
+      const bytes = encoded.length * 3 / 4 - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0);
+      return !takes(type) || overLimit({type, bytes}) !== null;
+    }))) {
+      $('#model-status').textContent = 'Files in this conversation exceed this model’s inputs or limits. Change model or start a new chat.';
+      return;
+    }
+    if (restoredSubmission) {
+      const original = failedSubmissions.find(item => item.id === restoredSubmission);
+      if (original && modelSignature(original.model) !== modelSignature(modelMetadata) &&
+          !window.confirm(`The original destination was ${modelName(original.model)} on an earlier runtime or capability set. Send using the current ${modelName(modelMetadata)} runtime instead?`)) return;
+    }
     const text = input.value.trim();
     const pendingAttachments = attachments;
+    const pending = {id: restoredSubmission || chatId(), activeId, text, attachments: pendingAttachments,
+      mode: mode.value, effort: chosenEffort, model: modelMetadata, context: messages.slice(), partial: ''};
+    failedSubmissions = failedSubmissions.filter(item => item.id !== pending.id);
+    failedSubmissions.push(pending);
+    restoredSubmission = null;
     const pendingNote = mode.value==='local'&&readMemory().enabled?noteRequest(text):'';
     const content = pendingAttachments.length ? [
       ...(text ? [{type: 'text', text}] : []),
@@ -1058,6 +1322,7 @@
     attachments = [];
     renderAttachments();
     resize();
+    checkpoint();
     document.body.classList.remove('empty');
     $('#empty')?.remove();
     messages.push({role: 'user', content});
@@ -1072,7 +1337,7 @@
       const response = await fetch('v1/chat/completions', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', ...authorization()},
-        body: JSON.stringify({mode:mode.value,memory:recallData(),messages:requestMessages(), stream: true, stream_options: {include_usage: true}, ...(effort.value ? {reasoning_effort: effort.value} : {})}),
+        body: JSON.stringify({...(modelMetadata.id ? {model: modelMetadata.id} : {}), ...(modelMetadata.binding ? {model_binding: modelMetadata.binding} : {}),mode:pending.mode,memory:recallData(),messages:requestMessages(), stream: true, stream_options: {include_usage: true}, ...(pending.effort ? {reasoning_effort: pending.effort} : {})}),
         signal: controller.signal
       });
       askForKeyIfUnauthorized(response);
@@ -1087,6 +1352,7 @@
         const events = buffer.split(/\r?\n\r?\n/);
         buffer = events.pop();
         events.forEach(event => { doneEvent ||= consume(event, assistant, box); });
+        pending.partial = assistant.content;
         if (done) break;
       }
       if (buffer) doneEvent ||= consume(buffer, assistant, box);
@@ -1098,29 +1364,26 @@
         assistant.saved=saveNote(pendingNote)?'Note saved':'Note not saved · check storage';
         showTools(box,assistant);
       }
-      messages.push(assistant); setMode("local");
+      messages.push(assistant);
+      if (!input.value && !attachments.length) setMode("local");
+      failedSubmissions = failedSubmissions.filter(item => item !== pending);
       persist(text || pendingAttachments[0]?.name || 'Image');
     } catch (error) {
       messages.pop();
       userBox.remove();
       box.remove();
       if (!messages.length) renderChat();
-      if (input.value === '') input.value = text;
-      // Restore the submitted entries alongside the next draft's pending reads.
-      attachments.unshift(...pendingAttachments);
-      renderAttachments();
-      resize();
-      if (error.name !== 'AbortError') {
-        const note = addMessage({role: 'assistant', content: error.message});
-        note.classList.add('error');
-      }
+      pending.error = error.name === 'AbortError' ? 'Stopped; outcome unknown. Review before retrying.' : error.message;
+      pending.partial = assistant.content;
+      renderRecovery();
     } finally {
       box.querySelector('details.model-thinking')?.removeAttribute('open');
       followResponse = false;
       controller = undefined;
       setRunning(false);
+      checkpoint();
       updateScrollState();
-      input.focus({preventScroll: true});
+      focusComposer();
     }
   }
 
@@ -1128,6 +1391,7 @@
   effort.addEventListener('change', () => {
     chosenEffort = effort.value;
     storageSet(effortKey, effort.value);
+    checkpoint();
   });
   attach.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', () => {
@@ -1135,16 +1399,18 @@
     fileInput.value = '';
   });
   input.addEventListener('paste', event => {
-    // What the model doesn't take pastes as the browser pastes it.
+    // Keep pasted files visible even when the current model cannot accept them.
     const files = Array.from(event.clipboardData?.items || [])
-      .filter(item => takes(item.type))
+      .filter(item => item.type === 'application/pdf' || item.type.startsWith('image/'))
       .map(item => item.getAsFile())
       .filter(Boolean);
     if (!files.length) return;
     if (!event.clipboardData.getData('text/plain')) event.preventDefault();
     addFiles(files).catch(console.error);
   });
-  input.addEventListener('input', () => { resize(); updateComposer(); });
+  input.addEventListener('input', () => { resize(); updateComposer(); checkpoint(); });
+  window.addEventListener('focus', () => { if (!controller && !validating) loadModel(); });
+  window.addEventListener('pagehide', checkpoint);
   input.addEventListener('keydown', event => {
     // Safari can end composition before the confirming Enter keydown.
     if (event.isComposing || event.keyCode === 229) return;
@@ -1174,8 +1440,13 @@
 <script src="/controls.js"></script>
 <script>
   updateSidebar();
+  restoreRecovery();
   renderChat();
   renderRecents();
+  focusComposer();
+  $('#storage-origin').textContent = `Saved in this browser · ${location.origin}`;
+  $('#storage-origin').title = 'Changing the scheme, host or port opens a separate chat history.';
+  mode.addEventListener('change', checkpoint);
   updateComposer();
   loadModel();
 </script>

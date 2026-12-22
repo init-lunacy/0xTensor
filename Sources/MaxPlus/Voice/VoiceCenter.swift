@@ -11,18 +11,37 @@ import Speech
     var endpoint: String { didSet { defaults.set(endpoint, forKey: "voice.endpoint") } }
     var model: String { didSet { defaults.set(model, forKey: "voice.model") } }
     var localVoice: String { didSet { defaults.set(localVoice, forKey: "voice.localVoice") } }
+    let transcription: TranscriptionService
+    @ObservationIgnored private var finishInput: (() -> Void)?
     private(set) var listening = false
     private(set) var speaking = false
     private(set) var preparing = false
     var issue: String?
     private(set) var transcript = ""
-    private(set) var memoryConstrained = false
+    @ObservationIgnored private(set) var systemPressure: DispatchSource.MemoryPressureEvent = .normal
+    @ObservationIgnored private var recordingKind: TranscriptionPlan.Kind?
     var active: Bool { listening || speaking || preparing }
     var voices: [AVSpeechSynthesisVoice] {
         AVSpeechSynthesisVoice.speechVoices().sorted { ($0.language, $0.name) < ($1.language, $1.name) }
     }
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
+    @ObservationIgnored private var inputLevel: VoiceLevel?
+    @ObservationIgnored private var speechID: ObjectIdentifier?
+    @ObservationIgnored private var lastWord: TimeInterval?
+
+    /// System speech exposes word boundaries, not samples. Keep that fallback event-driven.
+    func level() -> Double {
+        if listening { return inputLevel?.value ?? 0 }
+        guard speaking else { return 0 }
+        if let player {
+            player.updateMeters()
+            return VoiceLevel.scaled(decibels: player.averagePower(forChannel: 0))
+        }
+        guard let lastWord else { return 0 }
+        return max(0, 1 - (ProcessInfo.processInfo.systemUptime - lastWord) / 0.28)
+    }
+
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var deadline: Task<Void, Never>?
@@ -35,6 +54,7 @@ import Speech
     override convenience init() { self.init(defaults: .standard) }
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        transcription = TranscriptionService(defaults)
         provider = defaults.string(forKey: "voice.provider") ?? "system"
         voiceID = defaults.string(forKey: "voice.id") ?? ""
         speed = defaults.object(forKey: "voice.speed") as? Double ?? 1
@@ -47,25 +67,46 @@ import Speech
             eventMask: [.normal, .warning, .critical], queue: .main)
         pressureSource = pressure
         pressure.setEventHandler { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self, let flags = pressureSource?.data else { return }
-                memoryConstrained = flags.contains(.warning) || flags.contains(.critical)
-                if memoryConstrained && (listening || preparing || (speaking && provider != "system")) {
-                    stop()
-                    issue =
-                        "Voice stopped to ease unified-memory pressure. System read aloud remains available."
-                }
+            // Dispatch data is valid during the source callback. This source runs on main.
+            MainActor.assumeIsolated {
+                guard let self, let flags = self.pressureSource?.data else { return }
+                self.updatePressure(flags)
             }
         }
         pressure.resume()
     }
 
+    func dictationLimit(pressure: String?, thermal: String?) -> String? {
+        VoicePolicy.limit(for: transcription.kind, system: systemPressure, pressure: pressure, thermal: thermal)
+    }
+
+    func updatePressure(_ flags: DispatchSource.MemoryPressureEvent) {
+        systemPressure = flags
+        guard flags.contains(.warning) || flags.contains(.critical) else { return }
+        // The only helper that can be preparing without a recording is Nano.
+        let kind = transcription.runningKind ?? .nano
+        if VoicePolicy.limit(for: kind, system: flags, pressure: nil, thermal: nil) != nil {
+            transcription.cancel()
+        }
+        guard listening || preparing || (speaking && provider != "system"),
+              let reason = VoicePolicy.limit(for: recordingKind, system: flags, pressure: nil, thermal: nil)
+        else { return }
+        let isDictation = recordingKind != nil
+        stop()
+        issue = isDictation ? reason : "Local voice paused under memory pressure. System voices are available."
+    }
+
     func stop() {
         generation = UUID()
+        recordingKind = nil
+        finishInput = nil
         work?.cancel()
         work = nil
         deadline?.cancel()
         deadline = nil
+        speechID = nil
+        lastWord = nil
+        inputLevel = nil
         synth.stopSpeaking(at: .immediate)
         player?.stop()
         player = nil
@@ -99,10 +140,11 @@ import Speech
                 ?? AVSpeechSynthesisVoice(language: Locale.current.language.languageCode?.identifier)
             utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(min(1.5, max(0.5, speed)))
             speaking = true
+            speechID = ObjectIdentifier(utterance)
             synth.speak(utterance)
             return
         }
-        guard !memoryConstrained, VoicePolicy.permitsLocalModel(pressure: pressure, thermal: thermal)
+        guard VoicePolicy.permitsLocalModel(pressure: pressure, thermal: thermal, system: systemPressure)
         else {
             issue =
                 "Local voice paused for memory or heat. Choose a system voice or wait for your Mac to recover."
@@ -124,6 +166,7 @@ import Speech
                 try Task.checkCancellation()
                 guard token == generation else { return }
                 let next = try AVAudioPlayer(data: audio)
+                next.isMeteringEnabled = true
                 next.delegate = self
                 guard next.prepareToPlay(), next.play() else {
                     throw VoiceFailure("The local server returned audio that could not be played.")
@@ -144,14 +187,85 @@ import Speech
         }
     }
 
+    func finishDictation() {
+        if let finishInput { finishInput() }
+        else { stop() }
+    }
+
+    private func recordForTranscription(_ receive: @escaping @MainActor (String) -> Void) {
+        let owner = generation
+        let plan = transcription.plan
+        guard plan.backend != nil, !transcription.running else {
+            issue = "Check the transcription provider in Settings → Voice or finish the current request."
+            return
+        }
+        preparing = true
+        work = Task { [weak self] in
+            guard let self else { return }
+            guard await AVCaptureDevice.requestAccess(for: .audio) else {
+                if owner == generation { stop(); issue = "Allow Microphone in System Settings → Privacy & Security." }
+                return
+            }
+            guard owner == generation, !Task.isCancelled else { return }
+            do {
+                let audio = AVAudioEngine()
+                let input = audio.inputNode
+                let format = input.outputFormat(forBus: 0)
+                let buffer = try SpeechPCM(format)
+                let meter = VoiceLevel()
+                input.installTap(onBus: 0, bufferSize: 2048, format: format) { @Sendable samples, _ in
+                    meter.measure(samples)
+                    buffer.append(samples)
+                }
+                capture = audio
+                inputLevel = meter
+                try audio.start()
+                preparing = false
+                listening = true
+                finishInput = { [weak self] in
+                    guard let self, owner == generation else { return }
+                    finishInput = nil
+                    deadline?.cancel()
+                    input.removeTap(onBus: 0)
+                    audio.stop()
+                    capture = nil
+                    listening = false
+                    preparing = true
+                    work = Task {
+                        defer { if owner == generation { stop() } }
+                        do {
+                            let text = try await transcription.transcribe(buffer.finish(), using: plan)
+                            if owner == generation && !Task.isCancelled { receive(text) }
+                        } catch {
+                            if owner == generation {
+                                issue = (error as? VoiceFailure)?.message ?? "Check the audio input or local transcription service."
+                            }
+                        }
+                    }
+                }
+                deadline = Task { [weak self] in
+                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                    if self?.generation == owner { self?.finishDictation() }
+                }
+            } catch {
+                stop()
+                issue = "Couldn’t open the microphone. Check your audio input."
+            }
+        }
+    }
+
     func dictate(
         pressure: String? = nil, thermal: String? = nil, receive: @escaping @MainActor (String) -> Void
     ) {
         stop()
         issue = nil
-        guard !memoryConstrained, VoicePolicy.permitsLocalModel(pressure: pressure, thermal: thermal)
-        else {
-            issue = "Dictation paused while your Mac is under memory or thermal pressure."
+        if let limit = dictationLimit(pressure: pressure, thermal: thermal) {
+            issue = limit
+            return
+        }
+        recordingKind = transcription.kind
+        if transcription.kind != .apple {
+            recordForTranscription(receive)
             return
         }
         // Preflight before authorization: unsupported locales must never fall back to a server.
@@ -204,7 +318,10 @@ import Speech
                 let speech = SFSpeechAudioBufferRecognitionRequest()
                 speech.requiresOnDeviceRecognition = true
                 speech.shouldReportPartialResults = true
+                let meter = VoiceLevel()
+                inputLevel = meter
                 input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+                    meter.measure(buffer)
                     speech.append(buffer)
                 }
                 capture = audio
@@ -249,9 +366,25 @@ import Speech
 
 extension VoiceCenter: AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     nonisolated func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in
+            guard let self, speaking, speechID == id else { return }
+            lastWord = ProcessInfo.processInfo.systemUptime
+        }
+    }
+    nonisolated func speechSynthesizer(
         _ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance
     ) {
-        Task { @MainActor [weak self] in if self?.synth.isSpeaking == false { self?.speaking = false } }
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in
+            guard let self, speechID == id else { return }
+            speaking = false
+            speechID = nil
+            lastWord = nil
+        }
     }
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor [weak self] in

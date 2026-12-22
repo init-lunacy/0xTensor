@@ -2,7 +2,7 @@
 
 [Documentation](README.md) · [Privacy and security](../SECURITY.md)
 
-Open **Settings → Web search** or **Model Studio → Search**. Choose a provider, then select **Web** in the composer. Choosing a provider alone sends no request.
+Open **Settings → Web search**. Choose a provider, then select **Web** in the composer. Choosing a provider alone sends no request.
 
 | Mode | Who receives the query |
 | --- | --- |

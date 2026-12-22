@@ -1,6 +1,6 @@
 # Distributing 0xTensor
 
-The public artifact is a portable Apple silicon app in a Retina disk image. Its first window presents the app, a right-pointing arrow, and the real `/Applications` shortcut. The image contains no machine-specific configuration or downloaded models.
+The distribution format is a portable Apple silicon app in a Retina disk image. Its first window presents the app, a right-pointing arrow, and the real `/Applications` shortcut. The image contains no machine-specific configuration or downloaded models. This working tree is unreleased; the downloadable 4.0 Beta 1 is an older artifact. Follow the checks below for the exact bundle being reviewed.
 
 For [installation](GettingStarted.md#install-the-mac-app), use an Apple silicon Mac running macOS 26 or later. Max Plus and Swift Imprint require 32 GB of unified memory and 48 GB free on APFS. The initial starter download is about 29 GB. The smaller runtime downloads about 156 MB of browser tools and requires about 4 GB of setup space plus the chosen model. Offline exploration skips the model downloads.
 
@@ -14,7 +14,7 @@ python3 -m venv .build/dmg-venv
 zsh Build/dmg.zsh
 ```
 
-This builds the portable app, validates runtime archive hashes and the optimizer research fixture, signs a staging copy, generates artwork, builds the image and mounts it read-only to verify the delivered layout. It never copies an installed or configured application. All staging directories are removed on success or failure; the supplied app is never changed by the image packager.
+This builds the portable app, validates runtime archive hashes, signs a staging copy, generates artwork, builds the image and mounts it read-only to verify the delivered layout. It never copies an installed or configured application. All staging directories are removed on success or failure; the supplied app is never changed by the image packager.
 
 To package an already-built portable app without compiling it:
 
@@ -38,7 +38,7 @@ Outputs in `.build/dist/`:
 
 ## Artwork and layout
 
-`Build/DMG/Artwork.swift` draws the background at 800 × 520 and 1600 × 1040 pixels. Both representations are combined into one TIFF at the same logical dimensions. It uses native system typography, the existing ten-petal `Resources/Bloom.png`, and the app's violet, blue and pink palette. Icons and their labels are real Finder objects, never painted into the background. The preview uses the existing app artwork and the system Applications folder icon.
+`Build/DMG/Artwork.swift` draws the background at 800 × 520 and 1600 × 1040 pixels. Both representations are combined into one TIFF at the same logical dimensions. It uses native system typography, the shared ten-petal `Resources/Bloom.png` and a pale violet background. Icons and their labels are real Finder objects, never painted into the background. The preview uses the existing app artwork and the system Applications folder icon.
 
 `Build/DMG/settings.py` owns the 800 × 520 Finder window, 112-point icons and their centers: app `(220, 316)`, Applications `(580, 316)`. The arrow and translucent wells in `Artwork.swift` use those same coordinates. Change both together. The volume uses `Resources/Max.icns`; toolbars, sidebar, path bar and status bar stay hidden. The mounted-image verifier checks all these settings, the Applications link, both Retina representations, the visible item set, and the app's deep strict signature.
 
@@ -95,6 +95,8 @@ References: [dmgbuild](https://github.com/dmgbuild/dmgbuild), [Apple notarizatio
 
 ## Runtime-only installation, repair and rollback
 
+The current app pairs its router, policies and browser client with the bundle and leaves the prior installed runtime intact. The following installer repair and rollback operations are a separate, explicit lifecycle; retiring research source does not invoke them.
+
 The bundled installer also supports these explicit operations. The app must stop its engines, chat service and active work before repair or rollback; the installer serializes install operations with `install.lock` but does not manage running application processes.
 
 | Bootstrap invocation | Result |
@@ -106,7 +108,7 @@ The bundled installer also supports these explicit operations. The app must stop
 | `Bootstrap.zsh HOME rollback` | Restore validated managed components from `Local-v1.rollback` |
 | `Bootstrap.zsh HOME rollback-core` | Restore validated managed components from `Core-v1.rollback` |
 
-`HOME` is the app's owned installation directory, supplied as an absolute resolved path. The default layout and its `Downloads` cache remain unchanged. Runtime-only installation and repairs use a separate `CoreDownloads` cache and select only the pinned `browser.whl` and `headless.zip` catalog entries (156,467,894 bytes in this revision). Engines and math tools come from the bundled verified archives. Download preflight reserves 3 GiB for runtime assembly in addition to remaining downloads; allow approximately 4 GB free space before starting. Model-specific memory and disk requirements are separate.
+In this table, `HOME` denotes the app's owned installation directory, supplied as an absolute resolved path. The default layout and its `Downloads` cache remain unchanged. Runtime-only installation and repairs use a separate `CoreDownloads` cache and select only the pinned `browser.whl` and `headless.zip` catalog entries (156,467,894 bytes in this revision). Engines and math tools come from the bundled verified archives. Download preflight reserves 3 GiB for runtime assembly in addition to remaining downloads; allow approximately 4 GB free space before starting. Model-specific memory and disk requirements are separate.
 
 `Components.json` at each installation root records schema 1, file SHA-256 values, permissions and relative runtime symlinks. It owns shipped runtime, tool and service paths. Full installations also manage exactly one calibration file, `work/tune/im4-error.json`, the pinned 44-row sensitivity table. Repair can restore it without downloading model weights. Models, raw projections, other calibration work, `.state` and unknown user files are excluded. APFS is required. Repair builds and smoke-checks fresh components privately, clones the existing installation, overlays only declared managed entries, checks the result, and publishes it with an atomic APFS directory swap. The previous installation becomes `Local-v1.rollback` or `Core-v1.rollback`. Unknown files are preserved; previously declared managed files that no longer ship may be removed.
 

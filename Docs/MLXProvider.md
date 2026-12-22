@@ -37,6 +37,18 @@ Requests are limited to 2 MiB, 256 text messages, 4,096 output tokens and the sm
 
 Memory uses native Darwin resident/footprint measurement, with a 100 ms watchdog covering load and inference. MLX allocator/cache limits are also set. Exceeding the sampled native ceiling terminates the provider with exit 71; inability to measure terminates with exit 70. This is a process safeguard, not a promise that a kernel cannot transiently allocate above the ceiling. Status reports measured current/peak memory and last decode metrics. Hardware thermal/pressure values remain explicitly unreported.
 
+## Reuse a saved chat’s prompt
+
+In the Mac app, open **Settings → Privacy → MLX-LM follow-ups** and enable **Reuse matching prompts**. It starts off. Select an MLX-LM text model and continue a saved local chat with a long first message. With reply statistics visible, hover over the numbers to see the reported reused token count. A short prompt, an unsupported model or a change near the start of the template may leave nothing to reuse. Max Plus runs on Splash and has its own caching policy.
+
+- The native app issues a signed sequence number per active chat using a fresh process key. Only the app-owned MLX-LM engine can participate. Temporary, remote, voice, media, search and Studio turns receive no ticket. Proof processes receive no key. An unscoped request still works with ordinary prefill.
+- The worker retains one RAM-only snapshot for at most 90 idle seconds. The 64 MiB cap applies to retained key and value tensors. Inference still requires memory for the model, active cache and generation. The worker skips retention without normal host pressure and at least 512 MiB of additional headroom under its process budget.
+- After a user and assistant pair advances the history, the worker compares the actual templated token IDs in whole aligned blocks. It reprocesses the first differing block and all remaining text. This includes directives present on only one turn. Only standard MLX-LM KVCache layers are eligible. Other caches, non-default penalties and seeded requests fall back to full prefill. The previous entry is consumed once. No generated lookahead enters the snapshot.
+- Switching chats, retrying, locking, stopping or turning off reuse retires the local scope. A signed clear request invalidates the provider entry and blocks late publication. If delivery fails, the old ticket is retired locally and the worker retains its idle expiry. Ending the worker drops the entire cache. The implementation never writes snapshots to disk.
+- The SSE usage event preserves total prompt tokens. The optional `prompt_tokens_details.cached_tokens` count identifies reuse. A zero indicates a measured miss. Absence means unavailable.
+
+The [native session](../Sources/MaxPlus/Engine/MLXPrefix.swift) and [provider slot](../Build/MLXPrefix.py) are the two ownership boundaries. The router forwards the ticket only for ordinary local MLX text generation. A ticket authorizes caching only. It does not provide authentication for the rest of the local API.
+
 ## Evidence
 
 On 2026-12-19, the verified pack imported and ran on Apple M4 through the existing Splash CPython, without changes to that runtime. The [public SmolLM2-135M-Instruct-8bit fixture](https://huggingface.co/mlx-community/SmolLM2-135M-Instruct-8bit/tree/0f0d9b8218915bc34d401e1a340b8c049d300d5e) used 143,030,401 bytes of safetensors, LFS SHA256 `ec569c771e56424636be99625aba9031abc525a68a5f4ab16d678eca96fef12c`, checked before loading; tokenizer/config files were verified against the immutable commit metadata.
@@ -45,8 +57,10 @@ The real smoke confirmed readiness, exact template count (36 tokens), JSON infer
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 Build/test_mlx_provider.py
+python3 -B Build/test_mlx_prefix.py
+python3 -B Build/test_mlx_prefix_live.py --core /path/to/verified/Service --pack /path/to/verified/pack --model /path/to/pinned/fixture --step 256
 PYTHONDONTWRITEBYTECODE=1 python3 Build/test_mlx_smoke.py \
   --python /path/to/trusted/python3 --pack /path/to/verified/pack --model /path/to/pinned/fixture
 ```
 
-Six offline tests cover atomic cached installation/reverification, tampered/extra/linked files, unsafe wheel entries, request/sampling limits and model-code refusal. The smoke requires native Metal and loopback access. No provider is installed system-wide.
+Offline tests cover atomic cached installation/reverification, tampered/extra/linked files, unsafe wheel entries, request/sampling limits and model-code refusal. The smoke requires native Metal and loopback access. No provider is installed system-wide.

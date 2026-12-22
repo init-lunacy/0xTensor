@@ -31,6 +31,11 @@ class ImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed"):
             self.publish()
 
+    def test_only_new_publication_reports_directory_identity(self):
+        key, created = intake.publish(self.model, None, self.root, self.models)
+        self.assertEqual(created, (self.models / key).stat().st_ino)
+        self.assertEqual(intake.publish(self.model, None, self.root, self.models), (key, None))
+
     def test_invalid_gguf_and_links(self):
         for data in (
             b"bad",

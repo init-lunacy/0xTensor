@@ -18,6 +18,8 @@ class Meter:
         self.allowance = body.get("studio_allowance", allowance) if self.measuring else allowance
         if type(self.allowance) is not int or self.allowance not in (50, 100, 150):
             raise ValueError("Invalid reasoning allowance.")
+        # Observation reports production defaults without changing policy or sampling.
+        self.measuring = self.measuring or (body.get("mode") == "local" and body.get("studio_observe") is True)
         self.previous = None
         self.data = {
             "allowance": self.allowance,

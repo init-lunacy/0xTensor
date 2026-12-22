@@ -13,3 +13,8 @@ Docs/**/*.jsonl -text
 Docs/**/*.csv -text whitespace=cr-at-eol
 Docs/**/*.sha -text
 Docs/**/*.sha256 -text
+Archive/Research/Docs/**/*.json -text
+Archive/Research/Docs/**/*.jsonl -text
+Archive/Research/Docs/**/*.csv -text whitespace=cr-at-eol
+Archive/Research/Docs/**/*.sha -text
+Archive/Research/Docs/**/*.sha256 -text

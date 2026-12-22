@@ -7,6 +7,7 @@ struct MacCapacity: Sendable {
     let free: Int64?
     let llama: Bool
     let hot: Bool
+    var mlx: Bool = StudioHardware.mlxAvailable
 
     static var current: Self {
         let thermal = ProcessInfo.processInfo.thermalState
@@ -36,19 +37,33 @@ struct ModelFit: Equatable {
     let resident: Int64
     var fits: Bool { level != .unsupported }
 
-    static func assess(_ package: ModelPackage, mac: MacCapacity, coreNeeded: Bool) -> Self {
+    static func estimatedMemory(bytes: Int64, splash: Bool) -> Int64 {
+        let allowance = max(splash ? 4 << 30 : 1536 << 20, bytes / 6)
+        return min(Int64.max - allowance, max(0, bytes)) + allowance
+    }
+
+    static func requiredSpace(_ package: ModelPackage, coreNeeded: Bool, staged: Int64 = 0) -> Int64 {
+        let remaining = package.bytes - max(0, min(staged, package.bytes))
+        return remaining + (coreNeeded ? 4 << 30 : 512 << 20)
+    }
+
+    static func assess(_ package: ModelPackage, mac: MacCapacity, coreNeeded: Bool, staged: Int64 = 0) -> Self {
         // Planning allowance only. Runtime admission and an actual local generation are separate checks.
         let gguf = package.format == .gguf
         let bytes = package.bytes
-        let resident = bytes + max(package.format == .mlx ? 4 << 30 : 1536 << 20, bytes / 6)
+        let resident = estimatedMemory(bytes: bytes, splash: package.format == .mlx)
         func result(_ level: Level, _ reason: String) -> Self {
             Self(level: level, reason: reason, resident: resident)
         }
         if gguf && !mac.llama {
             return result(.unsupported, "This build has no verified llama.cpp engine.")
         }
-        if let free = mac.free, free < bytes + (coreNeeded ? 4 << 30 : 512 << 20) {
-            return result(.unsupported, "Free more space before installing.")
+        if package.format == .nativeMLX && !mac.mlx {
+            return result(.unsupported, "This build has no verified MLX-LM provider manifest.")
+        }
+        let required = requiredSpace(package, coreNeeded: coreNeeded, staged: staged)
+        if let free = mac.free, free < required {
+            return result(.unsupported, "Free another \((required - free).diskLabel) for the remaining files and setup.")
         }
         if resident > mac.workingBudget {
             return result(.unsupported, "Exceeds the local engine or Metal memory budget.")
@@ -69,7 +84,7 @@ struct ModelFit: Equatable {
         if package.format == .nativeMLX {
             return result(
                 .recommended,
-                "8K text only. First use installs an 86 MB verified provider. Model architecture is checked on load."
+                "Up to 8K, text only. First use installs an 86 MB verified provider. Model architecture is checked on load."
             )
         }
         return result(
@@ -149,4 +164,85 @@ struct ModelPackage: Codable, Hashable, Identifiable, Sendable {
 
 extension Int64 {
     var diskLabel: String { ByteCountFormatter.string(fromByteCount: self, countStyle: .file) }
+}
+
+/// Local engine availability is independent of optimization or benchmark history.
+/// A read-only explanation of launch limits. File verification and probing stay in the switch.
+struct EngineChoice {
+    let backend: StudioBackend
+    let reason: String
+    var textOnly: Bool { backend == .llama || backend == .mlxLM }
+    var contextLimit: Int { textOnly ? 8192 : 65536 }
+    var limits: String {
+        (textOnly ? "Text only · " : "") + "Up to \(contextLimit.formatted()) tokens"
+    }
+
+    static func unavailable(_ source: StudioSource) -> String {
+        if source.asset?.nativeMLX == true { return "Use a build with the verified MLX-LM provider." }
+        if source.asset?.gguf == true { return "Use a build with the verified llama.cpp engine." }
+        return "Check the Splash installation and model files."
+    }
+
+    func profile(for source: StudioSource) -> Profile {
+        var result = Profile(weights: source.weights, runtime: backend == .stock ? .stock : .tuned)
+        if source.asset != nil {
+            result.routing = .apex
+            result.deployment = Deployment(source: source, backend: backend)
+        }
+        return result
+    }
+
+    static func resolve(_ source: StudioSource, available: [StudioBackend],
+                        requested: StudioBackend? = nil, verified: StudioBackend? = nil,
+                        context: Int? = nil) throws -> Self {
+        let compatible = available.filter { $0.adapter.accepts(source) }
+        let choice: Self
+        if let requested {
+            guard requested.adapter.accepts(source) else {
+                throw AppFailure("\(requested.label) cannot use this model format.")
+            }
+            guard compatible.contains(requested) else {
+                throw AppFailure("\(requested.label) is unavailable. Check the installed runtime.")
+            }
+            choice = Self(backend: requested, reason: "Selected explicitly")
+        } else if let verified, compatible.contains(verified) {
+            choice = Self(backend: verified, reason: "Last verified on this Mac")
+        } else if let first = compatible.first {
+            choice = Self(backend: first, reason: compatible.count > 1 ? "Model default" : "Only compatible engine installed")
+        } else {
+            throw AppFailure("No compatible engine is installed for this model.")
+        }
+        if let context, !(1...choice.contextLimit).contains(context) {
+            throw AppFailure("\(choice.backend.label) allows at most \(choice.contextLimit) tokens of context.")
+        }
+        return choice
+    }
+}
+
+enum StudioHardware {
+    static var chip: String { MTLCreateSystemDefaultDevice()?.name ?? "Unknown Metal device" }
+    static var llamaAvailable: Bool {
+        let manager = FileManager.default
+        guard manager.isExecutableFile(atPath: LlamaBackend.binary) else { return false }
+        if LlamaBackend.bundled {
+            guard let resources = Bundle.main.resourceURL else { return false }
+            return manager.isReadableFile(atPath: resources.appending(path: "Llama.json").path)
+        }
+        return Bundle.main.object(forInfoDictionaryKey: "StudioLlamaSHA") != nil
+    }
+    static var mlxAvailable: Bool {
+        Bundle.main.url(forResource: "MLXLock", withExtension: "json", subdirectory: "Distribution") != nil
+    }
+    static func availability(_ source: StudioSource) -> [StudioBackend] {
+        StudioBackend.allCases.filter { backend in
+            if backend == .llama && !llamaAvailable { return false }
+            if backend == .mlxLM && !mlxAvailable { return false }
+            return backend.adapter.accepts(source)
+        }
+    }
+    static func describe(_ source: StudioSource, root: URL) throws -> ModelInventory {
+        try ModelInventory.read(
+            source, root: root,
+            workingSet: MTLCreateSystemDefaultDevice()?.recommendedMaxWorkingSetSize ?? 0)
+    }
 }

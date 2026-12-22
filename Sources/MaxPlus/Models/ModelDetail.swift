@@ -2,14 +2,16 @@ import MarkdownUI
 import SwiftUI
 
 struct ModelDetail: View {
+    @Environment(\.tensorTheme) private var ui
     let detail: HubDetail
     let discovery: ModelDiscovery
     let canInstall: Bool
     @Binding var compare: [ModelPackage]
+    @AppStorage("hub.connected") private var connected = false
+    let connect: () -> Void
     let install: (ModelPackage) -> Void
     @State private var expanded = false
     @State private var showAll = false
-    @Environment(\.accessibilityReduceMotion) private var reduce
     private var model: HubModel { detail.model }
     private var homepage: URL { URL(string: "https://huggingface.co/")!.appending(path: model.id) }
 
@@ -17,7 +19,7 @@ struct ModelDetail: View {
         let packages = ModelPackage.variants(detail)
         let fits = packages.filter { discovery.fit($0).level == .recommended }
         let best = fits.first { $0.name.uppercased().contains("Q4_K_M") } ?? fits.last
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: ui.layout.section) {
             VStack(alignment: .leading, spacing: 7) {
                 Link(
                     String(model.id.split(separator: "/").first ?? ""),
@@ -34,9 +36,13 @@ struct ModelDetail: View {
                     Link("Publisher ↗", destination: homepage)
                 }.font(.callout).foregroundStyle(.secondary)
                 if model.gated {
-                    Label(
-                        "Request access from the publisher, then connect a read token.",
-                        systemImage: "lock")
+                    HStack {
+                        Label("Publisher access required", systemImage: "lock")
+                        Spacer()
+                        Button(connected ? "Manage read token" : "Connect Hugging Face", action: connect).disabled(!canInstall)
+                    }.font(.callout)
+                    Text("Review the publisher’s terms before downloading. A token alone may not grant access.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             if !detail.card.isEmpty {
@@ -53,7 +59,7 @@ struct ModelDetail: View {
                                     return .systemAction
                                 }
                             )
-                            .textSelection(.enabled).padding(.vertical, 8)
+                            .textSelection(.enabled).padding(.vertical, ui.layout.small)
                         Link("Full model card ↗", destination: homepage)
                     }
                 }
@@ -75,9 +81,11 @@ struct ModelDetail: View {
                     ).foregroundStyle(.secondary)
                 }
                 let ranked = [best].compactMap { $0 } + packages.filter { $0.id != best?.id }
-                LazyVStack(spacing: 10) {
-                    ForEach(ranked.prefix(showAll ? ranked.count : 8)) { package in
-                        variant(package, suggested: package.id == best?.id)
+                let visible = ranked.prefix(showAll ? ranked.count : 8)
+                let scale = visible.map { discovery.fit($0).resident }.max() ?? 0
+                LazyVStack(spacing: ui.layout.gap) {
+                    ForEach(visible) { package in
+                        variant(package, suggested: package.id == best?.id, scale: scale)
                     }
                 }
                 if ranked.count > 8 {
@@ -86,10 +94,10 @@ struct ModelDetail: View {
                     }
                 }
             }
-        }.animation(reduce ? nil : Motion.reveal, value: expanded)
+        }.animation(ui.motion.reveal, value: expanded)
     }
 
-    private func variant(_ item: ModelPackage, suggested: Bool) -> some View {
+    private func variant(_ item: ModelPackage, suggested: Bool, scale: Int64) -> some View {
         let fit = discovery.fit(item)
         let selected = compare.contains { $0.id == item.id }
         return VStack(alignment: .leading, spacing: 9) {
@@ -98,7 +106,7 @@ struct ModelDetail: View {
                     suggested ? "Suggested fit" : fit.level.rawValue,
                     systemImage: fit.fits ? "cpu" : "info.circle"
                 )
-                .font(.caption.bold()).foregroundStyle(suggested ? Color.iris : Color.secondary)
+                .font(.caption.bold()).foregroundStyle(suggested ? ui.accent : Color.secondary)
                 Spacer()
                 Text(
                     item.format == .gguf
@@ -109,11 +117,12 @@ struct ModelDetail: View {
             Text(item.name).font(.body.weight(.semibold)).lineLimit(2).truncationMode(.middle)
             Text("\(item.bytes.diskLabel) download   ·   ~\(fit.resident.diskLabel) memory").font(
                 .callout.monospacedDigit())
+            BudgetGauge(bytes: fit.resident, budget: discovery.mac.workingBudget, scale: scale)
             Text(fit.reason).font(.caption).foregroundStyle(.secondary).fixedSize(
                 horizontal: false, vertical: true)
             HStack {
                 Button(selected ? "Remove comparison" : "Compare") {
-                    withAnimation(reduce ? nil : Motion.reveal) {
+                    withAnimation(ui.motion.reveal) {
                         if selected {
                             compare.removeAll { $0.id == item.id }
                         } else {
@@ -123,53 +132,54 @@ struct ModelDetail: View {
                 }.buttonStyle(.link).disabled(!selected && compare.count >= 2)
                 Spacer()
                 Button(item.format == .mlx ? "Select draft & install…" : "Install…") { install(item) }
-                    .buttonStyle(.borderedProminent).disabled(!canInstall || !fit.fits)
+                    .buttonStyle(PrimaryAction()).disabled(!canInstall || !fit.fits || (model.gated && !connected))
             }
         }.padding(15).frame(maxWidth: .infinity, alignment: .leading)
-            .background(suggested ? Color.iris.opacity(0.055) : Color.mist, in: .rect(cornerRadius: 14))
+            .background(suggested ? ui.accent.opacity(0.055) : ui.mist, in: .rect(cornerRadius: ui.corner(.card)))
             .overlay(
-                RoundedRectangle(cornerRadius: 14).stroke(
-                    suggested ? Color.iris.opacity(0.4) : Color.secondary.opacity(0.13)))
+                RoundedRectangle(cornerRadius: ui.corner(.card)).stroke(
+                    suggested ? ui.accent.opacity(0.4) : Color.secondary.opacity(0.13)))
     }
 }
 
 struct HubAccount: View {
+    @Environment(\.tensorTheme) private var ui
     @AppStorage("hub.connected") private var connected = false
     @Environment(\.dismiss) private var dismiss
+    let changed: () -> Void
     @State private var token = ""
     @State private var problem: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: ui.layout.inset) {
             Label("Hugging Face", systemImage: "person.crop.circle").font(.headline)
             Text(
                 "Public models work without an account. A read token for restricted models stays in macOS Keychain. Searches and requested files go to Hugging Face."
             ).font(.callout)
+            SecureField(connected ? "Replacement read token" : "Read token", text: $token)
+                .onChange(of: token) { problem = nil }
+            HStack {
+                Link("Manage tokens ↗", destination: URL(string: "https://huggingface.co/settings/tokens")!)
+                Spacer()
+                Button(connected ? "Replace in Keychain" : "Save in Keychain") {
+                    do {
+                        try HubAccess.save(token)
+                        connected = true
+                        changed()
+                        dismiss()
+                    } catch { problem = error.localizedDescription }
+                }.disabled(token.isEmpty)
+            }
             if connected {
                 Button("Disconnect and remove token", role: .destructive) {
                     do {
                         try HubAccess.forget()
                         connected = false
+                        changed()
                         dismiss()
                     } catch { problem = error.localizedDescription }
                 }
-            } else {
-                SecureField("Read token", text: $token)
-                HStack {
-                    Link(
-                        "Manage tokens ↗",
-                        destination: URL(string: "https://huggingface.co/settings/tokens")!)
-                    Spacer()
-                    Button("Save in Keychain") {
-                        do {
-                            try HubAccess.save(token)
-                            token = ""
-                            connected = true
-                            dismiss()
-                        } catch { problem = error.localizedDescription }
-                    }.disabled(token.isEmpty)
-                }
             }
             if let problem { Text(problem).foregroundStyle(.orange) }
-        }.frame(width: 308).padding(20)
+        }.frame(width: 308).padding(20).onDisappear { token = "" }
     }
 }

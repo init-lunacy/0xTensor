@@ -17,11 +17,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MODEL_ID = 'swift-heretic-max'
 MAX_BODY = 2 << 20
+PREFILL_STEPS = (128, 256, 512)
 
 
-def provider_helper():
-    file = Path(__file__).with_name('Distribution') / 'MLX.py'
-    spec = importlib.util.spec_from_file_location('maxplus_mlx_pack', file)
+def validate_prefill(value):
+    if type(value) is not int or value not in PREFILL_STEPS:
+        raise ValueError('Unsupported prefill step size')
+    return value
+
+
+def provider_helper(file='Distribution/MLX.py'):
+    file = Path(__file__).parent / file
+    spec = importlib.util.spec_from_file_location(file.stem, file)
     helper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(helper)
     return helper
@@ -124,11 +131,17 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({'weights': {'released': False, 'restoring': False},
                 'active_requests': [{}] if self.server.gate.locked() else [],
                 'memory_actual': {'current_bytes': self.server.current, 'peak_bytes': self.server.peak},
+                'memory_governor': {'limit_bytes': self.server.memory_limit},
                 'maximum_context_tokens': self.server.context, 'thermal_state': 'unreported',
-                'memory_pressure': 'unreported', 'metrics': self.server.metrics})
+                'memory_pressure': 'unreported', 'metrics': self.server.metrics,
+                'provider_settings': self.server.provider_settings})
         return self.send_error(404)
     def do_POST(self):
         if not self.permitted(): return self.send_error(403)
+        if self.path == '/prefix/clear':
+            if not self.server.prefixes.clear(self.headers.get('X-Tensor-Prefix')):
+                return self.send_error(403)
+            return self.send_json({'cleared': True})
         if self.path == '/cancel':
             if self.server.active is not None: self.server.active.cancelled.set()
             return self.send_json({'cancelled': self.server.active is not None})
@@ -143,6 +156,7 @@ class Handler(BaseHTTPRequestHandler):
             self.connection.settimeout(15)
             request = validate_request(json.loads(self.rfile.read(length)))
             job = Job(request, self.path.endswith('count_tokens'), self.connection)
+            job.scope = self.server.prefixes.authorize(self.headers.get('X-Tensor-Prefix'))
             self.server.active = job
             self.server.jobs.put(job)
             pieces, metadata = [], None
@@ -176,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
                             'choices': [], 'usage': {'prompt_tokens': event['prompt_tokens'],
                                 'completion_tokens': event['tokens'], 'total_tokens': event['prompt_tokens'] + event['tokens']},
                             'timings': {'predicted_n': event['tokens'], 'predicted_per_second': event['tokens_per_second']}}
+                        if 'cached' in event:
+                            summary['usage']['prompt_tokens_details'] = {'cached_tokens': event['cached']}
                         self.wfile.write(b'data: ' + json.dumps(summary).encode() + b'\n\n')
                         self.wfile.flush()
                     metadata = event
@@ -199,10 +215,16 @@ class Handler(BaseHTTPRequestHandler):
             else: self.server.gate.release()
 
 
-def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30):
+def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30, prefill_step_size=256):
+    prefill_step_size = validate_prefill(prefill_step_size)
     if sys.version_info[:2] != (3, 13): raise ValueError('The MLX provider requires the bundled CPython 3.13')
-    if not 1024 <= port <= 65535 or not 256 <= context <= 8192 or not 256 << 20 <= memory_limit <= 64 << 30:
+    if not 1024 <= port <= 65535 or not 256 <= context <= 8192 or not 256 << 20 <= memory_limit <= 22 << 30:
         raise ValueError('Invalid provider limits')
+    prefix = provider_helper('MLXPrefix.py')
+    prefixes = prefix.PrefixStore(prefix.launch_key())
+    def safe_to_keep():
+        return current + prefix.HEADROOM + prefix.MAX_BYTES < memory_limit and prefix.normal_pressure()
+
     helper = provider_helper()
     site = helper.verify(pack)
     model_folder = validate_model(model_folder, memory_limit)
@@ -242,14 +264,23 @@ def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30):
             server.daemon_threads = True
             server.jobs, server.gate = queue.Queue(), threading.Lock()
             server.active, server.stopping = None, stopping
+            server.prefixes = prefixes
             server.current, server.peak = process_memory(), max(peak, process_memory())
+            server.memory_limit = memory_limit
             server.context, server.metrics = context, {}
+            server.provider_settings = {'provider': 'mlx-lm', 'prefill_step_size': prefill_step_size,
+                'verification': 'provider-applied', 'prefix_cache_policy': 'scoped' if prefixes.key else 'none'}
             serving = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.1}, daemon=True)
             serving.start()
             try:
                 while not stopping.is_set():
                     try: job = server.jobs.get(timeout=0.1)
-                    except queue.Empty: continue
+                    except queue.Empty:
+                        if prefixes.entry is not None:
+                            prefixes.expire(safe_to_keep())
+                        continue
+                    prefill = None
+                    generation = {}
                     generator = None
                     terminal = None
                     try:
@@ -264,19 +295,29 @@ def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30):
                         identifier = 'chatcmpl-' + uuid.uuid4().hex
                         request = job.request
                         if request['seed'] is not None: mx.random.seed(request['seed'])
-                        generator = stream_generate(model, tokenizer, prompt, max_tokens=request['max_tokens'],
+                        if job.scope and prefix.eligible(request) and safe_to_keep():
+                            prefill = prefix.Prefill(model, prompt, prefill_step_size,
+                                                     prefixes.take(job.scope), len(request['messages']))
+                            if prefill.supported:
+                                generation = dict(prompt_cache=prefill.layers, prompt_progress_callback=prefill.progress)
+                            else:
+                                prefill = None
+                        elif prefixes.entry is not None:
+                            prefixes.expire(False)
+                        suffix = prompt[prefill.reused:] if prefill else prompt
+                        generator = stream_generate(model, tokenizer, suffix, max_tokens=request['max_tokens'],
                             sampler=make_sampler(temp=request['temperature'], top_p=request['top_p'],
                                                  min_p=request['min_p'], top_k=request['top_k']),
                             logits_processors=make_logits_processors(repetition_penalty=request['repetition_penalty'],
                                 presence_penalty=request['presence_penalty'], frequency_penalty=request['frequency_penalty']),
-                            prefill_step_size=256)
+                            prefill_step_size=prefill_step_size, **generation)
                         last = None
                         for response in generator:
                             if stopping.is_set() or not job.alive(): break
                             last = response
                             job.events.put({'kind': 'token', 'id': identifier, 'text': response.text,
                                             'finish_reason': response.finish_reason})
-                        if last is not None and not job.cancelled.is_set():
+                        if last is not None and last.finish_reason and job.alive() and not stopping.is_set():
                             server.metrics = {'decode_output_tokens': last.generation_tokens,
                                               'decode_tokens_per_second': last.generation_tps}
                             terminal = {'kind': 'done', 'id': identifier, 'tokens': last.generation_tokens,
@@ -289,6 +330,12 @@ def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30):
                         try:
                             if generator is not None: generator.close()
                             mx.synchronize()
+                            if prefill and terminal and terminal['kind'] == 'done':
+                                terminal['cached'] = prefill.reused
+                                if prefill.snapshot and job.alive() and safe_to_keep():
+                                    prefixes.publish(job.scope, prefill.snapshot)
+                            generation.clear()
+                            prefill = generator = None
                             mx.clear_cache()
                         except Exception:
                             terminal = {'kind': 'error', 'message': 'The local provider needs to restart'}
@@ -297,6 +344,8 @@ def run(pack, model_folder, port=8864, context=8192, memory_limit=22 << 30):
                             server.active = None
                             server.gate.release()
                             if terminal is not None: job.events.put(terminal)
+                            # Do not pin the last request or logits in the idle worker frame.
+                            job = request = prompt = suffix = response = last = None
             finally:
                 stopping.set(); server.shutdown(); serving.join(timeout=3)
     finally: stopping.set(); watcher.join(timeout=1)
@@ -311,6 +360,7 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8864)
     parser.add_argument('--context', type=int, default=8192)
     parser.add_argument('--memory-limit', type=int, default=22 << 30)
+    parser.add_argument('--prefill-step-size', type=int, choices=PREFILL_STEPS, default=256)
     args = parser.parse_args()
     pack = args.pack if args.pack is not None else args.home / provider_helper().pack_name()
-    run(pack, args.model, args.port, args.context, args.memory_limit)
+    run(pack, args.model, args.port, args.context, args.memory_limit, args.prefill_step_size)

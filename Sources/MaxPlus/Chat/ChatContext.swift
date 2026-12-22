@@ -2,7 +2,7 @@ import Foundation
 
 /// Snapshot preferences at send time. Web search and memory are mutually
 /// exclusive. The memory setting is checked again before saving a new note.
-struct ChatContext {
+struct ChatContext: Sendable {
     let memory, recall, widgets: Bool
     let search: SearchProvider?
 

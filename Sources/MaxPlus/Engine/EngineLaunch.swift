@@ -14,16 +14,16 @@ extension Profile {
         guard weights.available(root), discovery == nil || deployment != nil || weights == .focus,
             FileManager.default.isReadableFile(atPath: draft.path)
         else {
-            throw AppFailure("Missing checkpoint or draft. Choose an installed model in Model Studio.")
+            throw AppFailure("Missing checkpoint or draft. Choose an installed model in the Library.")
         }
     }
 
-    func guardianArguments(at root: URL) throws -> [String] {
+    func guardianArguments(at root: URL, proof: Bool = false) throws -> [String] {
         if let deployment {
             try deployment.validate(self)
             return ["--profile"] + (try deployment.backend.adapter.arguments(self, deployment, root))
         }
-        if self == Profile() { return ["Start Heretic Max Plus.command"] }
+        if !proof && self == Profile() { return ["Start Heretic Max Plus.command"] }
         return [
             "--profile", directory(root).path, runtime.rawValue, compactKV ? "nvfp4" : "int8",
             weights == .adapter ? "yes" : "no", key, routing.rawValue,

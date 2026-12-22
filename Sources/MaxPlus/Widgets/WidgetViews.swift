@@ -1,37 +1,36 @@
-import Charts
 import SwiftUI
 
 /// Parsing never exposes a temporary code panel. Source appears only on explicit request.
 struct WidgetFence: View {
+    @Environment(\.tensorTheme) private var ui
     let code: String
     let language: String
     let streaming: Bool
     var complete: Bool = true
     var pendingOpening: Bool = false
     @AppStorage("interactiveAnswers") private var enabled = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var document: WidgetDocument?
     @State private var parsedSource: String?
     @State private var sourceExpanded = false
     private var eligible: Bool { enabled && complete && language == "max-ui" }
     private var ready: Bool { eligible && parsedSource == code && document != nil }
-    private var motion: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.22) }
+    private var motion: Animation? { ui.motion.widgetAssembly }
 
     var body: some View {
         if language != "max-ui" {
             CodePanel(code: code, language: language, streaming: streaming)
         } else {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: ui.layout.gap) {
                 if ready, let document {
                     WidgetCard(document: document).id(parsedSource)
                         .transition(.opacity)
                 } else {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: ui.layout.padding) {
                         if enabled && ((!complete && streaming) || (complete && parsedSource != code)) {
-                            WidgetAssemblyPreview().frame(height: 100)
+                            WidgetAssembly(kind: assemblyMark)
                         }
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: statusSymbol).foregroundStyle(Color.iris)
+                        HStack(alignment: .top, spacing: ui.layout.inset) {
+                            Image(systemName: statusSymbol).foregroundStyle(ui.accent)
                                 .font(.title3).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(statusTitle).font(.callout.weight(.semibold))
@@ -41,8 +40,7 @@ struct WidgetFence: View {
                         }
                     }
                     .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.mist, in: .rect(cornerRadius: 16))
-                    .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.iris.opacity(0.16)) }
+                    .tensorSurface(.surface, fill: InterfaceTheme.rail, border: ui.border)
                     .accessibilityElement(children: .combine)
                 }
                 if !pendingOpening {
@@ -68,6 +66,10 @@ struct WidgetFence: View {
         }
     }
 
+    /// A bounded display hint only. The schema parser still owns the complete document.
+    private var assemblyMark: MatrixMotif {
+        code.prefix(2048).contains(/"type"\s*:\s*"chart"/) ? .chart : .loading
+    }
     private var statusSymbol: String {
         if !complete { return streaming ? "rectangle.and.pencil.and.ellipsis" : "pause.circle" }
         if !enabled { return "rectangle.3.group" }
@@ -96,103 +98,53 @@ struct WidgetFence: View {
     }
 }
 
-/// A diagram scaffold and light sweep communicate assembly without inventing chart values.
-/// The canvas is decorative; the adjacent status is the sole accessibility announcement.
-private struct WidgetAssemblyPreview: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let phase =
-                reduceMotion
-                ? 0.5
-                : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4) / 2.4
-            Canvas { context, size in
-                let inset: CGFloat = 14
-                let center = size.height / 2
-                let xs: [CGFloat] = [inset + 28, size.width / 2, size.width - inset - 28]
-                var rail = Path()
-                rail.move(to: CGPoint(x: xs[0], y: center))
-                rail.addLine(to: CGPoint(x: xs[2], y: center))
-                context.stroke(
-                    rail, with: .color(.iris.opacity(0.14)),
-                    style: StrokeStyle(lineWidth: 1, dash: [4, 5]))
-                for (index, x) in xs.enumerated() {
-                    let rect = CGRect(x: x - 27, y: center - 21, width: 54, height: 42)
-                    let path = Path(roundedRect: rect, cornerRadius: 10)
-                    let glow =
-                        reduceMotion
-                        ? 0.08 : max(0, 1 - abs(phase * 4 - Double(index) - 0.5)) * 0.16 + 0.04
-                    context.fill(path, with: .color(.iris.opacity(glow)))
-                    context.stroke(path, with: .color(.iris.opacity(0.22)), lineWidth: 1)
-                    let slot = CGRect(x: x - 14, y: center - 2, width: 28, height: 4)
-                    context.fill(
-                        Path(roundedRect: slot, cornerRadius: 2), with: .color(.iris.opacity(0.2)))
-                }
-            }
-            .overlay {
-                if !reduceMotion {
-                    GeometryReader { geometry in
-                        LinearGradient(
-                            colors: [.clear, Color.iris.opacity(0.07), .clear], startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: geometry.size.width * 0.35)
-                        .offset(x: geometry.size.width * (phase * 1.35 - 0.35))
-                    }.clipped()
-                }
-            }
-            .background(Color.iris.opacity(0.025), in: .rect(cornerRadius: 12))
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 struct WidgetCard: View {
+    @Environment(\.tensorTheme) private var ui
     let document: WidgetDocument
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 6) {
-                Image(systemName: "rectangle.3.group").foregroundStyle(Color.iris)
+            HStack(spacing: ui.layout.tight) {
+                Image(systemName: "rectangle.3.group").foregroundStyle(ui.accent)
                 Text("INTERACTIVE").tracking(1.5).accessibilityLabel("Interactive answer")
                 Spacer()
                 Text("Local controls").foregroundStyle(.secondary)
-            }.font(.system(size: 10, weight: .semibold))
+            }.font(.system(size: ui.type.micro, weight: .semibold))
             if let title = document.title { Text(title).font(.title3.weight(.semibold)) }
             if let caption = document.caption {
                 Text(caption).font(.callout).foregroundStyle(.secondary)
             }
-            ForEach(document.items) { item in
+            ForEach(Array(document.items.enumerated()), id: \.element.id) { index, item in
                 WidgetItemView(item: item)
+                    .modifier(EntryMotion(index: index))
             }
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.mist, in: .rect(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).stroke(Color.iris.opacity(0.16)) }
-        .tint(.iris)
+        .tensorSurface(.surface, fill: InterfaceTheme.rail, border: ui.border)
+        .tint(ui.accent)
     }
 }
 
 private struct WidgetItemView: View {
+    @Environment(\.tensorTheme) private var ui
     let item: WidgetItem
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var motion: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.2) }
+    private var motion: Animation? { ui.motion.widgetChange }
     @State private var appeared = false
     @State private var checked: Set<String> = []
     @State private var selected: String?
     @State private var sliderValue: Double?
-    @State private var chartSelection: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: ui.layout.gap) {
             if let title = item.title { Text(title).font(.callout.weight(.semibold)) }
             switch item.content {
             case .text(let text): Text(text).font(.body)
             case .metric(let value, let detail):
-                Text(value).font(.system(size: 32, weight: .semibold, design: .rounded)).foregroundStyle(
-                    Color.iris)
+                Text(value).font(.system(size: ui.type.metric, weight: .semibold, design: .default))
+                    .foregroundStyle(
+                        ui.accent)
                 if let detail { Text(detail).font(.callout).foregroundStyle(.secondary) }
             case .chart(let points, let style, let unit):
-                chart(points, style: style, unit: unit)
+                WidgetPlot(points: points, style: style, unit: unit, title: item.title)
             case .checklist(let options):
                 ProgressView(value: Double(checked.count), total: Double(options.count))
                     .accessibilityLabel("Checklist progress")
@@ -220,10 +172,10 @@ private struct WidgetItemView: View {
                     Button {
                         selected = selected == option.id ? nil : option.id
                     } label: {
-                        HStack(alignment: .top, spacing: 10) {
+                        HStack(alignment: .top, spacing: ui.layout.gap) {
                             Image(
                                 systemName: selected == option.id ? "largecircle.fill.circle" : "circle"
-                            ).foregroundStyle(Color.iris)
+                            ).foregroundStyle(ui.accent)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(option.label).fontWeight(.medium)
                                 if selected == option.id, let detail = option.detail {
@@ -231,11 +183,11 @@ private struct WidgetItemView: View {
                                 }
                             }
                             Spacer(minLength: 0)
-                        }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        }.padding(ui.layout.inset).frame(maxWidth: .infinity, alignment: .leading)
                             .background(
                                 selected == option.id
-                                    ? Color.iris.opacity(0.09) : Color.primary.opacity(0.025),
-                                in: .rect(cornerRadius: 9))
+                                    ? ui.accent.opacity(0.09) : Color.primary.opacity(0.025),
+                                in: .rect(cornerRadius: ui.corner(.control)))
                     }.buttonStyle(.plain).accessibilityAddTraits(
                         selected == option.id ? .isSelected : [])
                 }
@@ -243,14 +195,24 @@ private struct WidgetItemView: View {
                 let current = sliderValue ?? initial
                 HStack {
                     Text(current.formatted(.number.precision(.fractionLength(0...3)))).font(
-                        .title2.monospacedDigit())
+                        .title2.monospacedDigit()
+                    )
+                    .contentTransition(ui.motion.reduced ? .identity : .numericText(value: current))
+                    .animation(ui.motion.touch, value: current)
                     if let unit { Text(unit).foregroundStyle(.secondary) }
                     Spacer()
                     Button("Reset") { sliderValue = initial }.buttonStyle(.plain).font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Slider(
-                    value: Binding(get: { sliderValue ?? initial }, set: { sliderValue = $0 }),
+                    value: Binding(
+                        get: { sliderValue ?? initial },
+                        set: { next in
+                            if next != current && (next == lower || next == upper || next == initial) {
+                                Detent.feedback()
+                            }
+                            sliderValue = next
+                        }),
                     in: lower...upper, step: step
                 )
                 .accessibilityLabel(item.title ?? "Adjust value")
@@ -261,10 +223,10 @@ private struct WidgetItemView: View {
                 }.font(.caption).foregroundStyle(.secondary)
             case .diagram(let options):
                 ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text("\(index + 1)").font(.caption.weight(.semibold)).foregroundStyle(Color.iris)
+                    HStack(alignment: .top, spacing: ui.layout.inset) {
+                        Text("\(index + 1)").font(.caption.weight(.semibold)).foregroundStyle(ui.accent)
                             .frame(width: 26, height: 26).background(
-                                Color.iris.opacity(0.1), in: .circle)
+                                ui.accent.opacity(0.1), in: .circle)
                         DisclosureGroup(
                             isExpanded: Binding(
                                 get: { checked.contains(option.id) },
@@ -285,10 +247,10 @@ private struct WidgetItemView: View {
                             Text(option.label).font(.callout.weight(.medium))
                         }
                     }
-                    .opacity(reduceMotion || appeared ? 1 : 0)
-                    .offset(y: reduceMotion || appeared ? 0 : 5)
+                    .opacity(ui.motion.reduced || appeared ? 1 : 0)
+                    .offset(y: ui.motion.reduced || appeared ? 0 : 5)
                     .animation(
-                        reduceMotion ? nil : .easeOut(duration: 0.28).delay(Double(index) * 0.035),
+                        ui.motion.widgetItem(index),
                         value: appeared)
                     if index < options.count - 1 {
                         Image(systemName: "arrow.down").font(.caption2).foregroundStyle(.tertiary).frame(
@@ -300,53 +262,13 @@ private struct WidgetItemView: View {
             .onAppear { withAnimation(motion) { appeared = true } }
             .animation(motion, value: checked)
             .animation(motion, value: selected)
-            .animation(motion, value: chartSelection)
+
     }
 
-    private func chart(_ points: [WidgetDatum], style: String, unit: String?) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Chart(points) { point in
-                if style == "bar" {
-                    BarMark(x: .value("Label", point.label), y: .value(unit ?? "Value", point.value))
-                        .cornerRadius(4).foregroundStyle(Color.iris.gradient)
-                } else {
-                    if style == "area" {
-                        AreaMark(
-                            x: .value("Label", point.label), y: .value(unit ?? "Value", point.value)
-                        )
-                        .foregroundStyle(Color.iris.opacity(0.12).gradient)
-                    }
-                    LineMark(x: .value("Label", point.label), y: .value(unit ?? "Value", point.value))
-                        .foregroundStyle(Color.iris)
-                    PointMark(x: .value("Label", point.label), y: .value(unit ?? "Value", point.value))
-                        .foregroundStyle(Color.iris)
-                }
-            }
-            .chartXSelection(value: $chartSelection)
-            .frame(height: 210)
-            .opacity(reduceMotion || appeared ? 1 : 0)
-            .scaleEffect(x: 1, y: reduceMotion || appeared ? 1 : 0.94, anchor: .bottom)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: appeared)
-            .accessibilityLabel(item.title ?? "Chart")
-            Picker("Inspect value", selection: $chartSelection) {
-                Text("Choose a point").tag(String?.none)
-                ForEach(points) { point in
-                    Text("\(point.label): \(point.value.formatted()) \(unit ?? "")")
-                        .tag(Optional(point.label))
-                }
-            }.pickerStyle(.menu).font(.caption)
-            if let point = points.first(where: { $0.label == chartSelection }) {
-                Text("\(point.label) · \(point.value.formatted()) \(unit ?? "")").font(
-                    .caption.monospacedDigit()
-                ).foregroundStyle(Color.iris)
-            } else {
-                Text("Select a point to inspect its value").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
 }
 
 struct WidgetPreferences: View {
+    @Environment(\.tensorTheme) private var ui
     @AppStorage("interactiveAnswers") private var enabled = false
     var body: some View {
         SettingsList {
@@ -366,7 +288,7 @@ struct WidgetPreferences: View {
                     Label("Charts with inspectable values", systemImage: "chart.bar.xaxis")
                     Label("Checklists and choices", systemImage: "checklist")
                     Label("Diagrams and adjustable values", systemImage: "slider.horizontal.3")
-                }.padding(16)
+                }.padding(ui.layout.section)
             }
         }
     }

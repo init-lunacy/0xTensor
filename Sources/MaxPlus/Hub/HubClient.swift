@@ -52,7 +52,9 @@ struct HubClient: Sendable {
                 URL(string: "https://huggingface.co/\(id)/raw/\(revision)/README.md")!, limit: 256 * 1024
             )
             card = String(data: bytes, encoding: .utf8) ?? ""
-        } catch HubError.response(404) { /* A model card is optional. */  }
+        } catch HubError.response(let status) where status == 404 || (model.gated && [401, 403].contains(status)) {
+            // Publisher access can cover the optional card separately from public metadata.
+        }
         return HubDetail(model: model, files: files, card: card)
     }
 
@@ -62,7 +64,8 @@ struct HubClient: Sendable {
         let gate = row["gated"] as? Bool ?? ((row["gated"] as? String).map { $0 != "false" } ?? false)
         return HubModel(
             id: id, downloads: max(0, (row["downloads"] as? Int) ?? 0),
-            likes: max(0, (row["likes"] as? Int) ?? 0), tags: tags, gated: gate,
+            likes: max(0, (row["likes"] as? Int) ?? 0), tags: tags,
+            gated: gate || row["private"] as? Bool == true,
             pipeline: (row["pipeline_tag"] as? String).map { String($0.prefix(100)) },
             revision: row["sha"] as? String)
     }

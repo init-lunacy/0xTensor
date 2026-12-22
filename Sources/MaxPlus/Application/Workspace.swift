@@ -11,25 +11,53 @@ struct Draft {
 }
 
 enum Panel: Identifiable {
-    case memory, status, studio, models, tune
+    case memory, status, models
     var id: Self { self }
 }
 
 @MainActor @Observable final class Workspace {
     let engine = Engine()
+    let live = LiveHost()
+    var settingsPage = SettingsPage.general
+    let phone: PhoneHost
+    private(set) var phoneTurn: UUID?
+    var phoneOffer: UUID?
+    var incomingDraft: PhoneTransfer?
+    var microphoneTicket: UUID?
+    var microphoneDestination: UUID?
+    var acceptsCommands: Bool { ready && !locked && !closing && !importing && !changingEngine && recoveryIssue == nil }
+    private(set) var recoveryIssue: String?
+    func selectionRecovered() {
+        if banner == recoveryIssue { banner = nil }
+        recoveryIssue = nil
+    }
+    func requireRecovery(_ error: Error) {
+        recoveryIssue = "Could not restore the selected model. " + error.localizedDescription
+        banner = recoveryIssue
+    }
+    func noteInterruptedSwitch() {
+        if (try? selections.load().pending == nil) != true {
+            recoveryIssue = "Restore the interrupted selection or choose another installed model."
+        }
+    }
+    var changingEngine: Bool { starting || stopping }
+    private var stopping = false
     let setup = LocalSetup()
     let presence = PresenceCenter()
     let updates = Updates()
-    let catalog = ModelCatalog()
+    let catalog: ModelCatalog
     var expandedActivity: Set<UUID> = []
     @ObservationIgnored private var lastCheckpoint = ContinuousClock.now
-    let voice = VoiceCenter()
-    let lab = OptimizationLab()
+    let voice: VoiceCenter
+    let selections: SelectionStore
+    private(set) var closing = false
     let vault: Vault
     var library = Library()
     /// The sidebar only needs a snapshot at a library change, not each stream fragment.
     private(set) var historyRevision = 0
-    var selection: UUID?
+    var selection: UUID? {
+        didSet { if oldValue != selection { engine.clearPrefix() } }
+    }
     var panel: Panel?
     var search = ""
     var focusSearch = false
@@ -50,14 +78,22 @@ enum Panel: Identifiable {
     var link: URL?
     var preview: Upload?
     private(set) var running: UUID?
+    private(set) var retrying: UUID?
     private var drafts: [UUID: Draft] = [:]
     private var unassigned = Draft()
     @ObservationIgnored var transient: [UUID: Data] = [:]
     @ObservationIgnored private var stream: Task<Void, Never>?
-    @ObservationIgnored private var write: Task<Void, Never>?
+    @ObservationIgnored private(set) var write: Task<Bool, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     @ObservationIgnored let pendingSaves = DispatchGroup()
-    init(vault: Vault = Vault()) { self.vault = vault }
+    init(vault: Vault = Vault(), selections: SelectionStore = SelectionStore(), phone: PhoneHost = PhoneHost(),
+         voice: VoiceCenter = VoiceCenter(), catalog: ModelCatalog = ModelCatalog()) {
+        self.catalog = catalog
+        self.voice = voice
+        self.phone = phone
+        self.vault = vault
+        self.selections = selections
+    }
     var draft: Draft {
         get {
             if let id = selection { return drafts[id] ?? Draft() }
@@ -65,16 +101,23 @@ enum Panel: Identifiable {
         }
         set { if let id = selection { drafts[id] = newValue } else { unassigned = newValue } }
     }
-    private var defaultEffort: Effort {
-        Effort(rawValue: UserDefaults.standard.string(forKey: "defaultEffort") ?? "") ?? .auto
+    var defaultEffort: Effort {
+        get { selections.selection.effort }
+        set {
+            guard !closing, !catalog.switching, !changingEngine, recoveryIssue == nil else { return }
+            do {
+                try selections.saveEffort(newValue)
+            } catch { banner = error.localizedDescription }
+        }
     }
     var current: ThreadRecord? { library.chats.first { $0.id == selection } }
     var temporary: Bool { temporaryID != nil && selection == temporaryID }
     var busy: Bool { running != nil }
     var saved: [ThreadRecord] { library.chats.filter { $0.id != temporaryID } }
-    var canSend: Bool {
-        ready && !locked && !busy && !lab.running && !importing && !setup.running && draft.ready && engine.online
+    var readyForModel: Bool {
+        acceptsCommands && engine.online && !catalog.switching && !setup.running
     }
+    var canSend: Bool { readyForModel && !busy && draft.ready }
     func loadHistory(_ snapshot: Library) {
         library = snapshot
         historyRevision += 1
@@ -82,22 +125,122 @@ enum Panel: Identifiable {
 
     // MARK: - Session
 
+    func beginClosing() { closing = true }
+
     func start() async {
-        guard !locked, !ready, !starting else { return }
+        guard !engine.standalone, !locked, !closing, !starting, !stopping, !catalog.switching, !ready else { return }
         starting = true
         defer { starting = false }
         loadIssue = nil
         do {
-            loadHistory(try await vault.load())
+            let snapshot = try await vault.load()
+            guard !locked else { return }
+            loadHistory(snapshot)
             ready = true
-            effort = defaultEffort
-            if !catalog.switching { engine.start() }
         } catch {
-            Logger(subsystem: "local.heretic.MaxPlus", category: "Library").error(
-                "Could not open native library")
+            Logger(subsystem: "local.heretic.MaxPlus", category: "Library").error("Could not open native library")
             loadIssue = error.localizedDescription
+            return
+        }
+        guard !locked, !catalog.switching else { return }
+        await startSelectedEngine()
+    }
+
+    var verifiedSwitch: VerifiedSelectionSwitch {
+        VerifiedSelectionSwitch(selections: selections) { [engine] selection in
+            if engine.verifying { try engine.publishCandidate(selection.profile) }
         }
     }
+
+    private func startSelectedEngine() async {
+        do {
+            let record = try selections.load()
+            if let pending = record.pending {
+                try await verifiedSwitch.recover { selection, online in
+                    try await self.restoreEngine(selection, online: online, privately: true)
+                }
+                guard try selections.load().current == pending.previous else {
+                    throw AppFailure("Model selection changed during recovery.")
+                }
+                // Restoration already honored the saved online/offline state.
+            } else {
+                guard !locked, !Task.isCancelled, !closing else { return }
+                effort = record.current.effort
+                guard !engine.online || engine.profile == record.current.profile else {
+                    throw AppFailure("The running model differs from the saved selection. Disconnect before retrying.")
+                }
+                if !engine.online {
+                    let path = engine.root
+                    try await Task.detached { try record.current.profile.verifyModel(at: path, thorough: true) }.value
+                    guard try selections.load() == record else { throw AppFailure("The saved selection changed. Retry startup.") }
+                    guard !locked, !Task.isCancelled, !closing else { return }
+                    engine.start(record.current.profile)
+                }
+            }
+            selectionRecovered()
+        } catch {
+            requireRecovery(error)
+        }
+    }
+
+    var canChangeEngine: Bool {
+        !locked && !closing && !changingEngine && !busy && !importing
+            && !catalog.busy && !setup.running && !engine.loading && !live.active
+            && !voice.active && !voice.transcription.running
+    }
+
+    var hasPendingSave: Bool {
+        pendingSaves.wait(timeout: .now()) != .success
+    }
+
+    func connectEngine() async {
+        guard ready, canChangeEngine, !engine.online, !engine.standalone else { return }
+        starting = true
+        await startSelectedEngine()
+        starting = false
+        phone.resume(self)
+    }
+
+    func disconnectEngine(started: Date) async throws {
+        guard ready, canChangeEngine, !hasPendingSave, engine.online, started == engine.started else {
+            throw AppFailure("Finish the active work before disconnecting.")
+        }
+        stopping = true
+        defer { stopping = false }
+        if engine.owns { try await engine.drain() }
+        else { engine.stop() } // Only detach from a foreign launcher.
+    }
+
+    func restoreEngine(_ selection: ModelSelection, online: Bool, privately: Bool = false) async throws {
+        try await engine.rejectCandidate()
+        // A busy router can refuse to drain. Never restart that unchanged service.
+        if online, engine.online, engine.owns, engine.profile == selection.profile {
+            effort = selection.effort
+            return
+        }
+        let root = engine.root
+        try await Task.detached { try selection.profile.verifyModel(at: root, thorough: true) }.value
+        if engine.loading {
+            engine.stop()
+            try await engine.drain()
+        }
+        guard !locked, !closing else {
+            if engine.owns { try await engine.drain() }
+            throw AppFailure("Unlock 0xTensor and retry restoring the previous selection.")
+        }
+        if online {
+            try await engine.activate(selection.profile, candidate: privately)
+            guard engine.online, engine.profile == selection.profile, engine.owns else {
+                throw AppFailure("Could not confirm ownership of the restored engine.")
+            }
+        } else if engine.owns {
+            try await engine.drain()
+        } else if engine.online {
+            throw AppFailure("Another launcher owns the engine. Stop it before restoring the offline selection.")
+        }
+        effort = selection.effort
+    }
+
     func toast(_ text: String) {
         toastTask?.cancel()
         notice = text
@@ -110,6 +253,7 @@ enum Panel: Identifiable {
 
     func select(_ id: UUID?) {
         guard !importing else { return }
+        if phoneOffer == id { phoneOffer = nil }
         selection = id
         banner = nil
         mode = .local
@@ -121,6 +265,7 @@ enum Panel: Identifiable {
         search = ""
     }
     func requestTemporary() {
+        guard acceptsCommands, !busy else { return }
         if temporary { discardTemporary = true } else { toggleTemporary() }
     }
     func toggleTemporary() {
@@ -150,7 +295,12 @@ enum Panel: Identifiable {
     }
     func pin(_ id: UUID) {
         guard let i = index(id) else { return }
-        library.chats[i].pinned.toggle()
+        if !library.chats[i].pinned {
+            movePin(id)
+            return
+        }
+        library.chats[i].pinned = false
+        library.chats[i].pinOrder = nil
         persist()
     }
     func remove(_ id: UUID) {
@@ -173,6 +323,7 @@ enum Panel: Identifiable {
     }
     func updateNotes(_ notes: [String]) {
         guard notes.count <= 32, notes.allSatisfy({ !$0.isEmpty && $0.count <= 400 }) else { return }
+        engine.clearPrefix()
         library.notes = notes
         persist()
     }
@@ -187,15 +338,16 @@ enum Panel: Identifiable {
         pendingSaves.enter()
         write = Task.detached(priority: .userInitiated) { [weak self, vault, pendingSaves, snapshot] in
             defer { pendingSaves.leave() }
-            await previous?.value
-            do { try await vault.save(snapshot, adding: adding) } catch {
+            _ = await previous?.value
+            do { try await vault.save(snapshot, adding: adding); return true } catch {
                 let message = error.localizedDescription
                 Task { @MainActor [weak self] in self?.banner = "Could not save this change. " + message
                 }
+                return false
             }
         }
     }
-    func flush() async { await write?.value }
+    func flush() async { _ = await write?.value }
     private func index(_ id: UUID) -> Int? { library.chats.firstIndex { $0.id == id } }
 
     // MARK: - Turn lifecycle
@@ -229,13 +381,14 @@ enum Panel: Identifiable {
         begin(id, turn: turn, uploads: input.uploads)
     }
     func retry(_ turn: Turn) {
-        guard !locked, !lab.running, !importing, let id = selection, let i = index(id), !busy,
+        guard acceptsCommands, !setup.running, !catalog.switching, let id = selection, let i = index(id), !busy,
             engine.online,
             library.chats[i].turns.last?.id == turn.id
         else { return }
+        engine.clearPrefix()
         // Preserve an accepted reply and its sources when retrying a completed chat.
         var destination = id
-        if turn.state == .complete && !temporary {
+        if (turn.state == .complete || !turn.answer.isEmpty) && !temporary {
             let branch = ThreadRecord(
                 title: "Retry · " + library.chats[i].title,
                 turns: Array(library.chats[i].turns.dropLast()))
@@ -245,11 +398,10 @@ enum Panel: Identifiable {
         } else {
             library.chats[i].turns.removeLast()
         }
-        begin(
-            destination,
-            turn: Turn(
-                question: turn.question, attachments: turn.attachments, mode: mode, effort: effort),
-            uploads: [])
+        let next = Turn(question: turn.question, attachments: turn.attachments, mode: mode, effort: effort)
+        retrying = next.id
+        expandedActivity.remove(turn.id)
+        begin(destination, turn: next, uploads: [])
     }
     func fork(_ turn: Turn, edit: Bool) {
         guard let current, !busy, !temporary, !importing,
@@ -279,9 +431,16 @@ enum Panel: Identifiable {
             } catch { banner = error.localizedDescription }
         }
     }
-    private func begin(_ id: UUID, turn: Turn, uploads: [Upload]) {
+    private func begin(
+        _ id: UUID, turn: Turn, uploads: [Upload], remote: Bool = false, cards: Bool = false,
+        spoken: Bool = false, earlySpeech: Bool = false
+    ) {
         guard let i = index(id) else { return }
-        banner = nil
+        #if DEBUG
+        TraceSession.shared.begin(turn.id)
+        #endif
+        phoneTurn = remote ? turn.id : nil
+        if !remote { banner = nil }
         let ephemeral = id == temporaryID
         let defaults = UserDefaults.standard
         let history = library.chats[i].turns
@@ -293,7 +452,7 @@ enum Panel: Identifiable {
         plan.runtime = engine.profile.runtime
         plan.temporary =
             ephemeral ? transient : Dictionary(uniqueKeysWithValues: uploads.map { ($0.id, $0.data) })
-        if context.memory {
+        if !remote, context.memory {
             plan.notes = library.notes
             if context.recall {
                 plan.recall = MemoryPolicy.snippets(in: Library(chats: saved), omitting: id)
@@ -303,42 +462,54 @@ enum Panel: Identifiable {
         lastCheckpoint = .now
         let owner = turn.id
         presence.begin(id: owner, category: .chat)
-        stream = Task {
+        if spoken {
+            plan.publishOpening = earlySpeech
+            plan.suppliedText = turn.question + "\n\nThis is a live voice conversation. Answer naturally in plain spoken language, usually in one or two short sentences. Avoid markdown and visual elements."
+        } else if remote ? cards : context.widgets {
+            plan.suppliedText = turn.question + "\n\n" + WidgetGuide.hint
+        }
+        plan.prefixTicket = engine.prefixTicket(for: id, plan: plan, temporary: ephemeral, remote: remote, spoken: spoken)
+        // Dispatch before SwiftUI lays out the new conversation. Only publish and
+        // commit on the main actor. Store the worker itself so Stop cancels I/O.
+        stream = Task.detached(priority: .userInitiated) { [plan, vault, root = engine.root, weak self] in
             do {
-                if context.widgets {
-                    plan.suppliedText = turn.question + "\n\n" + WidgetGuide.hint
-                }
-                if let provider = context.search {
-                    var waiting = turn
-                    waiting.actions = ["Searching " + provider.label]
-                    replace(id, owner, waiting)
-                    let sources = try await SearchBridge.evidence(
-                        provider: provider, question: turn.question)
-                    try Task.checkCancellation()
-                    plan = plan.withEvidence(provider, sources)
-                }
-                let done = try await ChatClient.generate(plan, vault: vault, root: engine.root) {
+                let done = try await ChatClient.run(plan, search: context.search, vault: vault, root: root) {
                     [weak self] partial in
                     self?.replace(id, owner, partial)
                 }
                 try Task.checkCancellation()
-                replace(id, owner, done)
-                if context.memory, defaults.bool(forKey: "memory"),
-                    let note = MemoryPolicy.explicitNote(turn.question), library.notes.count < 32,
-                    !library.notes.contains(note)
-                {
-                    library.notes.append(note)
-                    toast("Saved to memory")
-                }
-                finish(id, owner, nil)
-            } catch { finish(id, owner, Task.isCancelled ? CancellationError() : error) }
+                await self?.commit(done, to: id, saveNote: !remote && context.memory)
+            } catch {
+                await self?.finish(id, owner, Task.isCancelled ? CancellationError() : error)
+            }
         }
     }
+
+    private func commit(_ turn: Turn, to id: UUID, saveNote: Bool) {
+        guard !Task.isCancelled, running == id, let i = index(id),
+              library.chats[i].turns.last?.id == turn.id else { return }
+        replace(id, turn.id, turn)
+        if saveNote, UserDefaults.standard.bool(forKey: "memory"),
+           let note = MemoryPolicy.explicitNote(turn.question), library.notes.count < 32,
+           !library.notes.contains(note) {
+            library.notes.append(note)
+            toast("Saved to memory")
+        }
+        finish(id, turn.id, nil)
+    }
+
     private func replace(_ id: UUID, _ owner: UUID, _ turn: Turn) {
         guard running == id, let i = index(id), let j = library.chats[i].turns.indices.last,
             library.chats[i].turns[j].id == owner
         else { return }
+        if library.chats[i].turns[j].answer.isEmpty && !turn.answer.isEmpty {
+            presence.answerStarted(id:owner)
+        }
+        #if DEBUG
+        TraceSession.shared.update(turn)
+        #endif
         library.chats[i].turns[j] = turn
+        live.replyChanged(owner)
         if turn.state == .sending && lastCheckpoint.duration(to: .now) >= .seconds(8) {
             checkpointResponse()
         }
@@ -355,28 +526,63 @@ enum Panel: Identifiable {
             library.chats[i].turns[j].id == owner
         else { return }
         if let error {
+            engine.clearPrefix()
             let stopped = error is CancellationError
             library.chats[i].turns[j].state = stopped ? .stopped : .failed
             library.chats[i].turns[j].issue = stopped ? "Stopped" : error.localizedDescription
+            live.replyChanged(owner)
         }
+        library.chats[i].turns[j].work = nil
         let state = library.chats[i].turns[j].state
         presence.finish(id: owner, outcome: state == .stopped ? .cancelled : state == .complete ? .succeeded : .failed)
+        #if DEBUG
+        TraceSession.shared.mark(.finish, owner)
+        #endif
         stream = nil
+        retrying = nil
+        phoneTurn = nil
         running = nil
         if id != temporaryID { persist() }
     }
     func stop() {
+        engine.clearPrefix()
         stream?.cancel()
         if let id = running, let i = index(id), let tid = library.chats[i].turns.last?.id {
             finish(id, tid, CancellationError())
         }
     }
 
+    func beginVoiceTurn(thread: UUID?, turn: Turn, remote: Bool, earlySpeech: Bool = false) -> UUID {
+        let id = thread ?? UUID()
+        if thread == nil {
+            library.chats.insert(ThreadRecord(id: id, title: String(turn.question.prefix(60))), at: 0)
+        }
+        begin(id, turn: turn, uploads: [], remote: remote, spoken: true, earlySpeech: earlySpeech)
+        return id
+    }
+
+    func beginPhoneTurn(thread: UUID?, turn: Turn, cards: Bool = false) -> UUID {
+        let destination = thread ?? UUID()
+        if thread == nil {
+            library.chats.insert(ThreadRecord(id: destination, title: String(turn.question.prefix(60))), at: 0)
+        }
+        begin(destination, turn: turn, uploads: [], remote: true, cards: cards)
+        return destination
+    }
+
     // MARK: - Device authentication
 
     func lock() {
+        #if DEBUG
+        TraceSession.shared.detach()
+        #endif
+        phoneOffer = nil
+        live.close()
+        if catalog.importing || catalog.downloading || catalog.removing { catalog.pause() }
+        catalog.cancelSwitch()
+        phone.pause()
+        voice.transcription.cancel()
         voice.stop()
-        lab.cancel()
         stop()
         toastTask?.cancel()
         notice = nil
@@ -396,6 +602,7 @@ enum Panel: Identifiable {
             {
                 locked = false
                 await start()
+                phone.resume(self)
             }
         } catch { toast("Authentication required") }
     }

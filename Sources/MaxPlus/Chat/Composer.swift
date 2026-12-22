@@ -1,33 +1,39 @@
 import SwiftUI
 
 struct Composer: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     @AppStorage("searchProvider") private var providerID = "exa"
     @AppStorage("interactiveAnswers") private var widgets = false
     private var provider: SearchProvider { SearchProvider(rawValue: providerID) ?? .exa }
-    @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var height: CGFloat = 33
     @State private var focused = false
-    @Environment(\.colorScheme) private var color
+    @State private var calling = false
     var body: some View {
         @Bindable var store = store
         let stopResponse: (() -> Void)? = store.busy ? { store.stop() } : nil
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: ui.layout.gap) {
             if store.engine.profile.nativeTextOnly {
-                Label("Local text only · MLX-LM", systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
+                Label("Local text only · MLX-LM", systemImage: "text.bubble").font(.caption)
+                    .foregroundStyle(.secondary)
             }
-            if store.importing { ProgressView(store.catalog.switching ? store.catalog.status : "Preparing files…").controlSize(.small) }
+            if store.importing {
+                HStack(spacing: ui.layout.small) {
+                    MatrixMark(.loading, scale: .compact)
+                    Text(store.catalog.switching ? store.catalog.status : "Preparing files…")
+                        .font(ui.type.annotation).foregroundStyle(.secondary).contentTransition(.opacity)
+                }.animation(ui.motion.reveal, value: store.catalog.status)
+            }
             if !store.draft.uploads.isEmpty { attachments }
             ZStack(alignment: .topLeading) {
-                if store.draft.text.isEmpty {
-                    Text(
-                        store.mode == .browser
-                            ? "Paste a public HTTPS link and ask a question" : "Message 0xTensor"
-                    )
-                    .foregroundStyle(.tertiary).font(.system(size: 16)).padding(.top, 4).padding(
-                        .leading, 5
-                    ).allowsHitTesting(false)
-                }
+                // Keep the hint in the same coordinate space during a first-send relocation.
+                Text(store.mode == .browser
+                     ? "Paste a public HTTPS link and ask a question" : "Message 0xTensor")
+                    .foregroundStyle(.tertiary).font(.system(size: ui.type.input))
+                    .padding(.top, 4).padding(.leading, 5)
+                    .opacity(store.draft.text.isEmpty ? 1 : 0)
+                    .animation(nil, value: store.draft.text.isEmpty)
+                    .accessibilityHidden(!store.draft.text.isEmpty).allowsHitTesting(false)
                 PromptEditor(
                     text: $store.draft.text, height: $height, focused: $focused,
                     ticket: store.focusTicket, selection: store.selection, submit: store.send,
@@ -36,9 +42,9 @@ struct Composer: View {
                 )
                 .frame(height: height)
             }.padding(.horizontal, 5)
-            HStack(spacing: 6) {
-                Glyph("plus", "Attach images or PDFs  ⌘O", size: 17) { store.pick() }
-                    .background(Color.mist, in: Circle()).disabled(store.importing || !store.engine.profile.allowsMedia)
+            HStack(spacing: ui.layout.tight) {
+                Glyph("plus", "Attach images or PDFs  ⌘O", size: 14) { store.pick() }
+                    .shortcutPulse("⌘O").disabled(store.importing || !store.engine.profile.allowsMedia)
                 Menu {
                     ForEach(ChatMode.allCases) { mode in
                         Button {
@@ -56,26 +62,13 @@ struct Composer: View {
                             ModeBadge(mode: store.mode)
                         }
                         Image(systemName: "chevron.down").font(.caption2)
-                    }.padding(.horizontal, 9).frame(height: 32).background(
-                        store.mode == .local ? Color.clear : Color.iris.opacity(0.1), in: Capsule())
+                    }.padding(.horizontal, 9).frame(height: ui.layout.menu).background(
+                        store.mode == .local ? Color.clear : ui.accent.opacity(0.1),
+                        in: .rect(cornerRadius: ui.corner(.control)))
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().help(store.mode.help)
+                .composerMenu().help(store.mode.help)
                 .disabled(store.engine.profile.nativeTextOnly)
-                Menu {
-                    ForEach(Effort.allCases) { e in
-                        Button {
-                            store.effort = e
-                        } label: {
-                            Label(e.label, systemImage: store.effort == e ? "checkmark" : e.icon)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Label(store.effort.label, systemImage: store.effort.icon)
-                        Image(systemName: "chevron.down").font(.caption2)
-                    }.font(.system(size: 13, weight: .medium)).padding(.horizontal, 7).frame(height: 32)
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().help("Thinking effort")
+                EffortControl(selection: $store.effort)
                 Spacer(minLength: 0)
                 if store.mode == .local {
                     Glyph(
@@ -83,29 +76,33 @@ struct Composer: View {
                         widgets
                             ? "Interactive answers enabled · Click to turn off"
                             : "Allow interactive answers", size: 14
-                    ) { widgets.toggle() }.foregroundStyle(widgets ? Color.iris : .secondary)
+                    ) { widgets.toggle() }.foregroundStyle(widgets ? ui.accent : .secondary)
                 }
-                DictateButton().disabled(store.lab.running)
+                VoiceActivity(voice: store.voice)
+                if store.phone.connected && store.phoneControls.handoff && store.phoneControls.dictation && !store.temporary {
+                    Glyph(store.microphoneTicket == nil ? "iphone" : "mic.badge.xmark",
+                          store.microphoneTicket == nil ? "Dictate with iPhone" : "Cancel iPhone request", size: 14) {
+                        store.requestMicrophone()
+                    }
+                }
+                DictateButton()
+                Glyph("waveform.circle.fill", "Live voice · Nano", size: 17) { calling = true }
+                    .disabled(store.busy || store.voice.active || !store.readyForModel)
+                    .sheet(isPresented: $calling) {
+                        LivePanel(transport: store, model: store.engineStatus.model, binding: store.phoneModelID,
+                                  route: store.voice.transcription.plan.identifier, thread: store.selection,
+                                  last: store.current?.turns.last?.id, temporary: store.temporary, tint: ui.accent) { id in
+                            if let id, !store.locked, store.selection == nil { store.select(id) }
+                        }
+                    }
+                    .onChange(of: store.locked) { if store.locked { calling = false } }
                 if store.busy && store.running != store.selection {
                     Button("View reply") { store.select(store.running) }.buttonStyle(.plain)
-                        .foregroundStyle(Color.iris)
+                        .foregroundStyle(ui.accent)
                 }
-                Button {
+                SendButton(busy: store.busy, canSend: store.canSend) {
                     if store.busy { store.stop() } else { store.send() }
-                } label: {
-                    Image(systemName: store.busy ? "stop.fill" : "arrow.up").font(
-                        .system(size: store.busy ? 13 : 17, weight: .bold)
-                    ).foregroundStyle(.white)
-                        .frame(width: 34, height: 34).background(
-                            store.busy
-                                ? Color(nsColor: .systemIndigo)
-                                : store.canSend ? Color.indigo : Color.secondary.opacity(0.32),
-                            in: Circle()
-                        )
-                        .contentTransition(.symbolEffect(.replace))
-                }.disabled(!store.busy && !store.canSend).buttonStyle(SoftButton(radius: 17))
-                    .accessibilityLabel(store.busy ? "Stop generating" : "Send message")
-                    .help(store.busy ? "Stop generating  ⎋" : "Send  ↩︎")
+                }.animation(ui.motion.touch, value: store.canSend)
             }
             if store.mode != .local {
                 Label(
@@ -119,20 +116,12 @@ struct Composer: View {
                         .bottom, 3)
             }
         }
-        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 12)
-        .background(
-            color == .light ? .white : Color(nsColor: .controlBackgroundColor),
-            in: .rect(cornerRadius: 22)
+        .padding(.horizontal, ui.layout.padding).padding(.top, ui.layout.inset).padding(
+            .bottom, ui.layout.padding
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: 22).stroke(
-                focused ? Color.iris.opacity(0.38) : .primary.opacity(0.13), lineWidth: 1)
-        }
-        .shadow(color: Color.black.opacity(color == .light ? 0.065 : 0.2), radius: 14, y: 5)
-        .animation(reduce ? nil : Motion.touch, value: focused)
-        .animation(reduce ? nil : Motion.reveal, value: store.mode)
-        .animation(reduce ? nil : Motion.touch, value: store.canSend)
-        .animation(reduce ? nil : Motion.reveal, value: store.draft.uploads.map(\.id))
+        .composerSurface(focused: focused)
+        .animation(ui.motion.reveal, value: store.mode)
+        .animation(ui.motion.reveal, value: store.draft.uploads.map(\.id))
     }
 
     private var attachments: some View {
@@ -150,7 +139,7 @@ struct Composer: View {
                                 } else if let image = NSImage(data: u.data) {
                                     Image(nsImage: image).resizable().scaledToFill().frame(
                                         width: 36, height: 36
-                                    ).clipShape(.rect(cornerRadius: 7))
+                                    ).clipShape(.rect(cornerRadius: ui.corner(.thumbnail)))
                                 }
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(u.file.name).lineLimit(1).truncationMode(.middle).frame(
@@ -165,7 +154,12 @@ struct Composer: View {
                         Glyph("xmark", "Remove attachment", size: 11) {
                             store.draft.uploads.removeAll { $0.id == u.id }
                         }
-                    }.padding(7).background(Color.mist, in: .rect(cornerRadius: 12))
+                    }.padding(7).tensorSurface(.inset, fill: ui.mist)
+                        .transition(
+                            ui.motion.reduced
+                                ? .identity
+                                : .scale(scale: 0.88, anchor: .bottomLeading)
+                                    .combined(with: .offset(y: 6)).combined(with: .opacity))
                 }
             }
         }.scrollIndicators(.hidden)

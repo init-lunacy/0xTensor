@@ -1,11 +1,20 @@
 import SwiftUI
 
 struct VoicePreferences: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @AppStorage(SpeechOverlap.preference) private var earlySpeech = false
+
     var body: some View {
         @Bindable var voice = store.voice
         SettingsList {
+            SettingsGroup(
+                "Live voice",
+                note: "Experimental on Mac and paired iPhone. Phonon can start a short first sentence while Max Plus finishes. This can slow generation. Low memory or heat keeps speech queued."
+            ) {
+                Toggle("Start speaking after the first sentence", isOn: $earlySpeech)
+                    .toggleStyle(.switch).padding(15)
+            }
             SettingsGroup(
                 "Read aloud",
                 note: voice.provider == "system"
@@ -55,7 +64,7 @@ struct VoicePreferences: View {
                             }
                         }
                         Spacer()
-                        if voice.preparing { ProgressView().controlSize(.small) }
+                        VoiceActivity(voice: voice)
                         Text(
                             voice.listening
                                 ? "Listening…"
@@ -65,26 +74,23 @@ struct VoicePreferences: View {
                     }
                 }.padding(15)
             }
-            SettingsGroup("Dictation") {
-                Label("On-device dictation", systemImage: "mic").fontWeight(.medium)
-                    .padding(.horizontal, 14).padding(.top, 14)
-                Text(
-                    "Use the microphone beside your message. Dictation requires on-device language support. macOS asks for microphone and speech access when you start. Recording stops after one minute."
-                )
-                .font(.callout).foregroundStyle(.secondary).lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true).padding(14)
-            }
+            PlacementSettings()
+            TranscriptionPreferences(service: voice.transcription)
             if let issue = voice.issue {
                 Label(issue, systemImage: "exclamationmark.circle")
                     .font(.callout).foregroundStyle(.orange).textSelection(.enabled)
             }
-        }.animation(reduce ? nil : Motion.reveal, value: voice.provider)
+        }.animation(ui.motion.reveal, value: voice.provider)
             .onChange(of: voice.provider) { _, _ in voice.stop() }
+            .onChange(of: voice.transcription.plan) { _, _ in
+                if voice.listening || voice.preparing { voice.stop() }
+            }
             .disabled(store.locked)
     }
 }
 
 private struct VoiceSelector: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     var body: some View {
         let voice = store.voice
@@ -111,13 +117,25 @@ private struct VoiceSelector: View {
                 HStack {
                     Text(current.map { "\($0.name) · \($0.language)" } ?? "System default")
                     Image(systemName: "chevron.up.chevron.down").font(.caption)
-                }.lineLimit(1).foregroundStyle(Color.iris)
+                }.lineLimit(1).foregroundStyle(ui.accent)
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         }
     }
 }
 
+struct VoiceActivity: View {
+    let voice: VoiceCenter
+    var body: some View {
+        if voice.listening || voice.speaking {
+            MatrixMark(.voice, scale: .compact, level: voice.level)
+        } else if voice.preparing {
+            MatrixMark(.loading, scale: .compact)
+        }
+    }
+}
+
 struct DictateButton: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) private var store
     @State private var initialText = ""
     @State private var lastInsertedText = ""
@@ -125,11 +143,12 @@ struct DictateButton: View {
     @State private var issueVisible = false
     var body: some View {
         Glyph(
-            store.voice.listening ? "stop.circle.fill" : "mic",
-            store.voice.listening ? "Stop dictation" : "Dictate on this Mac"
+            store.voice.listening ? "checkmark.circle.fill" : store.voice.preparing ? "xmark.circle" : "mic",
+            store.voice.listening ? "Finish and review dictation" :
+                store.voice.preparing ? "Cancel" : "Dictate · " + store.voice.transcription.kind.rawValue
         ) {
             if store.voice.active {
-                store.voice.stop()
+                store.voice.finishDictation()
                 return
             }
             initialText = store.draft.text
@@ -151,17 +170,17 @@ struct DictateButton: View {
                 store.draft.text = next
             }
         }
-        .foregroundStyle(store.voice.listening ? Color.iris : Color.secondary)
+        .foregroundStyle(store.voice.listening ? ui.accent : Color.secondary)
         .disabled(store.locked)
         .onChange(of: store.selection) { _, _ in
             if store.voice.listening || store.voice.preparing { store.voice.stop() }
         }
         .onChange(of: store.draft.text) { _, value in
-            if store.voice.listening && value != lastInsertedText { store.voice.stop() }
+            if (store.voice.listening || store.voice.transcription.running) && value != lastInsertedText { store.voice.stop() }
         }
         .onChange(of: store.voice.issue) { _, value in issueVisible = value != nil }
         .popover(isPresented: $issueVisible) {
-            Text(store.voice.issue ?? "").font(.callout).padding(16).frame(width: 300)
+            Text(store.voice.issue ?? "").font(.callout).padding(ui.layout.section).frame(width: 300)
         }
     }
 }
@@ -181,6 +200,6 @@ struct SpeakButton: View {
                     text, pressure: store.engine.stats?.memory_pressure,
                     thermal: store.engine.stats?.thermal_state)
             }
-        }.disabled(store.locked || store.lab.running || text.isEmpty)
+        }.disabled(store.locked || text.isEmpty)
     }
 }

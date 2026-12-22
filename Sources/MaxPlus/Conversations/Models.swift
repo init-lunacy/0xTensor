@@ -23,7 +23,7 @@ enum ChatMode: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .local: "On this Mac • Calculator, Python and SymPy"
         case .web: "Exa receives search terms and public links derived from this message."
-        case .deep: "Exa receives multiple searches and URLs. Max Plus checks passages locally."
+        case .deep: "Exa receives multiple searches and URLs. 0xTensor checks passages locally."
         case .browser:
             "Include a public HTTPS link. An isolated browser session visits the site without signing in."
         }
@@ -97,6 +97,17 @@ struct Turn: Identifiable, Codable, Sendable {
     var effort: Effort
     var answer = ""
     var thought = ""
+    enum Work: String, Codable, Sendable {
+        case thinking, search, reading, code, image, memory, tool
+    }
+    struct Step: Codable, Sendable {
+        let work: Work
+        let start: Double
+        var duration: Double?
+        var failed = false
+    }
+    var steps: [Step]?
+    var work: Work?
     var actions: [String] = []
     var sources: [Source] = []
     var audit: Audit?
@@ -105,6 +116,7 @@ struct Turn: Identifiable, Codable, Sendable {
     var studioTrace: RequestTrace?
     var speed: Double?
     var tokens: Int?
+    var reusedPromptTokens: Int?
     var seconds: Double?
     var firstText: Double?
     var state: State = .sending
@@ -116,6 +128,7 @@ struct ThreadRecord: Codable, Identifiable, Sendable {
     var title = "New chat"
     var updated = Date()
     var pinned = false
+    var pinOrder: Int?
     var turns: [Turn] = []
     func matches(_ q: String) -> Bool {
         q.isEmpty || title.localizedCaseInsensitiveContains(q)
@@ -143,6 +156,7 @@ struct Library: Codable, Sendable {
         for i in chats.indices {
             for j in chats[i].turns.indices where chats[i].turns[j].state == .sending {
                 chats[i].turns[j].state = .stopped
+                chats[i].turns[j].work = nil
                 chats[i].turns[j].issue = "Interrupted before completion. Retry to generate a new answer."
             }
         }
@@ -187,5 +201,45 @@ enum MemoryPolicy {
             }
         }
         return result
+    }
+}
+
+/// Only numerical measurements and closed identifiers leave the local service.
+struct RequestTrace: Codable, Sendable {
+    let policy: String
+    let concise: Bool
+    let effort: String
+    var limit: Int?
+    var calls = 0
+    var toolSeconds = 0.0
+    var engineSeconds = 0.0
+    var input: Int?
+    var cached: Int?
+    var generated: Int?
+    var reasoning: Int?
+    var firstDelta: Double?
+    var firstVisible: Double?
+    var firstReasoning: Double?
+    var longestGap: Double?
+    var deltas: Int?
+    var allowance: Int?
+    var appliedBudgets: Int?
+    var forwardedTokens: Int?
+    var guided = false
+    var shortcut = false
+    var valid: Bool {
+        Routing(rawValue: policy) != nil && Effort(rawValue: effort) != nil && (0...5).contains(calls)
+            && toolSeconds.isFinite && engineSeconds.isFinite && toolSeconds >= 0 && engineSeconds >= 0
+            && (firstVisible ?? .infinity) >= (firstDelta ?? 0)
+            && (firstReasoning ?? .infinity) >= (firstDelta ?? 0)
+            && [input, cached, generated, reasoning, limit, forwardedTokens].compactMap { $0 }.allSatisfy
+            {
+                (0...10_000_000).contains($0)
+            }
+            && [firstDelta, firstVisible, firstReasoning, longestGap].compactMap { $0 }.allSatisfy {
+                $0.isFinite && $0 >= 0
+            }
+            && (0...5).contains(appliedBudgets ?? 0) && (0...10_000_000).contains(deltas ?? 0)
+            && [50, 100, 150].contains(allowance ?? 100)
     }
 }

@@ -18,7 +18,7 @@ enum LocalInstallation {
     static var hasCore: Bool { FileManager.default.fileExists(atPath: core.path) }
     static var root: URL { hasFull || !hasCore ? full : core }
     static var installed: Bool {
-        hasFull || (hasCore && Profile.preferred.deployment?.source.asset != nil)
+        hasFull || (hasCore && SelectionStore().hasSavedChoice)
     }
     static func managed(_ url: URL) -> Bool {
         [full, core].contains { $0.standardizedFileURL.path == url.standardizedFileURL.path }
@@ -48,6 +48,12 @@ struct SetupEvent: Decodable {
     private(set) var paused = false
     private(set) var running = false
     private(set) var installed = LocalInstallation.installed
+    #if DEBUG
+    func previewFirstRun() {
+        installed = false
+        available = 90 << 30
+    }
+    #endif
     private(set) var available: Int64?
     @ObservationIgnored private var worker: Process?
     @ObservationIgnored private var operation: Task<Void, Never>?
@@ -66,11 +72,14 @@ struct SetupEvent: Decodable {
     }
 
     func appear(_ store: Workspace) {
+        #if DEBUG
+        if CommandLine.arguments.contains("--preview") && available != nil { return }
+        #endif
         available = try? URL.homeDirectory.resourceValues(
             forKeys: [.volumeAvailableCapacityForImportantUsageKey]
         ).volumeAvailableCapacityForImportantUsage
         #if DEBUG
-            if CommandLine.arguments.contains("--experience-preview") { return }
+            if CommandLine.arguments.contains("--experience-preview") || CommandLine.arguments.contains("--preview") { return }
         #endif
         guard !checked else { return }
         checked = true
@@ -95,7 +104,7 @@ struct SetupEvent: Decodable {
     }
 
     func begin(_ store: Workspace, external: URL? = nil) {
-        guard !running, store.engine.standalone else { return }
+        guard !running, !store.catalog.busy, store.engine.standalone else { return }
         let installing = external == nil && !LocalInstallation.installed
         guard !installing || !insufficientMemory else { return }
         running = true
@@ -116,15 +125,35 @@ struct SetupEvent: Decodable {
                 installed = LocalInstallation.installed
             }
             do {
+                let firstChoice = "setup.unverifiedStarter"
                 if installing {
+                    if !store.selections.hasSavedChoice {
+                        store.selections.defaults.set(choice.rawValue, forKey: firstChoice)
+                    }
                     try await install()
-                    Profile(weights: choice).remember()
                 }
                 try Task.checkCancellation()
                 event = SetupEvent(message: "Verifying your local engine…")
-                try await store.engine.connectInstallation(external ?? LocalInstallation.root)
-                store.lab.studio.select(
-                    Profile.preferred.deployment?.source ?? .installed(Profile.preferred.weights))
+                if external == nil, !store.selections.hasSavedChoice,
+                   let raw = store.selections.defaults.string(forKey: firstChoice),
+                   let starter = Weights(rawValue: raw) {
+                    // Do not promote the starter merely because its download completed.
+                    running = false
+                    guard store.catalog.testAndUse(.installed(starter), in: store) else {
+                        throw AppFailure("Unlock 0xTensor and retry setup.")
+                    }
+                } else {
+                    let root = external ?? LocalInstallation.root
+                    let record = try? store.selections.load()
+                    // Verify the service even if the saved selection is unreadable.
+                    // Workspace owns recovery. A missing old model must not strand setup.
+                    let chosen = record?.pending == nil ? record?.current.profile : nil
+                    if let chosen, external != nil || !store.selections.hasSavedChoice {
+                        try await store.engine.connectInstallation(root, selected: chosen)
+                    } else {
+                        try await store.engine.connectInstallation(root, selected: nil)
+                    }
+                }
             } catch {
                 if Task.isCancelled { paused = true } else { self.error = error.localizedDescription }
             }
@@ -174,9 +203,7 @@ struct SetupEvent: Decodable {
 
     func maintain(_ store: Workspace, rollback: Bool) {
         let root = store.engine.standalone ? LocalInstallation.root : store.engine.root
-        guard !running, LocalInstallation.managed(root), !store.busy, !store.importing,
-            !store.lab.running, !store.engine.loading, !store.locked,
-            store.presence.activities.isEmpty
+        guard store.canChangeEngine, !store.hasPendingSave, LocalInstallation.managed(root)
         else { return }
         running = true
         error = nil

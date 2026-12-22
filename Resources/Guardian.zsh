@@ -17,9 +17,10 @@ if [[ "$1" == "--profile" ]]; then
   shift
   /bin/zsh -f "${0:A:h}/Managed.zsh" "$@" &
 else
-  /bin/zsh -f "./$1" --headless &
+  /bin/zsh -f "${0:A:h}/Routing/$1" --headless --installed &
 fi
 child=$!
+unset TENSOR_MLX_PREFIX_KEY
 while kill -0 "$owner" 2>/dev/null && kill -0 "$child" 2>/dev/null; do
   sleep 1
 done

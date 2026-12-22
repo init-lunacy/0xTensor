@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MemoryPanel: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) var store
     @Environment(\.dismiss) var dismiss
     @AppStorage("memory") var enabled = true
@@ -15,8 +16,8 @@ struct MemoryPanel: View {
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            Toggle("Use saved notes", isOn: $enabled)
-            Toggle("Recall relevant past conversations", isOn: $recall).disabled(!enabled)
+            Toggle("Use saved notes", isOn: $enabled).toggleStyle(PrecisionSwitch())
+            Toggle("Recall relevant past conversations", isOn: $recall).toggleStyle(PrecisionSwitch()).disabled(!enabled)
             Text(
                 "For local chats only. You can also say “Remember that I prefer short replies.” Avoid saving secrets."
             ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -48,7 +49,7 @@ struct MemoryPanel: View {
                                         note = ""
                                     }
                                 }
-                            }.padding(9).background(Color.mist, in: .rect(cornerRadius: 10))
+                            }.padding(9).tensorSurface(.row, fill: ui.mist)
                         }
                     }
                 }
@@ -72,61 +73,52 @@ struct MemoryPanel: View {
                     store.updateNotes(next)
                     note = ""
                     editing = nil
-                }.buttonStyle(.borderedProminent).disabled(
+                }.buttonStyle(PrimaryAction()).disabled(
                     clean.isEmpty || clean.count > 400 || store.library.notes.contains(clean)
                         || (editing == nil && store.library.notes.count >= 32))
             }
             if clean.count > 400 { Text("Keep this note to 400 characters.").foregroundStyle(.orange) }
-        }.padding(24).frame(width: 490, height: 455)
+        }.padding(20).frame(width: 490, height: 455).background(InterfaceTheme.canvas)
     }
 }
 
 struct StatusPanel: View {
+    @Environment(\.tensorTheme) private var ui
     @Environment(Workspace.self) var store
     @Environment(\.dismiss) var dismiss
     @State private var confirm = false
+    @State private var stopTarget: Date?
     var engine: Engine { store.engine }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: ui.layout.section) {
             HStack {
-                Bloom(size: 36)
+                EngineBloom(state: EngineBloomState(engine.status, thinking: store.presence.waitingForReply), size: 42)
                 VStack(alignment: .leading) {
                     Text("Engine status").font(.title2.weight(.semibold))
                     HStack {
-                        EngineDot(engine: engine)
+                        EngineDot(state: engine.status.state)
                         Text(engine.label).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            Form {
-                Section("Swift Qwen4 · " + engine.profile.label) {
-                    LabeledContent(
-                        "Engine", value: engine.profile.engineLabel)
-                    LabeledContent(
-                        "Connection",
-                        value: engine.owns
-                            ? "Managed by this app"
-                            : engine.online ? "Existing web server" : "Local only")
-                    LabeledContent(
-                        "Context",
-                        value: engine.profile.compactKV
-                            ? "64K · NVFP4 KV · BF16 state" : "64K · INT8 KV · BF16 state")
-                    if let stats = engine.stats {
-                        LabeledContent(
-                            "Working memory",
-                            value: String(
-                                format: "%.2f GiB · 22 GiB budget",
-                                stats.memory_actual.current_bytes / 1_073_741_824))
-                        LabeledContent(
-                            "Peak memory",
-                            value: String(
-                                format: "%.2f GiB", stats.memory_actual.peak_bytes / 1_073_741_824))
+            SettingsList(margin:2) {
+                let status = store.engineStatus
+                InspectorSection(status.model) {
+                    LabeledContent("Provider", value: status.provider)
+                    LabeledContent("Engine", value: status.profile.engineLabel)
+                    LabeledContent("Connection", value: status.connection)
+                    if let context = status.context { LabeledContent("Context", value: context) }
+                    if let cache = status.cache { LabeledContent("Cache", value: cache) }
+                    if let memory = status.memory { LabeledContent("Working memory", value: memory) }
+                    if let peak = status.peak { LabeledContent("Peak memory", value: peak) }
+                    if let limit = status.budget { LabeledContent("Engine budget", value: limit) }
+                    if let stats = status.stats {
                         LabeledContent("Memory pressure", value: stats.memory_pressure.capitalized)
                         LabeledContent("Thermal state", value: stats.thermal_state.capitalized)
-                        if let rate = stats.metrics.decode_tokens_per_second {
-                            LabeledContent("Session decode", value: String(format: "%.1f tok/s", rate))
+                        if let rate = status.decode {
+                            LabeledContent("Decode rate", value: rate)
                         }
                         if let fraction = stats.metrics.draft_acceptance_rate {
                             LabeledContent(
@@ -134,15 +126,15 @@ struct StatusPanel: View {
                         }
                     }
                 }
-                Section("Recent events") {
+                InspectorSection("Recent events") {
                     ForEach(engine.activity.indices.prefix(4), id: \.self) { i in
                         Text(engine.activity[i]).font(.callout.monospacedDigit())
                     }
-                    Text(
-                        "The engine releases idle weights after 10 minutes and reloads when you send a message."
-                    ).font(.caption).foregroundStyle(.secondary)
+                    if let policy = status.releasePolicy {
+                        Text(policy).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-            }.formStyle(.grouped)
+            }
             HStack {
                 Button("Copy diagnostics") { store.copy(engine.diagnostics) }.help(
                     "Excludes prompts, answers and file paths")
@@ -150,19 +142,28 @@ struct StatusPanel: View {
                 Spacer()
                 if engine.online || engine.loading {
                     Button(engine.owns ? "Stop engine…" : "Disconnect") {
-                        if engine.owns { confirm = true } else { engine.stop() }
-                    }.disabled(store.busy || store.lab.running)
+                        stopTarget = engine.started
+                        if engine.owns { confirm = true } else { disconnect() }
+                    }.disabled(!store.canChangeEngine)
                 } else {
-                    Button("Connect") { engine.start() }.disabled(store.lab.running).buttonStyle(
-                        .borderedProminent)
+                    Button(store.recoveryIssue == nil ? "Connect" : "Retry restoration") {
+                        Task { await store.connectEngine() }
+                    }.disabled(!store.canChangeEngine).buttonStyle(PrimaryAction())
                 }
             }
-        }.padding(22).frame(width: 490, height: 570)
+        }.padding(20).frame(width: 490, height: 570).background(InterfaceTheme.canvas)
             .alert("Stop the local engine?", isPresented: $confirm) {
                 Button("Cancel", role: .cancel) {}
-                Button("Stop engine", role: .destructive) { engine.stop() }
+                Button("Stop engine", role: .destructive) { disconnect() }
             } message: {
                 Text("This also stops the web app served by this instance.")
             }
+    }
+    private func disconnect() {
+        guard let stopTarget else { return }
+        Task {
+            do { try await store.disconnectEngine(started: stopTarget) }
+            catch { store.banner = error.localizedDescription }
+        }
     }
 }

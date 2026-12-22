@@ -104,7 +104,11 @@ func packagedProviderLaunch() async throws {
         trial.routing = .greedy
         plan.studioProfile = trial
         let reply = try await ChatClient.generate(plan, vault: vault, root: root)
-        try EvidenceChecks.verify(reply.studioTrace, for: Trial(profile: trial, effort: .none))
+        let trace = try #require(reply.studioTrace)
+        #expect(trace.valid && trace.policy == trial.routing.rawValue)
+        #expect((trace.allowance ?? 100) == (trial.deployment?.allowance ?? 100))
+        #expect(trace.concise == (trial.deployment?.concise == true))
+        #expect(trace.effort == Effort.none.rawValue)
         #expect(reply.state == .complete)
         if !imported { #expect(reply.answer.lowercased().contains("paris")) }
         process.terminate()
@@ -112,4 +116,14 @@ func packagedProviderLaunch() async throws {
         print("\(backend.label) · verified policy and \(reply.answer.count) characters")
     }
     try #require(try Listener.hasListener() == false)
+}
+
+@Test func legacyProfileAndCalibratedKeysAreDistinct() throws {
+    let old = try JSONDecoder().decode(
+        Profile.self, from: Data(#"{"weights":"focus","runtime":"tuned","compactKV":false}"#.utf8))
+    #expect(old == Profile())
+    #expect(old.key == "focus-tuned-int8")
+    #expect(Profile(routing: .apex).key != old.key)
+    #expect(Profile(routing: .apex).key != Profile(routing: .greedy).key)
+    #expect(Profile(weights: .apex32, routing: .apex).key != Profile(routing: .apex).key)
 }

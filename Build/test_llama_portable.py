@@ -62,6 +62,20 @@ class PortableTrustTests(unittest.TestCase):
 
 
 class ContextTests(unittest.TestCase):
+    def test_native_thread_acknowledgement_does_not_echo_requested_values(self):
+        self.assertEqual(host.native_threads('system_info: n_threads = 4 (n_threads_batch = 6) / 10 | CPU'), (4, 6))
+        self.assertEqual(host.native_threads('I cmn init: llama threadpool init, n_threads = 2'), (2, None))
+        for line in ('--threads 4', 'n_threads = 4', 'system_info: n_threads = 0 (n_threads_batch = 4)',
+                     'system_info: n_threads = 4 (n_threads_batch = 0)'):
+            self.assertIsNone(host.native_threads(line))
+
+    def test_proof_cache_policy_overrides_client_on_every_request(self):
+        request = {'messages': [{'role': 'user', 'content': 'hello'}], 'cache_prompt': True}
+        self.assertFalse(host.adapt(request, disable_prefix_cache=True)['cache_prompt'])
+        self.assertTrue(host.adapt(request)['cache_prompt'])
+        self.assertTrue(request['cache_prompt'])
+        self.assertNotIn('cache_prompt', host.adapt({'messages': []}))
+
     def test_reports_effective_native_slot_capacity(self):
         self.assertEqual(host.effective_context({'default_generation_settings': {'n_ctx': 128}}), 128)
         self.assertEqual(host.effective_context({'default_generation_settings': {'n_ctx': 8192}}), 8192)

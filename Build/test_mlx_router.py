@@ -102,6 +102,7 @@ def exercise(args, backend):
             assert models['data'][0]['id'] == 'swift-heretic-max', models
             status = http_json(api_port, 'status')
             assert status['maximum_context_tokens'] == 8192, status
+            assert status['memory_governor']['limit_bytes'] == (2 if backend == 'mlx' else 22) << 30
             assert status['memory_actual']['current_bytes'] > 1 << 20
             events = turn(user_port, [{'role':'user','content':'Write one short welcoming sentence.'}])
             errors = [event['error']['message'] for event in events if 'error' in event]

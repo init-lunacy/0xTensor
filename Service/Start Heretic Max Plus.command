@@ -1,7 +1,13 @@
 #!/bin/zsh
 unsetopt BG_NICE
 set -eu
-cd "${0:A:h}"
+# The signed app runs this launcher from its resources with a verified runtime as cwd.
+router=app/server.py
+if [[ "$#" == 2 && "$1" == --headless && "$2" == --installed ]]; then
+    router="${0:A:h}/server.py"
+else
+    cd "${0:A:h}"
+fi
 umask 077
 url=http://127.0.0.1:8863
 if curl --noproxy '*' -fsS --max-time 2 "$url/" 2>/dev/null | grep -F '<title>0xTensor</title>' >/dev/null; then
@@ -45,7 +51,7 @@ until curl --noproxy '*' --max-time 2 -fsS http://127.0.0.1:8864/ready >/dev/nul
     kill -0 "$engine_pid" 2>/dev/null || { echo 'Splash stopped during startup.'; exit 1; }
     sleep 1
 done
-./runtime/python/bin/python3 -E -s -B app/server.py &
+./runtime/python/bin/python3 -I -B "$router" &
 ui_pid=$!
 until curl --noproxy '*' -fsS --max-time 2 "$url/v1/models" >/dev/null 2>&1; do
     kill -0 "$ui_pid" 2>/dev/null && kill -0 "$engine_pid" 2>/dev/null || exit 1

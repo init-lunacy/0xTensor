@@ -14,7 +14,7 @@ For a manual update, quit 0xTensor once it’s idle, open the new disk image and
 
 ## Models and runtime
 
-**Models → Downloads** keeps the current model transfer separate from application updates. Pause and resume reuse complete files and HTTP ranges when supported. Discard removes only that staged transfer. **Library → Test and use** runs a short local prompt before saving a new default. This is a functional test. Use Model Studio to compare quality.
+**Models → Downloads** keeps the current model transfer separate from application updates. Pause and resume reuse complete files and HTTP ranges when supported. Discard removes only that staged transfer. **Library → Test and use** runs a short local prompt before saving a new default. This is a functional test. This check does not establish quality or predict throughput.
 
 **Update or repair** reinstalls the runtime, service and browser tools from the app’s pinned versions. It requires an idle engine and may download roughly 156 MB. Repair verifies the new files before swapping directories on APFS. **Roll back** restores the previous component inventory while retaining changes to model files and data. Rollback needs a valid backup. A previous runtime may require its matching application version. Each managed installation retains one previous inventory. Third-party folders connected for a session stay outside this workflow.
 

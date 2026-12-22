@@ -3,6 +3,7 @@ import SwiftUI
 struct QuickMenu: View {
     @Environment(Workspace.self) var store
     @Environment(\.openWindow) var openWindow
+    @Environment(\.openSettings) private var settings
     @State private var unloading = false
     @State private var unloadIssue: String?
     private func show() {
@@ -10,59 +11,42 @@ struct QuickMenu: View {
         NSApp.activate(ignoringOtherApps: true)
     }
     private var canUnload: Bool {
-        store.engine.owns && store.engine.online && !store.busy && !store.lab.running
-            && !store.voice.active && !unloading && !store.importing && !store.setup.running
+        store.engine.owns && store.engine.online && store.canChangeEngine
+            && !store.phone.connected && !unloading
     }
     var body: some View {
-        let state = PresenceState.read(store)
+        let signal = PresenceSignal.read(store)
+        let status = store.engineStatus
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Bloom(size: 38, active: !store.locked && state.animates)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("0xTensor").font(.system(size: 15, weight: .semibold))
-                    Label(store.locked ? "Locked" : store.presence.current?.label ?? (state == .idle ? store.engine.label : state.label),
-                          systemImage: store.locked ? "lock.fill" : state.symbol)
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button { show() } label: { Image(systemName: "arrow.up.forward.app") }
-                    .help("Open 0xTensor").accessibilityLabel("Open 0xTensor")
-            }
+            PresenceHeader(signal: signal, open: show)
             if !store.locked {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(store.engine.profile.weights.displayName)
-                        .font(.system(size: 13, weight: .semibold)).lineLimit(2)
-                    metric("Engine", value: store.engine.label)
-                    if let stats = store.engine.stats {
-                        metric("Memory", value: String(format: "%.1f GB", stats.memory_actual.current_bytes / 1_000_000_000))
-                        metric("Context", value: stats.maximum_context_tokens.formatted() + " tokens")
-                        if let speed = stats.metrics.decode_tokens_per_second {
-                            metric("Last decode", value: String(format: "%.1f tok/s", speed))
-                        }
-                        metric("Thermal", value: stats.thermal_state.capitalized)
-                        metric("Memory pressure", value: stats.memory_pressure.capitalized)
-                    } else {
-                        Text("Live metrics appear when the engine connects.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    if let progress = store.presence.current?.progress,
-                        store.presence.current?.outcome == nil {
-                        ProgressView(value: progress).tint(Color.iris)
-                    }
-                }.padding(14).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
+                EngineMetrics(status: status, signal: signal)
                 HStack {
-                    Button("New chat", systemImage: "square.and.pencil") { store.newChat(); show() }
-                        .disabled(store.busy)
-                    Button("Model Studio", systemImage: "square.stack.3d.up") {
-                        store.panel = .studio; show()
+                    Button("New chat", systemImage: "square.and.pencil") {
+                        store.newChat()
+                        show()
+                    }
+                    .disabled(!store.acceptsCommands)
+                    Button("Models", systemImage: "square.stack.3d.up") {
+                        store.panel = .models
+                        show()
+                        NSApp.activate(ignoringOtherApps: true)
                     }
                 }.buttonStyle(.bordered)
+                HStack {
+                    Button(store.phone.stage.label, systemImage: store.phone.stage.icon) {
+                        store.settingsPage = .phone
+                        NSApp.activate(ignoringOtherApps: true)
+                        settings()
+                    }
+                    Spacer()
+                    if store.phone.listening {
+                        Button("Pause") { store.phone.pauseByUser() }
+                    }
+                }
                 if store.busy {
                     Button("Stop response", systemImage: "stop.fill") { store.stop() }
                         .keyboardShortcut(".", modifiers: .command)
-                }
-                if store.lab.running {
-                    Button("Stop optimization", systemImage: "stop.fill") { store.lab.cancel() }
                 }
                 if store.catalog.downloading {
                     Button("Pause download", systemImage: "pause.fill") { store.catalog.pause() }
@@ -71,16 +55,24 @@ struct QuickMenu: View {
                 }
                 HStack {
                     Button(unloading ? "Unloading…" : "Unload model", systemImage: "eject") {
+                        let started = store.engine.started
                         unloading = true
                         unloadIssue = nil
                         Task {
-                            do { try await store.engine.drain() }
-                            catch { unloadIssue = "Engine is in use. Finish active work and try again." }
+                            do {
+                                guard !store.phone.connected else { throw AppFailure("Phone connected.") }
+                                try await store.disconnectEngine(started: started)
+                            } catch {
+                                unloadIssue = "Engine is in use. Finish active work and try again."
+                            }
                             unloading = false
                         }
                     }.disabled(!canUnload)
                     Spacer()
-                    Button("Engine status") { store.panel = .status; show() }
+                    Button("Engine status") {
+                        store.panel = .status
+                        show()
+                    }
                 }.font(.caption)
                 if let unloadIssue { Text(unloadIssue).font(.caption).foregroundStyle(.secondary) }
                 if store.engine.online && !store.engine.owns {
@@ -90,7 +82,7 @@ struct QuickMenu: View {
             } else {
                 Text("Open 0xTensor to unlock your workspace.")
                     .font(.callout).foregroundStyle(.secondary)
-                Button("Open 0xTensor") { show() }.buttonStyle(.borderedProminent)
+                Button("Open 0xTensor") { show() }.buttonStyle(PrimaryAction())
             }
             Divider()
             HStack {
@@ -102,7 +94,38 @@ struct QuickMenu: View {
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
             }.font(.caption)
-        }.padding(18).frame(width: 340)
+        }.padding(18).frame(width: InterfaceTheme.Layout.quickMenuWidth)
+    }
+}
+
+struct EngineMetrics: View {
+    @Environment(\.tensorTheme) private var ui
+    let status: EngineStatus
+    let signal: PresenceSignal
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(status.model)
+                .font(.system(size: ui.type.control, weight: .semibold)).lineLimit(2)
+            metric("Engine", value: status.state.label)
+            metric("Provider", value: status.provider)
+            if let stats = status.stats {
+                if let memory = status.memory { metric("Memory", value: memory) }
+                if let context = status.context { metric("Context", value: context) }
+                if let speed = status.decode {
+                    metric("Decode rate", value: speed)
+                }
+                metric("Thermal", value: stats.thermal_state.capitalized)
+                metric("Memory pressure", value: stats.memory_pressure.capitalized)
+            } else {
+                Text("Live metrics appear when the engine connects.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let progress = signal.progress {
+                ProgressView(value: progress).tint(ui.accent)
+            }
+        }.padding(ui.layout.padding).background(
+            .quaternary.opacity(0.5), in: .rect(cornerRadius: ui.corner(.card)))
     }
     private func metric(_ title: String, value: String) -> some View {
         HStack {
@@ -113,26 +136,24 @@ struct QuickMenu: View {
     }
 }
 
-extension Engine {
-    var diagnostics: String {
-        var lines = [
-            "0xTensor " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") + " • macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
-            "Profile: " + profile.key, "Engine: " + label,
-            "Launch: " + (owns ? "managed" : "external or stopped"),
-        ]
-        if let stats {
-            lines.append(
-                "Context: \(stats.maximum_context_tokens) • Thermal: \(stats.thermal_state) • Memory pressure: \(stats.memory_pressure)"
-            )
-            lines.append(
-                String(
-                    format: "Memory: %.2f GiB • Peak: %.2f GiB",
-                    stats.memory_actual.current_bytes / 1_073_741_824,
-                    stats.memory_actual.peak_bytes / 1_073_741_824))
-            if let speed = stats.metrics.decode_tokens_per_second {
-                lines.append(String(format: "Session rate: %.2f tok/s", speed))
+struct PresenceHeader: View {
+    @Environment(\.tensorTheme) private var ui
+    let signal: PresenceSignal
+    let open: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PresenceMark(signal: signal, size: 18)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("0xTensor").font(.system(size: ui.type.icon, weight: .semibold))
+                Group {
+                    if signal.ready { Text(signal.label) }
+                    else { Label(signal.label, systemImage: signal.symbol) }
+                }.font(.caption).foregroundStyle(.secondary)
             }
+            Spacer()
+            Button(action: open) { Image(systemName: "arrow.up.forward.app") }
+                .help("Open 0xTensor").accessibilityLabel("Open 0xTensor")
         }
-        return (lines + activity).joined(separator: "\n")
     }
 }

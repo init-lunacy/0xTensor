@@ -2,6 +2,7 @@ import MarkdownUI
 import SwiftUI
 
 struct ModelBrowser: View {
+    @Environment(\.tensorTheme) private var ui
     enum Page: String, CaseIterable {
         case discover = "Discover"
         case library = "Library"
@@ -9,14 +10,22 @@ struct ModelBrowser: View {
     }
     @Environment(Workspace.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var page: Page = .discover
+    @State private var page: Page
+
+    init(page:Page = .discover) { _page = State(initialValue:page) }
     @State private var browser = ModelDiscovery()
     @State private var account = false
+    @AppStorage("hub.connected") private var connected = false
     @State private var review: ModelPackage?
-    @State private var confirmDiscard = false
+    @State private var discard: ModelPackage?
+    @State private var removal: LibraryRemoval?
     @State private var confirmStarter = false
-    @State private var start: StudioSource?
+    private struct SwitchRequest {
+        let source: StudioSource
+        let choice: EngineChoice
+        let recovery: Bool
+    }
+    @State private var start: SwitchRequest?
     @State private var comparison = [ModelPackage]()
     @State private var searchID = UUID()
     @State private var more = false
@@ -24,19 +33,29 @@ struct ModelBrowser: View {
 
     private var content: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Bloom(size: 30, active: catalog.busy)
-                Text("Models").font(.title2.bold())
+            HStack(spacing: ui.layout.inset) {
+                PrecisionMark(size:16, active: catalog.busy)
+                Text("Models").font(ui.type.modelTitle).tracking(-0.4)
                 Spacer()
                 Picker("Section", selection: $page) {
                     ForEach(Page.allCases, id: \.self) { Text($0.rawValue) }
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 300)
                 Spacer()
-                Button("Hugging Face account", systemImage: "person.crop.circle") { account.toggle() }
+                Button("Hugging Face account", systemImage: connected ? "person.crop.circle.badge.checkmark" : "person.crop.circle") { account.toggle() }
                     .labelStyle(.iconOnly).buttonStyle(.plain).font(.title3).help("Hugging Face account")
-                    .popover(isPresented: $account) { HubAccount() }
-                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
-            }.padding(.horizontal, 22).frame(height: 64)
+                    .disabled(catalog.downloading)
+                    .popover(isPresented: $account) {
+                        HubAccount {
+                            comparison.removeAll()
+                            if page == .discover { search() }
+                            else { browser = ModelDiscovery() }
+                        }
+                    }
+                Button(store.setup.offline ? "Back to setup" : "Done") {
+                    if store.setup.offline { store.setup.offline = false }
+                    else { dismiss() }
+                }.keyboardShortcut(.cancelAction)
+            }.padding(.horizontal, 20).frame(height: 54)
             Divider()
             Group {
                 switch page {
@@ -45,52 +64,55 @@ struct ModelBrowser: View {
                 case .transfers: downloads
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                .transition(.opacity)
+                .transition(.identity)
             if let issue = catalog.issue {
                 HStack {
                     Label(issue, systemImage: "exclamationmark.triangle").textSelection(.enabled)
                     Spacer()
                     Button("Dismiss") { catalog.issue = nil }
-                }.padding(14).background(.orange.opacity(0.08))
+                }.padding(ui.layout.padding).background(.orange.opacity(0.08))
             }
-            if catalog.busy || (catalog.pending != nil && page != .transfers) {
+            if catalog.busy && catalog.pending == nil || (catalog.pending != nil && page != .transfers) {
                 HStack {
-                    Bloom(size: 22, active: catalog.busy)
-                    Text(store.setup.event?.message ?? catalog.status).lineLimit(1)
+                    if catalog.downloading, let pending = catalog.pending, pending.bytes > 0 {
+                        MatrixMark(.download, scale: .compact, value: Double(catalog.progress) / Double(pending.bytes))
+                    } else { PrecisionMark(size:16, active: catalog.busy) }
+                    Text(store.setup.running ? store.setup.event?.message ?? catalog.status : catalog.status).lineLimit(1)
                     Spacer()
                     if let pending = catalog.pending {
                         ProgressView(value: Double(catalog.progress), total: Double(pending.bytes))
                             .frame(width: 118)
                         Button("Downloads") { page = .transfers }
                     }
-                }.padding(14).background(.bar)
+                }.padding(ui.layout.padding).background(.bar)
             }
         }
         .frame(
             minWidth: 830, idealWidth: 960, maxWidth: 1250, minHeight: 570, idealHeight: 670,
             maxHeight: 850
         )
-        .tint(.iris).animation(reduce ? nil : Motion.reveal, value: page)
+        .background(InterfaceTheme.canvas).tint(ui.accent)
     }
 
     private var browsing: some View {
         content
-        .task { if !store.locked { await store.lab.studio.refresh() } }
+        .task { if !store.locked { await catalog.refreshImports() } }
         .onChange(of: store.locked) { _, locked in if locked { dismiss() } }
         .onAppear { if catalog.pending != nil { page = .transfers } }
+        .task(id: page) { if page == .transfers { await catalog.refreshTransfer() } }
         .task(id: searchID) {
             if page == .discover { await browser.search(catalog, more: more) }
         }
         .onChange(of: page) { _, next in
             if next == .discover && browser.results.isEmpty && !browser.loading { search() }
-            if next == .library { Task { await store.lab.studio.refresh() } }
+            if next == .library { Task { await catalog.refreshImports() } }
         }
         .task(id: browser.selection?.id) { if page == .discover { await browser.inspect(catalog) } }
-        .task(id: browser.fitsOnly) { await browser.inspectFits(catalog) }
+        .task(id: browser.fitsOnly) { await browser.inspectFits() }
         .onChange(of: catalog.downloading) { old, new in
             if old && !new && catalog.pending == nil {
                 page = .library
-                Task { await store.lab.studio.refresh() }
+                Task { await catalog.refreshImports() }
             }
         }
     }
@@ -108,7 +130,7 @@ struct ModelBrowser: View {
             }
         } message: { package in
             Text(
-                "\(package.model.id) · \(package.name)\n\(browser.fit(package).reason)\n\(coreNotice)Review the publisher’s license before continuing. Only download weights you trust."
+                "\(package.model.id) · \(package.name)\n\(package.files.count) \(package.files.count == 1 ? "file" : "files") · \(ModelFit.requiredSpace(package, coreNeeded: !LocalInstallation.hasCore && !LocalInstallation.hasFull).diskLabel) free space recommended.\n\(browser.fit(package).reason)\n\(coreNotice)\(package.format == .nativeMLX ? "Includes the optional verified MLX-LM provider download if needed. " : "")Review the publisher’s license before continuing. Only download weights you trust."
             )
         }
         .alert("Install Max Plus and Swift Imprint?", isPresented: $confirmStarter) {
@@ -119,20 +141,37 @@ struct ModelBrowser: View {
                 "Allow 48 GB of free APFS space. Max Plus includes edits that can reduce refusals. Your existing models will stay available."
             )
         }
-        .alert("Discard partial download?", isPresented: $confirmDiscard) {
-            Button("Discard", role: .destructive) { catalog.discard() }
+        .alert("Move this local copy to Trash?", isPresented: Binding(
+            get: { removal != nil }, set: { if !$0 { removal = nil } }), presenting: removal
+        ) { request in
+            Button("Move to Trash", role: .destructive) { catalog.moveToTrash(request, in: store) }
             Button("Cancel", role: .cancel) {}
+        } message: { request in
+            Text("\(request.package.model.id) · \(request.package.name)\n\(request.package.bytes.diskLabel) of model data. The original files and chats stay in place. Space may remain in use until you empty the Trash.")
+        }
+        .alert("Discard download?", isPresented: Binding(
+            get: { discard != nil }, set: { if !$0 { discard = nil } }), presenting: discard
+        ) { package in
+            Button("Discard", role: .destructive) { catalog.discard(package) }
+            Button("Cancel", role: .cancel) {}
+        } message: { package in
+            Text("\(package.model.id) · \(package.name)\nThis clears only the staged download. Installed models and original files stay on your Mac.")
         }
         .confirmationDialog(
-            "Test and switch models?",
+            start?.recovery == true ? "Replace the unavailable selection?" : "Test and switch?",
             isPresented: Binding<Bool>(get: { self.start != nil }, set: { if !$0 { self.start = nil } }),
             presenting: start
-        ) { source in
-            Button("Test and use") { catalog.testAndUse(source, in: store) }
-        } message: { _ in
-            Text(
-                "0xTensor will load the model and generate a short local test reply. The model becomes your default only after it responds."
-            )
+        ) { request in
+            Button(request.recovery ? "Verify and replace" : "Test and use") {
+                catalog.testAndUse(request.source, in: store, backend: request.choice.backend, recovery: request.recovery)
+            }
+        } message: { request in
+            let name = catalog.receipts.first { $0.id == request.source.id }?.package.model.id
+                ?? request.source.asset?.family ?? request.source.weights.displayName
+            let detail = request.recovery
+                ? "Keep a backup of the old selection. Replace it only after a local reply succeeds."
+                : "This changes the default on this Mac and its paired iPhone after a local reply succeeds."
+            Text("\(name) · \(request.choice.backend.label)\n\(request.choice.limits)\n\(detail)")
         }
     }
 
@@ -145,17 +184,17 @@ struct ModelBrowser: View {
         searchID = UUID()
     }
 
+    @FocusState private var searching: Bool
     private var discover: some View {
         @Bindable var browser = browser
         return HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Search or paste owner/model", text: $browser.query).textFieldStyle(.plain)
+            VStack(alignment: .leading, spacing: ui.layout.inset) {
+                SearchRow(focused: searching, style: .library) {
+                    TextField("Search or paste owner/model", text: $browser.query).focused($searching)
                         .onSubmit { search() }
                     Button("Search", systemImage: "arrow.right.circle.fill") { search() }
-                        .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Color.iris)
-                }.padding(10).background(.background, in: .rect(cornerRadius: 10))
+                        .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(ui.accent)
+                }
                 HStack {
                     Picker("Order", selection: $browser.sort) {
                         ForEach(ModelDiscovery.Sort.allCases, id: \.self) { Text($0.rawValue) }
@@ -165,24 +204,30 @@ struct ModelBrowser: View {
                         .small)
                 }
                 if browser.loading || browser.fitting {
-                    ProgressView(browser.fitting ? "Checking variants…" : "Searching Hugging Face…")
+                    HStack {
+                        MatrixMark(browser.fitting ? .tool : .search)
+                        Text(browser.fitting ? "Checking variants…" : "Searching Hugging Face…")
+                    }
                         .controlSize(.small)
                 }
                 if let message = browser.problem {
-                    Text(message).foregroundStyle(.secondary).textSelection(.enabled)
-                    Button("Try again") { search() }
+                    RecoveryView(motif: .interrupted, title: "Search interrupted", detail: message) {
+                        Button("Try again") { search() }
+                    }
                 }
                 ScrollView {
                     LazyVStack(spacing: 5) {
                         if browser.visible.isEmpty && !browser.loading && !browser.fitting
                             && browser.problem == nil
                         {
-                            Text(
-                                browser.fitsOnly
-                                    ? "No estimated fits here. Turn off the filter to inspect every result."
-                                    : "No matches. Try a publisher or model name."
-                            )
-                            .foregroundStyle(.secondary).padding(.top, 28)
+                            RecoveryView(motif: .search, title: browser.fitsOnly ? "No estimated fits" : "No matches",
+                                         detail: browser.fitsOnly ? "Review all variants and their limits." : "Try a publisher or a model name.") {
+                                if browser.fitsOnly {
+                                    Button("Show all results") { browser.fitsOnly = false }
+                                } else {
+                                    Button("Clear search") { browser.query = ""; searching = true; search() }
+                                }
+                            }
                         }
                         ForEach(browser.visible) { model in
                             Button {
@@ -202,10 +247,8 @@ struct ModelBrowser: View {
                                             systemImage: "arrow.down")
                                     }.font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                 }.padding(11).frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(
-                                        Color.iris.opacity(model.id == browser.selection?.id ? 0.13 : 0),
-                                        in: .rect(cornerRadius: 11))
-                            }.buttonStyle(SoftButton(radius: 11))
+                                    .railSelection(model.id == browser.selection?.id)
+                            }.buttonStyle(SoftButton(.tile))
                         }
                         if browser.results.count == browser.limit && browser.limit < 100 {
                             Button("Show more") { search(more: true) }.disabled(
@@ -213,7 +256,7 @@ struct ModelBrowser: View {
                         }
                     }
                 }
-            }.padding(14).frame(width: 292).background(RailSurface())
+            }.padding(ui.layout.padding).frame(width: 292).background(RailSurface())
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -225,13 +268,16 @@ struct ModelBrowser: View {
                                 detail: detail, discovery: browser,
                                 canInstall: !catalog.busy && catalog.pending == nil
                                     && !store.setup.running,
-                                compare: $comparison, install: { review = $0 }
+                                compare: $comparison, connect: { account = true }, install: { review = $0 }
                             ).id(selected.id)
                         } else if let issue = browser.detailProblem {
                             Text(issue).foregroundStyle(.secondary)
-                            Button("Retry") { Task { await browser.inspect(catalog) } }
+                            HStack {
+                                Button("Retry") { Task { await browser.inspect(catalog) } }
+                                Button("Hugging Face account") { account = true }.buttonStyle(.link)
+                            }
                         } else {
-                            ProgressView("Inspecting files…")
+                            HStack { MatrixMark(.reading); Text("Inspecting files…") }
                         }
                     } else {
                         ContentUnavailableView(
@@ -247,7 +293,7 @@ struct ModelBrowser: View {
 
     private var hardware: some View {
         HStack(spacing: 13) {
-            Image(systemName: "cpu").font(.title2).foregroundStyle(Color.iris)
+            Image(systemName: "cpu").font(.title2).foregroundStyle(ui.accent)
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(StudioHardware.chip)  ·  \(browser.mac.memory >> 30) GB unified memory").bold()
                 Text(
@@ -258,13 +304,14 @@ struct ModelBrowser: View {
             Spacer()
             Button("Refresh", systemImage: "arrow.clockwise") { browser.mac = .current }
                 .labelStyle(.iconOnly).buttonStyle(.plain)
-        }.padding(15).background(Color.iris.opacity(0.07), in: .rect(cornerRadius: 14))
+        }.padding(15).background(ui.accent.opacity(0.07), in: .rect(cornerRadius: ui.corner(.card)))
     }
 
     private var compare: some View {
-        HStack(alignment: .top) {
+        let scale = comparison.map { browser.fit($0).resident }.max() ?? 0
+        return HStack(alignment: .top) {
             ForEach(comparison) { item in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: ui.layout.tight) {
                     HStack {
                         Text(item.name).bold().lineLimit(2).truncationMode(.middle)
                         Spacer()
@@ -276,9 +323,10 @@ struct ModelBrowser: View {
                     Text(item.model.id).lineLimit(1).truncationMode(.middle)
                     Text("\(item.bytes.diskLabel) download")
                     Text("~\(browser.fit(item).resident.diskLabel) memory")
-                    Text(browser.fit(item).level.rawValue).foregroundStyle(Color.iris)
-                }.font(.callout).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.quaternary.opacity(0.45), in: .rect(cornerRadius: 12))
+                    BudgetGauge(bytes: browser.fit(item).resident, budget: browser.mac.workingBudget, scale: scale)
+                    Text(browser.fit(item).level.rawValue).foregroundStyle(ui.accent)
+                }.font(.callout).padding(ui.layout.inset).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.45), in: .rect(cornerRadius: ui.corner(.inset)))
             }
             if comparison.count == 1 {
                 Text("Select another variant to compare.").foregroundStyle(.secondary).frame(
@@ -289,95 +337,91 @@ struct ModelBrowser: View {
 
     private var library: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("On this Mac").font(.title.bold())
+            VStack(alignment: .leading, spacing: ui.layout.padding) {
+                if !store.engine.standalone { ModelIdentityView(placement: .header) }
+                Text("On this Mac").font(ui.type.controlTitle)
+                hardware
                 let root = store.engine.standalone ? LocalInstallation.root : store.engine.root
                 ForEach([Weights.focus, .imprint], id: \.self) { weight in
                     if weight.available(root) {
                         installed(.installed(weight), name: weight.displayName, receipt: nil)
                     }
                 }
-                ForEach(store.lab.studio.imports) { asset in
+                ForEach(catalog.imports) { asset in
                     let receipt = catalog.receipts.first { $0.id == asset.id }
                     installed(
                         .imported(asset),
                         name: receipt?.package.model.id ?? StudioSource.imported(asset).title,
                         receipt: receipt)
                 }
-                if store.lab.studio.imports.isEmpty && !Weights.focus.available(root) {
-                    ContentUnavailableView(
-                        "Your first model", systemImage: "square.and.arrow.down",
-                        description: Text(
-                            "Pick a model in Discover, then test it here before switching."))
-                }
-                if !store.engine.standalone {
-                    Button("Import local files…") { store.lab.studio.importModel(store) }
-                        .disabled(catalog.busy || store.lab.running || store.busy)
-                    if let message = store.lab.studio.message {
-                        Text(message).foregroundStyle(.secondary)
+                if catalog.imports.isEmpty && !Weights.focus.available(root) && !Weights.imprint.available(root) {
+                    RecoveryView(motif: .download, title: "Choose your first model",
+                                 detail: "Review the memory estimate, then test the model locally before switching.") {
+                        Button("Discover models") { page = .discover }.buttonStyle(PrimaryAction())
                     }
                 }
+                Button("Import local files…") { catalog.importModel(in: store) }
+                    .disabled(catalog.busy || store.busy || store.locked || store.setup.running)
             }.padding(25).frame(maxWidth: 760, alignment: .leading)
         }
     }
     private func installed(_ source: StudioSource, name: String, receipt: ModelReceipt?) -> some View {
         let active =
-            store.engine.online
+            store.engine.online && !catalog.switching
             && (store.engine.profile.deployment?.source ?? .installed(store.engine.profile.weights))
                 == source
-        return HStack(spacing: 14) {
-            Image(systemName: active ? "checkmark.circle.fill" : "shippingbox").font(.title2)
-                .foregroundStyle(Color.iris)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(name).font(.headline).textSelection(.enabled)
-                if let receipt {
-                    Text(receipt.package.name).font(.caption).foregroundStyle(.secondary)
-                    if let date = receipt.checked, receipt.checkedOn == StudioHardware.chip {
-                        Text("Reply verified \(date.formatted(date: .abbreviated, time: .shortened))")
-                        if let rate = receipt.tokensPerSecond {
-                            Text(String(format: "Last test · %.1f tok/s", rate))
-                        }
-                    }
-                }
-                Text(StudioHardware.availability(source).map(\.label).joined(separator: "  ·  ")).font(
-                    .caption
-                ).foregroundStyle(.secondary)
+        return LocalModelCard(
+            source: source, name: name, receipt: receipt, mac: browser.mac,
+            root: store.engine.standalone ? LocalInstallation.root : store.engine.root,
+            status: active ? store.engineStatus : nil
+        ) { choice in
+            let same = active && choice?.profile(for: source) == store.engine.profile
+            if let asset = source.asset, let request = LibraryRemoval(asset, receipts: catalog.receipts) {
+                Menu {
+                    Button("Move local copy to Trash…", role: .destructive) { removal = request }
+                        .disabled(active || !store.canChangeEngine || catalog.pending != nil || store.recoveryIssue != nil)
+                } label: {
+                    Label("Manage local copy", systemImage: "ellipsis.circle")
+                }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().labelStyle(.iconOnly)
+                    .help(active ? "Switch models before removing this copy" : "Manage local copy")
             }
-            Spacer()
-            if !store.engine.standalone && ProcessInfo.processInfo.physicalMemory >= 16 << 30 {
-                Button("Tune") {
-                    store.lab.studio.select(source)
-                    store.panel = .tune
-                }
-            }
-            Button(active ? "In use" : "Test and use") { start = source }.buttonStyle(.borderedProminent)
-                .disabled(
-                    active
-                        || (store.engine.standalone && !LocalInstallation.hasCore
-                            && !LocalInstallation.hasFull)
-                )
-        }.padding(16).background(Color.mist, in: .rect(cornerRadius: 15))
-            .disabled(
-                catalog.busy || store.busy || store.lab.running || store.engine.loading
-                    || store.setup.running)
+            Button(same ? "In use" : "Test and use") {
+                guard let choice else { return }
+                start = SwitchRequest(source: source, choice: choice, recovery: store.recoveryIssue != nil)
+            }.buttonStyle(PrimaryAction())
+                .disabled(same || choice == nil || !store.canChangeEngine
+                    || (store.engine.online && !store.engine.owns)
+                    || (store.engine.standalone && !LocalInstallation.hasCore && !LocalInstallation.hasFull))
+        }
     }
     private var downloads: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Downloads & updates").font(.title.bold())
                 if let item = catalog.pending {
-                    Text(item.model.id).bold()
-                    Text(store.setup.event?.message ?? catalog.status).foregroundStyle(.secondary)
+                    Text(item.model.id).bold().textSelection(.enabled)
+                    Text("\(item.name) · Revision \((item.model.revision ?? "").prefix(8))")
+                        .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(store.setup.running ? store.setup.event?.message ?? catalog.status : catalog.status).foregroundStyle(.secondary)
                     ProgressView(value: Double(catalog.progress), total: Double(item.bytes))
-                    Text("\(catalog.progress.diskLabel) of \(item.bytes.diskLabel)").monospacedDigit()
+                    HStack {
+                        Text("\(catalog.progress.diskLabel) of \(item.bytes.diskLabel)")
+                        Spacer()
+                        if item.bytes > catalog.progress {
+                            Text("\((item.bytes - catalog.progress).diskLabel) remaining").foregroundStyle(.secondary)
+                        }
+                    }.monospacedDigit().font(.callout)
+                    if item.model.gated {
+                        Button(connected ? "Manage read token" : "Connect Hugging Face") { account = true }
+                            .buttonStyle(.link).disabled(catalog.downloading)
+                    }
                     if catalog.downloading {
                         Button("Pause") { catalog.pause() }
                     } else {
                         HStack {
-                            Button("Resume") { catalog.download(item, in: store) }.buttonStyle(
-                                .borderedProminent)
-                            Button("Discard…", role: .destructive) { confirmDiscard = true }
-                        }
+                            Button("Resume") { catalog.download(item, in: store) }.buttonStyle(PrimaryAction())
+                            Button("Discard…", role: .destructive) { discard = item }
+                        }.disabled(catalog.busy || store.locked || store.setup.running)
                     }
                 } else {
                     Label(

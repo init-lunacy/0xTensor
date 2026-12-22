@@ -18,13 +18,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 # Isolated interpreter (-I). Load only packaged policy code and the verified installation.
 ROOT = pathlib.Path.cwd()
-sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(ROOT / "app")]
+ROUTING = pathlib.Path(__file__).resolve().parent
+WEB = ROUTING if os.getenv("TENSOR_ADMISSION") else ROOT / "app"
+sys.path[:0] = [str(ROUTING), str(ROOT / "app")]
 from accelerate import factual, shortcut
 from browsing import browse
 from companion import attach_background, choose_effort, compact, recalled, text
 from compatibility import worker_source
 from finite import guidance, repair_hint
-from lifecycle import Lifetime, connected
+from lifecycle import Admission, connected
 from research import deep_research, function, research
 from verify import budget, compute, method, policy
 
@@ -40,6 +42,7 @@ HOST = "127.0.0.1"
 PORT = int(os.getenv("SWIFT_CHAT_PORT", "8863"))
 BROWSER_SLOT = threading.BoundedSemaphore(1)
 API = 8864
+ADMISSION = Admission()
 CALC = function(
     "calculate",
     "Evaluate numeric arithmetic locally, including decimals, parentheses, + - * / % and **.",
@@ -99,7 +102,7 @@ def calc(s):
 
 
 @contextmanager
-def local(path, body=None):
+def local(path, body=None, *, prefix=None):
     if greedy.get() and path == "/v1/chat/completions" and body is not None:
         body = dict(body, temperature=0)
     conn = http.client.HTTPConnection(HOST, API, timeout=600)
@@ -109,7 +112,7 @@ def local(path, body=None):
                 "POST" if body else "GET",
                 path,
                 json.dumps(body).encode() if body else None,
-                {"Content-Type": "application/json"},
+                {"Content-Type": "application/json", **({"X-Tensor-Prefix": prefix} if prefix else {})},
             )
             res = conn.getresponse()
             if res.status != 200:
@@ -182,24 +185,34 @@ def emit_fraction(chunks, emit):
         emit(item)
 
 
-def respond(body, emit, check=lambda: None):
+def respond(body, emit, check=lambda: None, *, phases=False, prefix=None):
     meter = Meter(body, DEFAULT_ROUTE, DEFAULT_CONCISE, int(os.getenv("STUDIO_ALLOWANCE", "100")))
     token = greedy.set(meter.route == "greedy")
     try:
-        answer(body, emit, check, meter)
+        meter.prefix = prefix if TEXT_ONLY and not meter.measuring and body.get("mode") == "local" else None
+        answer(body, emit, check, meter, phases=phases)
         if meter.measuring:
             emit({"studio": meter.data})
     finally:
         greedy.reset(token)
 
 
-def answer(body, emit, check, meter):
+def answer(body, emit, check, meter, *, phases=False):
     repair = meter.route == "repair"
     finite = repair or meter.route == "finite"
 
-    def notice(action, sources=None):
+    # Only the interactive native client requests these transient, content-free edges.
+    def phase(name):
+        if phases:
+            check()
+            emit({"work": name})
+
+    def notice(action, sources=None, *, work="thinking"):
         check()
-        emit({"activity": action, "sources": sources})
+        event = {"activity": action, "sources": sources}
+        if phases:
+            event["work"] = work
+        emit(event)
 
     def plan_step(tool, question):
         check()
@@ -222,7 +235,13 @@ def answer(body, emit, check, meter):
     if TEXT_ONLY and (mode != "local" or any(not isinstance(m["content"], str) for m in messages)):
         raise ValueError("This model supports local text only. Choose a compatible model for tools or vision.")
     effort = choose_effort(body, query, mode)
+    memory = body.get("memory")
+    recalling = isinstance(memory, dict) and (memory.get("notes") or memory.get("recent"))
+    if recalling:
+        phase("memory")
     notes, snippets = recalled(body, query)
+    if recalling:
+        phase("thinking")
     standalone = (
         mode == "local"
         and not body.get("reasoning_effort")
@@ -411,6 +430,9 @@ def answer(body, emit, check, meter):
         item.get("type") in ("image_url", "file") for item in messages[-1]["content"]
     ):
         request["temperature"] = 0.25
+        phase("image" if any(p.get("type") == "image_url" for p in messages[-1]["content"]) else "reading")
+    elif mode != "local":
+        phase("reading")
     successful = False
     name = value = ""
     for step in range(5):
@@ -471,7 +493,7 @@ def answer(body, emit, check, meter):
         check()
         meter.forwarding(request)
         engine_start = monotonic()
-        with local("/v1/chat/completions", request) as response:
+        with local("/v1/chat/completions", request, prefix=meter.prefix) as response:
             for line in response:
                 check()
                 if not line.startswith(b"data:"):
@@ -522,6 +544,7 @@ def answer(body, emit, check, meter):
         name = tool["function"]["name"]
         if name not in {t["function"]["name"] for t in tools}:
             raise ValueError("Unexpected tool name")
+        phase("code" if name == "python" else "tool")
         meter.data["calls"] += 1
         tool_start = monotonic()
         successful = False
@@ -599,17 +622,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.send_error(403)
         if self.path == "/v1/models":
-            try:
-                with local(self.path) as res:
-                    data = res.read()
-            except (ValueError, OSError, http.client.HTTPException):
-                return self.send_error(503)
-            self.headers_for("application/json")
+            return ADMISSION.models(self, local)
         else:
             if self.path == "/":
-                path = ROOT / "app/chat.html"
+                path = WEB / "chat.html"
             elif self.path in ("/controls.js", "/controls.css"):
-                path = ROOT / "app" / self.path[1:]
+                path = WEB / self.path[1:]
             elif self.path == "/favicon.ico":
                 path = ASSETS / "favicon.svg"
             elif re.fullmatch("/chat-assets/[a-zA-Z0-9.-]+", self.path):
@@ -631,45 +649,8 @@ class Handler(BaseHTTPRequestHandler):
             or self.headers.get_content_type() != "application/json"
         ):
             return self.send_error(403)
-        try:
-            n = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            return self.send_error(400)
-        if not 0 < n <= 128 * 1024 * 1024:
-            return self.send_error(413)
-        self.headers_for("text/event-stream")
-
-        def send(data):
-            self.wfile.write(b"data: " + json.dumps(data).encode() + b"\n\n")
-            self.wfile.flush()
-
-        try:
-            try:
-                payload = json.loads(self.rfile.read(n))
-                with Lifetime(self.connection).scope() as life:
-                    respond(payload, send, life.check)
-            except (BrokenPipeError, ConnectionResetError):
-                return
-            except (
-                OSError,
-                ValueError,
-                TypeError,
-                IndexError,
-                KeyError,
-                AttributeError,
-                http.client.HTTPException,
-            ) as e:
-                send(
-                    {
-                        "error": {
-                            "message": str(e)
-                            or "Unable to reach the local model. Check the local server."
-                        }
-                    }
-                )
-            self.wfile.write(b"data: [DONE]\n\n")
-        except OSError:
-            pass
+        return ADMISSION.chat(self, respond, prefix=self.headers.get("X-Tensor-Prefix"),
+                              phases=self.headers.get("X-Tensor-Activity") == "1")
 
 
 if __name__ == "__main__":

@@ -2,47 +2,61 @@ import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-extension Color {
-    static let iris = Color(
-        nsColor: NSColor(name: nil) {
-            $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                ? NSColor(srgbRed: 0.65, green: 0.62, blue: 1, alpha: 1)
-                : NSColor(srgbRed: 0.34, green: 0.27, blue: 0.86, alpha: 1)
-        })
-    static let mist = Color.primary.opacity(0.048)
-}
-
 struct SoftButton: ButtonStyle {
-    var radius: CGFloat = 9
-    @Environment(\.isEnabled) var enabled
+    private let corner: InterfaceTheme.Corner?
+    init(_ corner: InterfaceTheme.Corner? = .control) { self.corner = corner }
+    static var pill: Self { Self(nil) }
+
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.tensorTheme) private var ui
     func makeBody(configuration: Configuration) -> some View {
-        Face(configuration: configuration, radius: radius).opacity(enabled ? 1 : 0.4)
+        Face(configuration: configuration, radius: corner.map(ui.corner))
+            .opacity(enabled ? 1 : ui.disabledOpacity)
     }
     private struct Face: View {
         let configuration: ButtonStyle.Configuration
-        let radius: CGFloat
+        let radius: CGFloat?
         @State private var hover = false
-        @Environment(\.accessibilityReduceMotion) private var reduce
+        @Environment(\.tensorTheme) private var ui
         @Environment(\.isEnabled) private var enabled
         var body: some View {
+            let fill = configuration.isPressed ? ui.pressed : hover && enabled ? ui.hover : .clear
             configuration.label.contentShape(Rectangle())
-                .background(
-                    Color.primary.opacity(configuration.isPressed ? 0.11 : hover && enabled ? 0.065 : 0),
-                    in: .rect(cornerRadius: radius)
-                )
+                .background {
+                    if let radius {
+                        RoundedRectangle(cornerRadius: radius).fill(fill)
+                    } else {
+                        Capsule().fill(fill)
+                    }
+                }
                 .onHover { hover = $0 }
-                .scaleEffect(reduce || !configuration.isPressed ? 1 : 0.974)
-                .animation(reduce ? nil : Motion.touch, value: hover)
-                .animation(reduce ? nil : Motion.touch, value: configuration.isPressed)
+                .animation(ui.motion.touch, value: hover)
+                .animation(ui.motion.touch, value: configuration.isPressed)
         }
     }
 }
+
+/// Fit by optical font size and reserve a square hit area without stretching a symbol.
+struct ControlSymbol: View {
+    @Environment(\.tensorTheme) private var ui
+    let name: String
+    let size: CGFloat?
+    init(_ name: String, size: CGFloat? = nil) { self.name = name; self.size = size }
+
+    var body: some View {
+        Image(systemName: name).font(.system(size: size ?? ui.type.icon, weight: .medium))
+            .fixedSize().frame(width: (size ?? ui.type.icon) + 4, height: (size ?? ui.type.icon) + 4)
+            .contentTransition(ui.motion.reduced ? .identity : .symbolEffect(.replace))
+    }
+}
+
 struct Glyph: View {
+    @Environment(\.tensorTheme) private var ui
     let symbol: String
     let name: String
-    var size: CGFloat = 15
+    let size: CGFloat?
     var action: () -> Void
-    init(_ symbol: String, _ name: String, size: CGFloat = 15, action: @escaping () -> Void) {
+    init(_ symbol: String, _ name: String, size: CGFloat? = nil, action: @escaping () -> Void) {
         self.symbol = symbol
         self.name = name
         self.size = size
@@ -50,30 +64,40 @@ struct Glyph: View {
     }
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: size, weight: .medium)).frame(
-                width: 30, height: 30)
+            ControlSymbol(symbol, size: size)
+                .frame(width: ui.layout.icon, height: ui.layout.icon)
         }.buttonStyle(SoftButton()).help(name).accessibilityLabel(name)
     }
 }
 struct ModeBadge: View {
+    @Environment(\.tensorTheme) private var ui
     let mode: ChatMode
     var body: some View {
-        Label(mode.label, systemImage: mode.symbol).font(.system(size: 13, weight: .medium))
-            .foregroundStyle(mode == .local ? Color.primary : Color.iris)
+        Label(mode.label, systemImage: mode.symbol).font(.system(size: ui.type.detail, weight: .medium))
+            .foregroundStyle(mode == .local ? Color.primary : ui.accent)
     }
 }
 struct EngineDot: View {
-    let engine: Engine
+    let state: EngineStatus.State
+    private var color: Color {
+        switch state {
+        case .ready: .green
+        case .failed: .red
+        case .stopped, .idle: .secondary
+        case .loading, .connecting, .restoring: .orange
+        }
+    }
     var body: some View {
-        Circle().fill(engine.online ? .green : engine.loading ? .orange : .secondary).frame(
-            width: 7, height: 7)
+        Circle().fill(color).frame(width: 7, height: 7).accessibilityHidden(true)
     }
 }
+
 struct AttachmentPreview: View {
+    @Environment(\.tensorTheme) private var ui
     var upload: Upload
     @Environment(\.dismiss) var dismiss
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: ui.layout.inset) {
             HStack {
                 Text(upload.file.name).lineLimit(1).bold()
                 Spacer()
@@ -158,9 +182,10 @@ extension Workspace {
             }
         }
     }
-    func copy(_ text: String) {
+    @discardableResult func copy(_ text: String) -> Bool {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        toast("Copied")
+        let copied = NSPasteboard.general.setString(text, forType: .string)
+        toast(copied ? "Copied" : "Could not copy")
+        return copied
     }
 }

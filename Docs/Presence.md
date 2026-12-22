@@ -2,6 +2,8 @@
 
 Presence is an event-driven, content-free companion to the workspace. The menu bar, top-of-display capsule and native completion alerts read the same operation state. Neither surface creates an inference request or a status polling loop.
 
+The optional menu bar panel also links directly to [iPhone settings](Continuity.md#pair) while unlocked. Its label follows the same connection state as the sidebar. Opening the page never enables sharing. Only the settings page displays codes.
+
 ## Lifecycle hooks
 
 `Workspace.presence` owns `PresenceCenter`. Generate a UUID for each real operation and retain it through cancellation and failure:
@@ -19,9 +21,13 @@ Only category, operation ID, progress and outcome cross this boundary. Do not ad
 
 ## Display and control center
 
-`PresenceObserver` must be attached outside the setup/main-workspace conditional. It owns one nonactivating, click-through AppKit panel and the notification delegate. The panel follows the main display and respects the screen’s menu bar and camera safe area. It never steals keyboard focus; it is excluded from screen sharing. The original Bloom petals animate only for active work, settle when done, and honor Reduce Motion. The panel uses the same system preference for its entrance.
+[PresenceSignal](../Sources/MaxPlus/Presence/PresenceSignal.swift) resolves public activity once per snapshot. A locked workspace hides progress and the panel. Active work or a recent success or failure supplies the menu heading and symbol. Cancellation drops back to any remaining activity or the engine state. The engine row reports health independently, so a download can run while the engine is stopped. [EngineStatus](../Sources/MaxPlus/Engine/EngineStatus.swift) discards stale measurements when a service disconnects.
 
-`MenuBarExtra` uses `.menuBarExtraStyle(.window)` to host `QuickMenu`. The control center shows the selected model, actual engine state, memory, context, last measured decode rate, thermal state and memory pressure. Missing metrics remain unavailable. Stop buttons act on the current response, optimization or setup. Unload calls the engine’s existing `drain()` boundary: only an owned, idle engine can stop, and the engine rechecks active requests. An external engine remains under its launcher’s control. Unload stops the owned service; it is not an unsupported weights-only API.
+Use the [Interface Gallery](Interface.md) to inspect these states without creating an operation or requesting notification permission.
+
+`PresenceObserver` must be attached outside the setup/main-workspace conditional. It owns one nonactivating, click-through AppKit panel and the notification delegate. The panel follows the main display and respects the screen’s menu bar and camera safe area. It never steals keyboard focus; it is excluded from screen sharing. Chat shows a compact dot matrix until the first answer token. The workspace sends only the operation ID to the presence center when the answer starts and public surfaces switch to Responding. Model loads and optimization use monochrome matrix animations. Known download progress fills the matrix directly. A successful operation resolves to a checkmark. The panel retracts on normal dismissal and disappears immediately when locked or suspended. Reduce Motion disables movement in the panel and menu bar. Private tool names and audio levels stay inside the app.
+
+`MenuBarExtra` uses `.menuBarExtraStyle(.window)` to host `QuickMenu`. The ready menu-bar template and the active sweep share the [Precision Bloom silhouette](Interface.md#precision-bloom). Measured progress lights one petal per completed tenth. Lock, error and completion symbols take priority. The control center shows the selected model, actual engine state, memory, context, last measured decode rate, thermal state and memory pressure. Missing metrics remain unavailable. Stop buttons act on the current response, optimization or setup. Unload calls the engine’s existing `drain()` boundary: only an owned, idle engine can stop, and the engine rechecks active requests. An external engine remains under its launcher’s control. Unload stops the owned service; it is not an unsupported weights-only API.
 
 ## Native notification policy
 

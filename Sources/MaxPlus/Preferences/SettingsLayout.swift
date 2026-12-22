@@ -7,6 +7,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case search = "Web search"
     case voice = "Voice"
     case privacy = "Privacy"
+    case phone = "iPhone"
     case about = "About"
     var id: Self { self }
     var icon: String {
@@ -17,32 +18,76 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .search: "globe"
         case .voice: "waveform"
         case .privacy: "hand.raised"
+        case .phone: "iphone"
         case .about: "info.circle"
-        }
-    }
-    var tint: Color {
-        switch self {
-        case .general, .display, .about: .iris
-        case .answers: .purple
-        case .search: .blue
-        case .voice: .pink
-        case .privacy: .teal
         }
     }
 }
 
 struct SettingsList<Content: View>: View {
+    @Environment(\.tensorTheme) private var ui
+    var margin: CGFloat = 24
     @ViewBuilder let content: Content
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 21) { content }
-                .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 25)
+            VStack(alignment: .leading, spacing: ui.layout.group) { content }
+                .padding(.horizontal, margin).padding(.top, 8).padding(.bottom, 25)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }.scrollBounceBehavior(.basedOnSize)
     }
 }
 
+/// Compact, scrollable form sections share the same hierarchy as Settings.
+/// Values and bindings are owned by the feature, including validation and keyboard behavior.
+private struct InspectorValue: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            configuration.label
+            Spacer(minLength: 4)
+            configuration.content.foregroundStyle(.secondary).monospacedDigit().multilineTextAlignment(
+                .trailing)
+        }
+    }
+}
+
+struct InspectorSection<Content: View>: View {
+    @Environment(\.tensorTheme) private var ui
+    let title: String
+    @ViewBuilder let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+    var body: some View {
+        SettingsGroup(title) {
+            VStack(alignment: .leading, spacing: ui.layout.inset) { content }
+                .labeledContentStyle(InspectorValue())
+                .padding(.top, ui.layout.inset)
+        }
+    }
+}
+
+struct InspectorPicker<Value: Hashable, Options: View>: View {
+    let label: String
+    @Binding var selection: Value
+    @ViewBuilder let options: Options
+    init(_ label: String, selection: Binding<Value>, @ViewBuilder content: () -> Options) {
+        self.label = label
+        _selection = selection
+        options = content()
+    }
+    var body: some View {
+        HStack {
+            Text(label)
+            Spacer(minLength: 12)
+            Picker(label, selection: $selection) { options }.labelsHidden().frame(
+                width: 232, alignment: .trailing)
+        }
+    }
+}
+
 struct SettingsGroup<Content: View>: View {
+    @Environment(\.tensorTheme) private var ui
     let title: String
     let note: String
     let content: Content
@@ -52,17 +97,13 @@ struct SettingsGroup<Content: View>: View {
         self.content = content()
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: ui.layout.small) {
             Text(title).font(.headline).padding(.leading, 3).accessibilityAddTraits(.isHeader)
             VStack(alignment: .leading, spacing: 0) { content }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    Color(nsColor: .controlBackgroundColor).opacity(0.77),
-                    in: .rect(cornerRadius: 14)
-                )
-                .overlay { RoundedRectangle(cornerRadius: 14).stroke(Color.primary.opacity(0.075)) }
+                .overlay(alignment: .top) { Rectangle().fill(ui.border).frame(height: 1) }
             if !note.isEmpty {
-                Text(note).font(.callout).foregroundStyle(.secondary).lineSpacing(2)
+                Text(note).font(.callout).foregroundStyle(InterfaceTheme.muted).lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
             }
         }
@@ -70,12 +111,12 @@ struct SettingsGroup<Content: View>: View {
 }
 
 struct SettingToggle: View {
+    @Environment(\.tensorTheme) private var ui
     let name: String
     let icon: String
     @Binding var on: Bool
     @State private var hover = false
     @Environment(\.isEnabled) private var enabled
-    @Environment(\.accessibilityReduceMotion) private var reduce
 
     init(_ name: String, _ icon: String, _ on: Binding<Bool>) {
         self.name = name
@@ -84,18 +125,18 @@ struct SettingToggle: View {
     }
     var body: some View {
         Toggle(isOn: $on) {
-            HStack(spacing: 10) {
-                Image(systemName: icon).frame(width: 18).foregroundStyle(on ? Color.iris : .secondary)
-                Text(name).font(.system(size: 13))
+            HStack(spacing: ui.layout.gap) {
+                Image(systemName: icon).frame(width: 18).foregroundStyle(on ? ui.accent : .secondary)
+                Text(name).font(.system(size: ui.type.control))
                 Spacer(minLength: 8)
             }.contentShape(Rectangle())
-        }.toggleStyle(.switch).controlSize(.small).padding(.horizontal, 12)
-            .frame(minHeight: 41).background(
-                hover && enabled ? Color.iris.opacity(0.055) : .clear,
-                in: .rect(cornerRadius: 10)
+        }.toggleStyle(PrecisionSwitch()).controlSize(.small).padding(.horizontal, ui.layout.inset)
+            .frame(minHeight: ui.layout.toggle).background(
+                hover && enabled ? ui.accent.opacity(0.055) : .clear,
+                in: .rect(cornerRadius: ui.corner(.row))
             )
-            .padding(3).onHover { hover = $0 }
-            .animation(reduce ? nil : Motion.touch, value: hover)
+            .padding(.vertical, 1).onHover { hover = $0 }
+            .animation(ui.motion.touch, value: hover)
     }
 }
 
@@ -104,17 +145,18 @@ struct SettingDivider: View {
 }
 
 struct AppearanceSettings: View {
+    @Environment(\.tensorTheme) private var ui
+    private var interface = InterfaceSettings()
     @AppStorage("appearance") private var appearance = "System"
     @AppStorage("fontSize") private var size = 15.0
     @AppStorage("showStats") private var stats = true
     @AppStorage("historyPreviews") private var previews = false
     @AppStorage("showStarters") private var starters = true
-    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         SettingsList {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: ui.layout.gap) {
                 Text("Theme").font(.headline)
-                HStack(spacing: 14) {
+                HStack(spacing: ui.layout.padding) {
                     ForEach(["System", "Light", "Dark"], id: \.self) { name in
                         Button {
                             appearance = name
@@ -122,26 +164,29 @@ struct AppearanceSettings: View {
                             VStack(spacing: 7) {
                                 ThemeSample(theme: name).frame(height: 76)
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: 12).strokeBorder(
+                                        RoundedRectangle(cornerRadius: ui.corner(.inset)).strokeBorder(
                                             appearance == name
-                                                ? Color.iris : Color.primary.opacity(0.12),
+                                                ? ui.accent : Color.primary.opacity(0.12),
                                             lineWidth: appearance == name ? 2 : 1)
                                     }
                                 Text(name).font(.callout.weight(.medium))
-                                    .foregroundStyle(appearance == name ? Color.iris : .primary)
+                                    .foregroundStyle(appearance == name ? ui.accent : .primary)
                             }.padding(4)
-                        }.buttonStyle(SoftButton(radius: 14)).accessibilityLabel(name)
+                        }.buttonStyle(SoftButton(.card)).accessibilityLabel(name)
                             .accessibilityAddTraits(appearance == name ? .isSelected : [])
                     }
-                }.animation(reduce ? nil : Motion.touch, value: appearance)
+                }.animation(ui.motion.touch, value: appearance)
+            }
+            SettingsGroup("Interface", note: "Reduce Motion on your Mac always takes priority.") {
+                InterfaceControls(choices: interface.binding).padding(ui.layout.padding)
             }
             SettingsGroup("Message size") {
                 HStack {
-                    Text("Aa").font(.system(size: size, weight: .medium, design: .rounded))
+                    Text("Aa").font(.system(size: size, weight: .medium, design: .default))
                         .frame(width: 36)
                     Slider(value: $size, in: 13...20, step: 1).accessibilityLabel("Message size")
                     Text("\(Int(size)) pt").monospacedDigit().frame(width: 40, alignment: .trailing)
-                }.padding(14)
+                }.padding(ui.layout.padding)
             }
             SettingsGroup("Chat details") {
                 SettingToggle("Show recent message previews", "text.alignleft", $previews)
@@ -155,6 +200,7 @@ struct AppearanceSettings: View {
 }
 
 private struct ThemeSample: View {
+    @Environment(\.tensorTheme) private var ui
     let theme: String
     var body: some View {
         ZStack {
@@ -168,23 +214,24 @@ private struct ThemeSample: View {
             } else {
                 sample(dark: theme == "Dark")
             }
-        }.clipShape(.rect(cornerRadius: 12)).accessibilityHidden(true)
+        }.clipShape(.rect(cornerRadius: ui.corner(.inset))).accessibilityHidden(true)
     }
     private func sample(dark: Bool) -> some View {
         let ink = dark ? Color.white : .black
         return HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: ui.layout.tight) {
                 HStack(spacing: 2) {
                     ForEach(0..<3, id: \.self) { _ in Circle().fill(ink.opacity(0.24)).frame(width: 4) }
                 }
-                Capsule().fill(Color.indigo.opacity(0.7)).frame(height: 6)
+                Capsule().fill((ui.choices.accent == .graphite ? ink : ui.send).opacity(0.7)).frame(
+                    height: 6)
                 Capsule().fill(ink.opacity(0.16)).frame(height: 3)
                 Capsule().fill(ink.opacity(0.11)).frame(height: 3)
                 Spacer(minLength: 0)
-            }.padding(8).frame(width: 38).background(ink.opacity(0.06))
-            VStack(spacing: 6) {
+            }.padding(ui.layout.small).frame(width: 38).background(ink.opacity(0.06))
+            VStack(spacing: ui.layout.tight) {
                 Spacer()
-                Bloom(size: 21)
+                PrecisionMark(size: 13).foregroundStyle(ink)
                 Capsule().fill(ink.opacity(0.14)).frame(width: 37, height: 3)
                 Capsule().stroke(ink.opacity(0.24)).frame(height: 10)
                 Spacer()

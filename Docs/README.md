@@ -2,45 +2,37 @@
 
 [Project overview](../README.md) · [Getting started](GettingStarted.md) · [Security](../SECURITY.md) · [Contributing](../CONTRIBUTING.md)
 
-[4.0 Beta 1](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Install on Mac](GettingStarted.md#install-the-mac-app) · [Verification report](Verification40.md)
+[4.0 Beta 1](https://github.com/init-lunacy/0xTensor/releases/tag/v4.0.0-beta.1) · [Install on Mac](GettingStarted.md#install-the-mac-app) · [Historical verification](../Archive/Research/README.md)
+
+## Next release planning
+
+[Reviewed implementation plan](ImplementationPlan.md) · [Blind review decisions](ImplementationPlan.md#6-review-decisions) · [Approved visual baseline and proposed refinements](ImplementationPlan.md#4-visual-contract-and-native-polish)
+
+[Product scope and Studio retirement](ProductScope.md) · [Buy versus build research plan](ResearchPlan.md) · [Findings and UI fixtures](ResearchFindings.md) · [Precision Bloom visual review](InterfaceReview.md)
+
+This working tree retires Model Studio, Auto Tune and research agents from the app. It is unreleased. The downloadable 4.0 Beta 1 predates this cut and iPhone support; guides and screenshots may describe that older build.
 
 ## Using 0xTensor
 
 | Goal | Guide |
 | --- | --- |
-| Try the simulator or set up the full Mac app | [Getting started](GettingStarted.md) |
+| Continue a chat on iPhone in the development build | [Pairing](Continuity.md#pair) · [Access controls](Continuity.md#sharing-and-permissions) · [Recovery](Continuity.md#diagnostics) |
+| Set up the Mac app or build from source | [Getting started](GettingStarted.md) |
 | Find and download a model | [Hugging Face](Hub.md) · [Supported engines](EngineProviders.md) |
 | Update the app, repair components or roll back | [Updates and recovery](Updates.md) · [Building a disk image](Distribution.md) |
-| Choose a profile, compare models or edit weights | [Model Studio](Studio.md) |
-| Run a search, interpret uncertainty or resume a trial | [Autopilot](Auto/Autopilot.md) |
-| Add a compatible MCP client or check a proposal | [Agent research](AgentGuide.md) |
 | Find the right network and voice settings | [Search](Search.md) · [Voice](Voice.md) |
 | Show a native chart or checklist in a reply | [Interactive answers](Widgets.md) |
 | Show the menu bar item or top activity indicator | [Presence](Presence.md) |
 | Explore the interface | [Screenshot gallery](Media/README.md) |
 
-## Developing Studio
+## Developing the app
 
-Start with the [code map](Engineering.md#start-here). It traces a request from the chat window to the engine and a campaign from setup to validation. The [contributor guide](../CONTRIBUTING.md) separates checks you can run on a fresh checkout from those that need the full local installation.
+The [native interface guide](Interface.md) covers appearance, shared components and the development gallery. Start with the [code map](Engineering.md#start-here), then use the [implementation plan](ImplementationPlan.md) for current ownership, switch safety and required proof. The [contributor guide](../CONTRIBUTING.md) lists routine checks.
 
-- [Calibration](Calibration.md) covers model-specific inputs, checkpoint integrity and numerical verification.
-- [Auto Tune](Auto/Guide.md) and [Discover](Auto/Discovery.md) describe the earlier workflows retained for comparing older experiments.
-- [Dependency references](../THIRD_PARTY.md) identify pinned Swift packages and the bundled runtime and downloaded components.
+[Dependency references](../THIRD_PARTY.md) identify pinned Swift packages, runtime components and model files. Preserve the existing library, import and selection paths when changing source ownership.
 
 ## Research and verification
 
-The reports below describe specific versions and machines. Older menu names, paths, budgets and commands reflect those builds. Use the current guides above for setup.
+The archive includes the recorded 4.0 installation, transfer and packaged-chat checks. Those results do not certify this working tree.
 
-| Version | What the evidence covers |
-| --- | --- |
-| [4.0 · Local verification](Verification40.md) | Installation, component rollback, Hub transfers, packaged chat and update signing tests |
-| [3.5 · Build 15](Build15.md) | Native app, local tools, regression tests and replay compatibility after refactoring |
-| [3.5 · Agent research](Auto/Studio35/Report.md) | Six proposed policies, a 96-case test and a separate 480-case replication |
-| [3.4 · Controlled comparisons](Auto/Studio34/Report.md) | Live M4 measurements, uncertainty and order effects |
-| [3.3 · Measurements](Auto/Studio33/Report.md) | Prompt design, repeated observations and budget controls |
-| [3.2 · Search](Auto/Studio32/Report.md) | Planner changes, stopping behavior and simulation limits |
-| [3.1 · Optimizer Bench](Auto/Studio31/Report.md) | Known optima, paired simulations and reference strategies |
-| [3.0](Auto/Studio3/Guide.md) and [2.0](Auto/Studio2/Verification.md) | Early Autopilot designs, commissioning and local measurements |
-| [Earlier releases](Verification.md) | [Full grid](Auto/FullGrid/Results.md), [client comparison](Comparison.md) and [sustained generation](Sustained.md) |
-
-Simulation results describe how well the optimizer finds and retains available gains. Live results describe particular models, prompts and hardware. A successful replay verifies the recorded decision.
+The [research archive](../Archive/Research/README.md) preserves older Studio guides, experiment reports and tools. Their menu names, budgets and commands belong to those versions. Simulations and historical measurements do not establish current speed, model quality, physical audio or release readiness.

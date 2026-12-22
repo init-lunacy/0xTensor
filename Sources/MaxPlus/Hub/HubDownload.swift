@@ -26,7 +26,7 @@ extension HubClient {
         let destination = folder.appendingPathComponent(file.path)
         if manager.fileExists(atPath: destination.path) {
             let existing = try HubDisk.open(destination, create: false)
-            defer { try? existing.close() }
+            defer { existing.releaseLock() }
             try Task.checkCancellation()
             try HubDisk.verify(existing, file: file)
             progress(file.bytes)
@@ -34,7 +34,7 @@ extension HubClient {
         }
         let partial = HubDisk.partialURL(file: file, model: model, folder: folder)
         let handle = try HubDisk.open(partial, create: true)
-        defer { try? handle.close() }
+        defer { handle.releaseLock() }
         let start = try handle.seekToEnd()
         guard start <= UInt64(file.bytes) else { throw HubError.integrity }
         let free =
@@ -66,6 +66,58 @@ extension HubClient {
 }
 
 enum HubDisk {
+    /// Size is progress only. Download still verifies every file before import.
+    static func stagedBytes(_ package: ModelPackage, in folder: URL) throws -> Int64 {
+        guard package.valid, package.id == folder.lastPathComponent,
+              folder.path == folder.resolvingSymlinksInPath().path else { throw HubError.unsafeDestination }
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: folder.path) else { return 0 }
+        var remaining = Set(try manager.contentsOfDirectory(atPath: folder.path))
+        var total: Int64 = 0
+        for file in package.files {
+            let part = partialURL(file: file, model: package.model, folder: folder)
+            let complete = remaining.remove(file.path) != nil
+            let partial = remaining.remove(part.lastPathComponent) != nil
+            if !complete && !partial { continue }
+            guard complete != partial else { throw HubError.unsafeDestination }
+            let path = complete ? folder.appending(path: file.path) : part
+            var entry = stat()
+            guard lstat(path.path, &entry) == 0, entry.st_mode & S_IFMT == S_IFREG,
+                  entry.st_nlink == 1, entry.st_uid == getuid() else { throw HubError.unsafeDestination }
+            let size = entry.st_size
+            guard size <= file.bytes, !complete || size == file.bytes else { throw HubError.integrity }
+            total += size
+        }
+        guard remaining.isEmpty else { throw HubError.unsafeDestination }
+        return total
+    }
+
+    /// Only flat files from this pinned transfer may be discarded. Never
+    /// recursively remove a directory or follow a replacement link.
+    static func clearTransfer(_ package: ModelPackage, in folder: URL, holding lease: FileHandle? = nil) throws {
+        guard package.valid, package.id == folder.lastPathComponent,
+              folder.path == folder.resolvingSymlinksInPath().path else { throw HubError.unsafeDestination }
+        let lock = try lease ?? StudioFiles.reserveDirectory(folder)
+        defer { if lease == nil { lock.releaseLock() } }
+        var held = stat(), current = stat()
+        guard fstat(lock.fileDescriptor, &held) == 0, lstat(folder.path, &current) == 0,
+              held.st_dev == current.st_dev, held.st_ino == current.st_ino
+        else { throw HubError.unsafeDestination }
+        let names = Set(package.files.flatMap { file in
+            [file.path, partialURL(file: file, model: package.model, folder: folder).lastPathComponent]
+        })
+        let entries = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        guard names.isSuperset(of: entries) else { throw HubError.unsafeDestination }
+        let urls = entries.map { folder.appending(path: $0) }
+        var handles: [FileHandle] = []
+        defer { for file in handles { file.releaseLock() } }
+        for url in urls { handles.append(try open(url, create: false)) }
+        for url in urls {
+            guard unlink(url.path) == 0 else { throw HubError.unsafeDestination }
+        }
+        guard rmdir(folder.path) == 0 else { throw HubError.unsafeDestination }
+    }
+
     static func partialURL(file: HubFile, model: HubModel, folder: URL) -> URL {
         let identity =
             model.id + "\n" + (model.revision ?? "") + "\n" + file.path + "\n" + String(file.bytes)
@@ -74,7 +126,7 @@ enum HubDisk {
         return folder.appendingPathComponent(".maxplus-\(key).partial")
     }
     static func open(_ url: URL, create: Bool) throws -> FileHandle {
-        let fd = Darwin.open(url.path, O_RDWR | O_NOFOLLOW | (create ? O_CREAT : 0), S_IRUSR | S_IWUSR)
+        let fd = Darwin.open(url.path, O_RDWR | O_NOFOLLOW | O_CLOEXEC | (create ? O_CREAT : 0), S_IRUSR | S_IWUSR)
         guard fd >= 0 else { throw HubError.unsafeDestination }
         var info = stat()
         guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG,
@@ -173,20 +225,22 @@ private final class HubTransfer: HubRedirects, URLSessionDataDelegate, @unchecke
                 guard let value = http.value(forHTTPHeaderField: "Content-Range"),
                     value == "bytes \(count)-\(expected - 1)/\(expected)"
                 else { throw HubError.malformedResponse }
-            } else if http.statusCode == 200 {
-                if count > 0 {
-                    try handle.truncate(atOffset: 0)
-                    try handle.seek(toOffset: 0)
-                    count = 0
-                }
-            } else {
+            } else if http.statusCode != 200 {
                 throw HubError.response(http.statusCode)
             }
+            let offset = http.statusCode == 206 ? count : 0
             guard
                 response.expectedContentLength == -1
-                    || response.expectedContentLength == expected - count,
+                    || response.expectedContentLength == expected - offset,
                 http.value(forHTTPHeaderField: "Content-Encoding").map({ $0 == "identity" }) ?? true
             else { throw HubError.integrity }
+            // A server may ignore Range. Keep the saved prefix until the full
+            // response headers have been checked.
+            if offset != count {
+                try handle.truncate(atOffset: 0)
+                try handle.seek(toOffset: 0)
+                count = 0
+            }
             progress(count)
             lastReport = ProcessInfo.processInfo.systemUptime
             completionHandler(.allow)

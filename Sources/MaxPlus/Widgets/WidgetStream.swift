@@ -11,10 +11,19 @@ struct WidgetStream: Sendable {
         let interrupted: Bool
         var token: String { "widget-\(id)" }
     }
+    let writingCode: Bool
     let markdown: String
     let blocks: [Block]
 
     init(_ text: String, streaming: Bool) {
+        // Prose and tables cannot open a widget or code fence without a marker.
+        // Keep the original string instead of copying every line on every update.
+        if !text.utf8.contains(0x60) && !text.utf8.contains(0x7e) {
+            markdown = text
+            blocks = []
+            writingCode = false
+            return
+        }
         var output = ""
         var blocks: [Block] = []
         var active: (fence: Fence, offset: Int, source: String)?
@@ -74,8 +83,22 @@ struct WidgetStream: Sendable {
             blocks.append(block)
             output += placeholder(block)
         }
+        writingCode = streaming && ordinary != nil
         self.markdown = output
         self.blocks = blocks
+    }
+
+    /// A single open listing has no prose to lay out. Fall back to the full document
+    /// as soon as a closing marker, widget or ambiguous CommonMark syntax appears.
+    static func openListing(_ text: String) -> (code: String, language: String)? {
+        guard (text.hasPrefix("```") || text.hasPrefix("~~~")), let end = text.firstIndex(of: "\n"),
+              let opening = Fence(String(text[..<end])), opening.count == 3,
+              opening.language != "max-ui",
+              opening.language.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) })
+        else { return nil }
+        let body = text[text.index(after: end)...]
+        guard !body.isEmpty, !body.utf8.contains(opening.marker == "~" ? 126 : 96), !body.utf8.contains(13) else { return nil }
+        return (String(body), opening.language)
     }
 
     private static func possibleOpening(_ line: String) -> Bool {
@@ -90,7 +113,7 @@ struct WidgetStream: Sendable {
         return "max-ui".hasPrefix(language)
     }
 
-    private struct Fence {
+    struct Fence {
         let marker: Character
         let count: Int
         let language: String

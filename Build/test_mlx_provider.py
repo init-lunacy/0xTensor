@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
@@ -70,6 +71,17 @@ class PackTests(unittest.TestCase):
 
 
 class RequestTests(unittest.TestCase):
+    def test_memory_ceiling_rejects_above_22gib_before_loading_assets(self):
+        with patch.object(host.sys, 'version_info', (3, 13)):
+            for limit in ((22 << 30) + 1, 64 << 30, (256 << 20) - 1):
+                with self.assertRaisesRegex(ValueError, 'Invalid provider limits'):
+                    host.run(None, None, memory_limit=limit)
+
+    def test_prefill_control_is_a_closed_provider_setting(self):
+        for value in (128, 256, 512): self.assertEqual(host.validate_prefill(value), value)
+        for value in (True, 0, 64, 1024, 256.0, '256', None):
+            with self.assertRaises(ValueError): host.validate_prefill(value)
+
     def test_text_request_and_bounds(self):
         valid = {'messages': [{'role': 'user', 'content': 'hello'}], 'max_tokens': 8, 'stream': True}
         self.assertEqual(host.validate_request(valid)['max_tokens'], 8)

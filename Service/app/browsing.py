@@ -213,7 +213,7 @@ def browse(text, plan, notice, check=lambda: None):
     url = links[0].rstrip(".,;!?)")
     host = host_of(url)
     question = text.replace(links[0], "").strip()
-    notice("Opening isolated browser · " + host)
+    notice("Opening isolated browser · " + host, work="reading")
     ip = address(host)
     tools = pathlib.Path(__file__).resolve().parents[1] / "tools"
     brave = str(tools / "chrome-headless-shell-mac-arm64/chrome-headless-shell")
@@ -318,9 +318,9 @@ def browse(text, plan, notice, check=lambda: None):
                 if n >= 0:
                     item = event["items"][n]
                     seen.add((event["url"], item["label"]))
-                    notice("Selected · " + item["label"])
+                    notice("Selected · " + item["label"], work="reading")
                 elif n == -2:
-                    notice("Scrolled down")
+                    notice("Scrolled down", work="reading")
                 response = {"index": n}
             else:
                 raise ValueError("Unexpected browser response.")

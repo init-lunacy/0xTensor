@@ -22,6 +22,32 @@ import Testing
     #expect(!VoicePolicy.permitsLocalModel(pressure: "normal", thermal: "critical"))
 }
 
+@MainActor @Test func nanoUnderWarningKeepsBothCriticalGuards() throws {
+    let domain = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let voice = VoiceCenter(defaults: defaults)
+    voice.transcription.kind = .nano
+    voice.updatePressure(.warning)
+    #expect(voice.dictationLimit(pressure: "WARNING", thermal: "nominal") == nil)
+    for pressure in ["critical", "HIGH", "urgent"] {
+        #expect(voice.dictationLimit(pressure: pressure, thermal: "nominal") != nil)
+    }
+    #expect(voice.dictationLimit(pressure: "warning", thermal: "serious") != nil)
+    #expect(voice.dictationLimit(pressure: "normal", thermal: "critical") != nil)
+    voice.updatePressure(.critical)
+    #expect(voice.dictationLimit(pressure: "normal", thermal: "nominal") != nil)
+    voice.updatePressure(.normal)
+    #expect(voice.dictationLimit(pressure: "warning", thermal: "fair") == nil)
+    for kind in [TranscriptionPlan.Kind.local, .apple] {
+        voice.transcription.kind = kind
+        #expect(voice.dictationLimit(pressure: "warning", thermal: nil) != nil)
+        voice.updatePressure(.warning)
+        #expect(voice.dictationLimit(pressure: "normal", thermal: nil) != nil)
+        voice.updatePressure(.normal)
+    }
+}
+
 @MainActor @Test func voiceStartsIdleAndCancelsWithoutAudioOrAuthorization() throws {
     let suite = "MaxPlus-VoiceTests-" + UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: suite))

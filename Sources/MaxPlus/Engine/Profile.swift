@@ -104,14 +104,32 @@ struct Profile: Hashable, Codable, Sendable {
         if let mix = discovery?.target { return DiscoveryRecipe.storage.appending(path: mix.name) }
         return deployment?.source.asset?.target ?? weights.directory(root)
     }
-    var label: String {
-        if let mix = discovery?.target { return mix.label + " · " + routing.label }
-        if let deployment { return deployment.source.title + " · " + routing.label }
-        return self == Profile()
-            ? "Max Plus" : (routing == .standard ? weights.label : weights.label + " · " + routing.label)
+    var label: String { displayLabel(importedName: nil) }
+
+    /// Standard routing historically has the same label as the starter model.
+    /// Apply the route suffix only when there is an actual override.
+    func displayLabel(importedName: String?) -> String {
+        let name: String
+        if let mix = discovery?.target {
+            name = mix.label
+        } else if let deployment {
+            switch deployment.source {
+            case .imported: name = importedName ?? deployment.source.title
+            case .installed(let weights): name = weights.displayName
+            }
+        } else {
+            name = self == Profile() ? "Max Plus" : weights.label
+        }
+        return routing == .standard ? name : name + " · " + routing.label
     }
     var nativeTextOnly: Bool { deployment?.backend == .mlxLM }
     var allowsMedia: Bool { deployment?.backend != .llama && !nativeTextOnly }
+    var contextLimit: String {
+        switch deployment?.backend {
+        case .llama, .mlxLM: "Up to 8K · Text"
+        case .tuned, .stock, nil: "Up to 64K"
+        }
+    }
     var serviceLabel: String {
         switch deployment?.backend {
         case .llama: "llama.cpp · GGUF"
@@ -130,13 +148,132 @@ struct Profile: Hashable, Codable, Sendable {
             + (routing == .standard ? "" : "-" + routing.rawValue)
             + (discovery.map { "-" + $0.key } ?? "") + (deployment.map { "-" + $0.key } ?? "")
     }
-    static var preferred: Profile {
-        guard let data = UserDefaults.standard.data(forKey: "preferredProfile"),
-            let saved = try? JSONDecoder().decode(Self.self, from: data)
-        else { return Self() }
-        return saved
+    static var preferred: Profile { SelectionStore().selection.profile }
+}
+
+/// One atomic record owns profile and default effort, including interrupted switches.
+struct ModelSelection: Codable, Equatable, Sendable {
+    var profile: Profile
+    var effort: Effort
+}
+struct SelectionRecord: Codable, Equatable, Sendable {
+    struct Pending: Codable, Equatable, Sendable {
+        var previous: ModelSelection
+        var wasOnline: Bool
+        var target: ModelSelection
+        var runID: UUID?
+        var reverting: Bool
     }
-    func remember() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: "preferredProfile")
+    var version = 1
+    var current: ModelSelection
+    var previous: ModelSelection?
+    var previousWasOnline: Bool?
+    var verifiedRunID: UUID?
+    var pending: Pending?
+}
+struct SelectionStore {
+    var url = URL.applicationSupportDirectory.appending(path: "Heretic Max Plus/Selection.json")
+    var defaults = UserDefaults.standard
+
+    // Lock a stable sibling, since the selection file itself is atomically replaced.
+    // A second app must never recover another process's live switch.
+    func reserve() throws -> FileHandle {
+        let folder = url.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let lock = folder.appending(path: ".selection.lock")
+        let fd = open(lock.path, O_CREAT | O_RDWR | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK | O_CLOEXEC, 0o600)
+        guard fd >= 0 else { throw AppFailure("Model selection is busy or unavailable. Check other copies of 0xTensor.") }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    var hasSavedChoice: Bool {
+        FileManager.default.fileExists(atPath: url.path) || defaults.data(forKey: "preferredProfile") != nil
+    }
+
+    func load() throws -> SelectionRecord {
+        if FileManager.default.fileExists(atPath: url.path) {
+            let record = try JSONDecoder().decode(SelectionRecord.self, from: Data(contentsOf: url))
+            guard record.version == 1 else { throw AppFailure("Unsupported model selection record.") }
+            return record
+        }
+        let profile = try defaults.data(forKey: "preferredProfile").map {
+            try JSONDecoder().decode(Profile.self, from: $0)
+        } ?? Profile()
+        let effort = Effort(rawValue: defaults.string(forKey: "defaultEffort") ?? "") ?? .auto
+        return SelectionRecord(current: .init(profile: profile, effort: effort))
+    }
+    var selection: ModelSelection {
+        // Workspace refuses engine startup on a damaged record; this read remains compatible
+        // with legacy callers that cannot throw.
+        (try? load().current) ?? .init(profile: Profile(), effort: .auto)
+    }
+    private func save(_ record: SelectionRecord) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(record).write(to: url, options: .atomic)
+    }
+    /// A first launch has nothing to restore. An explicit Mac recovery must
+    /// preserve the broken record and cannot overwrite a newer file format.
+    func recoverySnapshot() throws -> Data? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let data = try StudioFiles.readDocument(url, limit: 1 << 20)
+        struct Schema: Decodable { let version: Int }
+        if let schema = try? JSONDecoder().decode(Schema.self, from: data), schema.version != 1 {
+            throw AppFailure("This selection requires a different version of 0xTensor.")
+        }
+        return data
+    }
+
+    func publishReplacement(_ target: ModelSelection, replacing original: Data?) throws {
+        guard try recoverySnapshot() == original else {
+            throw AppFailure("The selection changed. Review the model again.")
+        }
+        if let original {
+            let backup = url.deletingLastPathComponent().appending(path: "Selection-\(UUID()).backup")
+            try original.write(to: backup, options: .withoutOverwriting)
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backup.path)
+        }
+        try save(SelectionRecord(current: target))
+    }
+
+    func saveManual(_ selection: ModelSelection) throws {
+        let lease = try reserve()
+        defer { try? lease.close() }
+        guard try load().pending == nil else { throw AppFailure("Restore the interrupted switch first.") }
+        try save(SelectionRecord(current: selection))
+    }
+    func saveEffort(_ effort: Effort) throws {
+        let lease = try reserve()
+        defer { try? lease.close() }
+        var record = try load()
+        guard record.pending == nil else { throw AppFailure("Restore the interrupted model switch first.") }
+        record.current.effort = effort
+        record.previous = nil
+        record.previousWasOnline = nil
+        record.verifiedRunID = nil
+        try save(record)
+    }
+    func begin(previous: ModelSelection, wasOnline: Bool, target: ModelSelection, runID: UUID?, reverting: Bool = false) throws {
+        var record = try load()
+        guard record.pending == nil else { throw AppFailure("Restore the interrupted model switch first.") }
+        record.current = previous
+        record.pending = .init(previous: previous, wasOnline: wasOnline, target: target, runID: runID, reverting: reverting)
+        try save(record)
+    }
+    func commit() throws {
+        var record = try load()
+        guard let pending = record.pending else { throw AppFailure("The model switch is no longer pending.") }
+        record.current = pending.target
+        record.previous = pending.reverting ? nil : pending.previous
+        record.previousWasOnline = pending.reverting ? nil : pending.wasOnline
+        record.verifiedRunID = pending.reverting ? nil : pending.runID
+        record.pending = nil
+        try save(record)
+    }
+    func restored() throws {
+        var record = try load()
+        guard let pending = record.pending else { return }
+        record.current = pending.previous
+        record.pending = nil
+        try save(record)
     }
 }

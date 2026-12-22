@@ -39,7 +39,7 @@ import UserNotifications
         else { return }
         let content = UNMutableNotificationContent()
         content.title = "0xTensor"
-        content.body = event.label + ". Open 0xTensor to continue."
+        content.body = event.notificationBody
         content.threadIdentifier = "0xTensor.activity"
         let id = "presence." + event.id.uuidString
         identifiers.append(id)

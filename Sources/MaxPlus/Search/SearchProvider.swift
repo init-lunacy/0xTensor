@@ -30,6 +30,7 @@ enum SearchProvider: String, CaseIterable, Identifiable, Sendable {
 }
 
 struct SearchPreferences: View {
+    @Environment(\.tensorTheme) private var ui
     @AppStorage("searchProvider") private var selected = SearchProvider.exa.rawValue
     @AppStorage("searxPort") private var port = 8080
     private var provider: SearchProvider { SearchProvider(rawValue: selected) ?? .exa }
@@ -44,9 +45,9 @@ struct SearchPreferences: View {
                     Button {
                         selected = item.rawValue
                     } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: ui.layout.inset) {
                             Image(systemName: item.symbol).font(.title3).frame(width: 22)
-                                .foregroundStyle(Color.iris)
+                                .foregroundStyle(ui.accent)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(item.label).fontWeight(.medium)
                                 Text(item.help).font(.callout).foregroundStyle(.secondary)
@@ -54,7 +55,7 @@ struct SearchPreferences: View {
                             }
                             Spacer()
                             Image(systemName: item == provider ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(item == provider ? Color.iris : Color.secondary)
+                                .foregroundStyle(item == provider ? ui.accent : Color.secondary)
                         }.padding(13)
                     }.buttonStyle(SoftButton()).accessibilityAddTraits(
                         item == provider ? .isSelected : [])
@@ -79,11 +80,10 @@ struct SearchPreferences: View {
             SettingsGroup("What is shared", note: "Selecting a provider sends no request.") {
                 Text(disclosure).font(.callout).lineSpacing(2).fixedSize(
                     horizontal: false, vertical: true
-                ).padding(14)
+                ).padding(ui.layout.padding)
             }
-        }.animation(reduce ? nil : Motion.reveal, value: selected)
+        }.animation(ui.motion.reveal, value: selected)
     }
-    @Environment(\.accessibilityReduceMotion) private var reduce
     private var disclosure: String {
         switch provider {
         case .exa:

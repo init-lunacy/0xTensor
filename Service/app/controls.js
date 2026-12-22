@@ -5,7 +5,7 @@ const memoryPanel=$('#memory');
 const descriptions={
   local:'',
   web:'Exa receives a query based on this message or its public links. Files and history stay local.',
-  deep:'Exa receives several queries and page URLs. Swift checks passages locally. Keep private details out of your question.',
+  deep:'Exa receives several queries and page URLs. 0xTensor checks passages locally. Keep private details out of your question.',
   browser:'Paste one public HTTPS link. A fresh browser session can open tabs within the page, expand sections and follow same-site links. No sign-ins or form submissions.'
 };
 function setMode(value) {
@@ -25,7 +25,7 @@ function readMemory(){
 function writeMemory(data){
   const ok=storageSet(memoryKey,JSON.stringify(data));
   renderMemory();
-  $('#memory-status').textContent=ok?'Saved on this Mac.':'Storage is full. Free space in this browser before saving.';
+  $('#memory-status').textContent=ok?'Saved in this browser.':'Storage is full. Free space in this browser before saving.';
   return ok;
 }
 function renderMemory(){
@@ -135,7 +135,7 @@ function showActivity(box,message){
     panel.append(title,ol);
     if(message.audit?.matched_passages){
       const strong=document.createElement('strong');
-      strong.textContent='Claim checked by Swift';
+      strong.textContent='Claim checked locally';
       const claim=document.createElement('p');claim.textContent=message.audit.claim;
       panel.append(strong,claim);
       for(const item of message.audit.matched_passages){

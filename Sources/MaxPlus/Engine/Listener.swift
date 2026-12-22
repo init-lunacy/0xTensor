@@ -3,7 +3,7 @@ import Foundation
 
 enum Listener {
     static let conflict = AppFailure(
-        "Another service is using the Max Plus ports. Stop the other build and try again.")
+        "Another service is using the 0xTensor ports. Stop the other build and try again.")
     private static func inspect(_ arguments: [String]) throws -> [String] {
         let task = Process()
         let pipe = Pipe()
@@ -80,7 +80,7 @@ enum Listener {
         }
         throw AppFailure("The local server is still stopping. Please retry in a moment.")
     }
-    static func confirm() async throws {
+    static func confirm(candidate: Bool = false) async throws {
         let html = try await Loopback.get(Loopback.web)
         let page = String(decoding: html, as: UTF8.self)
         guard
@@ -92,8 +92,13 @@ enum Listener {
         struct Catalog: Decodable {
             struct Model: Decodable { var id: String }
             var data: [Model]
+            var admission: String?
         }
-        guard try JSONDecoder().decode(Catalog.self, from: models).data.first?.id == "swift-heretic-max"
-        else { throw conflict }
+        let catalog = try JSONDecoder().decode(Catalog.self, from: models)
+        if candidate {
+            guard catalog.admission == "closed", catalog.data.isEmpty else { throw conflict }
+        } else {
+            guard catalog.data.first?.id == "swift-heretic-max" else { throw conflict }
+        }
     }
 }

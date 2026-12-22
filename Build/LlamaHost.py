@@ -5,6 +5,7 @@ import http.client
 import hashlib
 import os
 import plistlib
+import re
 import stat
 import json
 import signal
@@ -17,6 +18,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+MEMORY_LIMIT = 22 << 30
 DOCKER_BINARY = "/Applications/Docker.app/Contents/Resources/model-runner/bin/com.docker.llama-server"
 
 
@@ -91,11 +93,26 @@ def read_context(path):
         connection.close()
 
 
-def adapt(data):
+def native_threads(line):
+    """Observe native configuration, never infer it from launcher arguments."""
+    match = re.search(r"system_info: n_threads = (\d+) \(n_threads_batch = (\d+)\)", line)
+    if match and all(0 < int(value) <= 65536 for value in match.groups()):
+        return tuple(map(int, match.groups()))
+    # Newer pinned builds report the initialized pool, without a batch count.
+    match = re.search(r"llama threadpool init, n_threads = (\d+)(?:\D|$)", line)
+    if match and 0 < int(match[1]) <= 65536:
+        return int(match[1]), None
+    return None
+
+
+def adapt(data, disable_prefix_cache=False):
     req = dict(data)
     req["model"] = "swift-heretic-max"
     req.pop("thinking_token_budget", None)
     req.pop("reasoning_effort", None)
+    if disable_prefix_cache:
+        # Applied to ordinary chat too: a router cannot drop proof isolation.
+        req["cache_prompt"] = False
     req["max_tokens"] = min(int(req.get("max_tokens", 4096)), 4096)
     if any(not isinstance(m.get("content", ""), (str, type(None))) for m in req["messages"]):
         raise ValueError("This GGUF adapter supports text only.")
@@ -158,10 +175,12 @@ class Handler(BaseHTTPRequestHandler):
                     "weights": {"released": False, "restoring": False},
                     "active_requests": [{}] if srv.gate.locked() else [],
                     "memory_actual": {"current_bytes": srv.current, "peak_bytes": srv.peak},
+                    "memory_governor": {"limit_bytes": MEMORY_LIMIT},
                     "maximum_context_tokens": srv.context,
                     "thermal_state": "unreported",
                     "memory_pressure": "unreported",
                     "metrics": {},
+                    "provider_settings": srv.provider_settings,
                 }
             )
         self.send_error(404)
@@ -181,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", "0"))
             if not 0 < n <= 2 << 20:
                 raise ValueError("Invalid text request")
-            req = adapt(json.loads(self.rfile.read(n)))
+            req = adapt(json.loads(self.rfile.read(n)), self.server.disable_prefix_cache)
 
             def call(path, obj):
                 conn.request(
@@ -216,7 +235,7 @@ def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=
     if not isinstance(port, int) or not 1024 <= port <= 65535:
         raise ValueError("Invalid adapter port")
     microbatch = batch if microbatch is None else microbatch
-    if Path(model).stat().st_size > 22 << 30:
+    if Path(model).stat().st_size > MEMORY_LIMIT:
         raise ValueError("GGUF exceeds the 22 GiB engine budget.")
     if (
         threads not in ("2", "4", "6", "8")
@@ -227,6 +246,11 @@ def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=
         raise ValueError("Invalid llama.cpp settings")
     with tempfile.TemporaryDirectory(dir="/tmp", prefix="studio-") as tmp:
         path = Path(tmp) / "llama.sock"
+        disable_prefix_cache = os.environ.get("TENSOR_PROOF_COLD_PREFIX") == "1"
+        settings = {"provider": "llama.cpp", "threads": None, "threads_batch": None,
+                    "verification": "unreported", "prefix_cache_policy":
+                    "disabled-for-proof" if disable_prefix_cache else "provider-default"}
+        observed = threading.Event()
         child = subprocess.Popen(
             [
                 binary,
@@ -254,7 +278,22 @@ def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=
                 flash,
             ],
             env={k: v for k, v in os.environ.items() if not k.startswith(("DYLD_", "GGML_", "LLAMA_"))},
+            stderr=subprocess.PIPE,
         )
+        def observe():
+            # Drain continuously; retain no prompts or unbounded native logs.
+            for raw in iter(child.stderr.readline, b""):
+                line = raw.decode("utf-8", errors="replace")
+                values = native_threads(line)
+                if values is not None:
+                    if values[1] is None and settings['threads'] == values[0]:
+                        values = (values[0], settings['threads_batch'])
+                    settings.update(threads=values[0], threads_batch=values[1], verification="native-startup")
+                    observed.set()
+                sys.stderr.write(line)
+            child.stderr.close()
+        observer = threading.Thread(target=observe, daemon=True)
+        observer.start()
         try:
             signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
             for _ in range(750):
@@ -281,13 +320,16 @@ def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=
                 srv.daemon_threads = True
                 srv.path = path
                 srv.context = read_context(path)
+                observed.wait(timeout=1)
+                srv.provider_settings = dict(settings)
+                srv.disable_prefix_cache = disable_prefix_cache
                 srv.gate = threading.Lock()
                 srv.timeout = 0.15
                 srv.peak = 0
                 while child.poll() is None:
                     srv.current = memory(child.pid)
                     srv.peak = max(srv.peak, srv.current)
-                    if srv.peak > 22 << 30:
+                    if srv.peak > MEMORY_LIMIT:
                         raise RuntimeError("Exceeded local memory budget")
                     srv.handle_request()
         finally:
@@ -298,6 +340,7 @@ def main(model, threads, batch, flash, microbatch=None, *, port=PORT, resources=
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait()
+            observer.join(timeout=1)
 
 
 if __name__ == "__main__":

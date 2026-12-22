@@ -18,13 +18,26 @@ enum VoicePolicy {
         }
         return url
     }
-    static func permitsLocalModel(pressure: String?, thermal: String?) -> Bool {
-        let pressure = pressure?.lowercased() ?? "normal"
-        let thermal = thermal?.lowercased() ?? "nominal"
-        return !["warning", "critical", "high", "urgent"].contains(pressure)
-            && !["serious", "critical"].contains(thermal)
-            && ProcessInfo.processInfo.thermalState != .critical
-            && ProcessInfo.processInfo.thermalState != .serious
+    /// Only the bounded, single-use Nano helper has a measured cost at warning pressure.
+    static func limit(for dictation: TranscriptionPlan.Kind?, system: DispatchSource.MemoryPressureEvent,
+                      pressure: String?, thermal: String?) -> String? {
+        let heat = ProcessInfo.processInfo.thermalState
+        if heat == .serious || heat == .critical || ["serious", "critical"].contains(thermal?.lowercased() ?? "nominal") {
+            return "Your Mac is too warm for dictation. Try again once it cools down."
+        }
+        let engine = pressure?.lowercased() ?? "normal"
+        if system.contains(.critical) || ["critical", "high", "urgent"].contains(engine) {
+            return "Mac memory pressure is too high for dictation. Free memory and try again."
+        }
+        if dictation != .nano && (system.contains(.warning) || engine == "warning") {
+            return "This provider is paused under memory pressure. Choose Nano in Mac Settings → Voice."
+        }
+        return nil
+    }
+
+    static func permitsLocalModel(pressure: String?, thermal: String?,
+                                  system: DispatchSource.MemoryPressureEvent = .normal) -> Bool {
+        limit(for: nil, system: system, pressure: pressure, thermal: thermal) == nil
     }
 }
 

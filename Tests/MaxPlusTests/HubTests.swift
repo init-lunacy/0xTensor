@@ -136,7 +136,7 @@ private final class HubRangeFixture: URLProtocol, @unchecked Sendable {
             return
         }
         let response = HTTPURLResponse(
-            url: request.url!, statusCode: 206, httpVersion: "HTTP/1.1",
+            url: request.url!, statusCode: request.url!.path.contains("/short/") ? 200 : 206, httpVersion: "HTTP/1.1",
             headerFields: [
                 "Content-Range": "bytes 7-\(expected - 1)/\(expected)",
                 "Content-Length": String(expected - 7),
@@ -173,6 +173,13 @@ private final class HubRangeFixture: URLProtocol, @unchecked Sendable {
     await #expect(throws: CancellationError.self) { try await cancelled.value }
     #expect(try Data(contentsOf: partial) == data.prefix(7))
     #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(file.path).path))
+    let changed = HubModel(id: "short/model", revision: model.revision)
+    let saved = HubDisk.partialURL(file: file, model: changed, folder: folder)
+    try data.prefix(7).write(to: saved)
+    await #expect(throws: (any Error).self) {
+        try await client.download(file, model: changed, folder: folder) { _ in }
+    }
+    #expect(try Data(contentsOf: saved) == data.prefix(7))
     let result = try await client.download(file, model: model, folder: folder) { _ in }
     #expect(try Data(contentsOf: result) == data)
     #expect(!FileManager.default.fileExists(atPath: partial.path))
