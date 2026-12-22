@@ -51,7 +51,7 @@ class CompatibilityTests(unittest.TestCase):
 
         from Resources.Routing.compatibility import worker_source
 
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Heretic Max Plus/app"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Service/app"))
         self.addCleanup(sys.path.pop, 0)
         from verify import compute
 
