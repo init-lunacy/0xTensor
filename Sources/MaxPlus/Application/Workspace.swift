@@ -554,6 +554,14 @@ enum Panel: Identifiable {
         }
     }
 
+    /// Have speech recognition compiled before anyone needs it.
+    func prepareRecognizer() {
+        guard !voice.active, !live.active,
+              voice.dictationLimit(pressure: engine.stats?.memory_pressure,
+                                   thermal: engine.stats?.thermal_state) == nil else { return }
+        voice.transcription.prepareNano()
+    }
+
     func beginVoiceTurn(thread: UUID?, turn: Turn, remote: Bool, earlySpeech: Bool = false) -> UUID {
         let id = thread ?? UUID()
         if thread == nil {

@@ -84,10 +84,7 @@ struct MaxPlusApp: App {
                     store.phone.resume(store)
                 }
                 .onChange(of: store.readyForModel && store.engine.owns && !store.busy) { _, idle in
-                    guard idle, !store.voice.active, !store.live.active,
-                          store.voice.dictationLimit(pressure: store.engine.stats?.memory_pressure,
-                                                     thermal: store.engine.stats?.thermal_state) == nil else { return }
-                    store.voice.transcription.prepareNano()
+                    if idle { store.prepareRecognizer() }
                 }
                 .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.screensDidSleepNotification)) { _ in
                     store.live.close()

@@ -249,6 +249,7 @@ import Observation
         peer.start { [weak self, weak peer] in
             guard let self, let peer, link === peer, enabled, unlockedSession else { peer?.close(); return }
             connected = invitation == nil
+            if connected { store?.prepareRecognizer() } // A call may follow within seconds.
             receive(peer)
         }
     }

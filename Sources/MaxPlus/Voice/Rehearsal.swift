@@ -55,9 +55,10 @@ import CryptoKit
         for _ in 0..<200 where !call.active { try await Task.sleep(for: .milliseconds(25)) }
         guard call.active else { throw LiveFailure(call.notice ?? "The call did not start.") }
         let watch = Task {
-            var last = "", heard = "", engine = "", reply = ""
+            var last = "", heard = "", engine = "", reply = "", notice: String?
             while !Task.isCancelled {
                 if call.status != last { last = call.status; room.log("status \(last)") }
+                if call.notice != notice { notice = call.notice; if let notice { room.log("notice \"\(notice)\"") } }
                 if call.heard != heard { heard = call.heard; if !heard.isEmpty { room.log("heard \"\(heard)\"") } }
                 if let stats = store.engine.stats {
                     let now = "memory \(stats.memory_pressure ?? "?") weights \(stats.weights.released ? "released" : stats.weights.restoring ? "restoring" : "loaded")"

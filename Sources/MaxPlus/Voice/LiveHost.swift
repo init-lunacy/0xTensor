@@ -39,6 +39,8 @@ import Foundation
     private var rendererMode: MacSpeechMode?
     private var rendering = false
     private var nativeFailed = false
+    /// Talking is not typing. Without this the display sleeps mid-call and iPhone sharing stops.
+    private var awake: (any NSObjectProtocol)?
 
     var active: Bool { packet != nil }
 
@@ -71,9 +73,12 @@ import Foundation
                 try validate(store)
                 if voice != .phonon { try prepare(.pack) }
             } catch { close(); throw error }
+            awake = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Live voice call")
             // Load what the first turn needs while the person is still speaking.
             store.voice.transcription.hold()
             warming = store.engine.wake()
+            explainSlowStart(of: request.session)
         }
         guard let current = packet, current.session == request.session, phone == remote else {
             throw LiveFailure("Voice session ended.")
@@ -100,6 +105,15 @@ import Foundation
             try beginTurn(.words(text), for: request, in: store)
         }
         return try reply(with: output, in: store)
+    }
+
+    /// Loading speech recognition can take half a minute after macOS discards it.
+    private func explainSlowStart(of session: UUID) {
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, packet?.session == session, let store, !store.voice.transcription.ready else { return }
+            packet?.notice = "Speech recognition is loading. This can take up to 30 seconds."
+        }
     }
 
     private func expireUnlessPolled() {
@@ -410,6 +424,8 @@ import Foundation
         warming?.cancel()
         warming = nil
         store?.voice.transcription.release()
+        if let awake { ProcessInfo.processInfo.endActivity(awake) }
+        awake = nil
         nativeFailed = false
         firstTurn = nil
         cutOff = false

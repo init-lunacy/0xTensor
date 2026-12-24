@@ -43,27 +43,36 @@ struct TranscriptionPlan: Equatable, Sendable {
     @ObservationIgnored private var job: Task<String, Error>?
     @ObservationIgnored private var preparation: Task<Void, Never>?
     @ObservationIgnored private(set) var prepared = false
+    @ObservationIgnored private var preparedAt: ContinuousClock.Instant?
 
-    // One attempt per launch. Retain the completed task, never a decoder or recording.
-    // A first turn arriving during setup joins it instead of starting a second helper.
+    // Retain the completed task, never a decoder or recording. A first turn arriving during
+    // setup joins it instead of starting a second helper. macOS can discard the compiled model
+    // later, and rebuilding it takes about 25 seconds, so an old preparation is repeated.
     func prepareNano(using prepare: @escaping @Sendable () async throws -> Void = NanoProvider.prepare) {
-        guard kind == .nano, !running, preparation == nil else { return }
+        let stale = preparedAt.map { !prepared || $0.duration(to: .now) > .seconds(300) } ?? false
+        guard kind == .nano, !running, !holding, preparation == nil || stale else { return }
+        preparedAt = nil
         preparation = Task(priority: .utility) {
-            guard !Task.isCancelled else { return }
             // A missed warm-up must never disable ordinary transcription.
-            prepared = (try? await prepare()) != nil
+            if !Task.isCancelled { prepared = (try? await prepare()) != nil }
+            preparedAt = .now
         }
     }
 
     @ObservationIgnored private var holding = false
+    /// False while a call's recognizer is still loading.
+    @ObservationIgnored private(set) var ready = false
     /// Keep the recognizer loaded while a call is open.
     func hold() {
         guard kind == .nano, !holding else { return }
         holding = true
+        ready = false
         Task {
             await preparation?.value
             guard holding else { return }
             await NanoResident.shared.open(mode: plan.mode, language: plan.language)
+            await NanoResident.shared.warm()
+            ready = holding
             if !holding { await NanoResident.shared.close() }
         }
     }
@@ -108,10 +117,17 @@ struct TranscriptionPlan: Equatable, Sendable {
     }
 
     func transcribe(_ pcm: Data, using snapshot: TranscriptionPlan) async throws -> String {
-        guard !running, SpeechPCM.permits(pcm.count), plan == snapshot, let backend = snapshot.backend else {
-            throw VoiceFailure("Check the transcription provider in Settings → Voice or finish the current recording.")
+        // A withdrawn recording holds the recognizer until its decoder exits. Wait for it
+        // instead of refusing the next phrase.
+        while let job, job.isCancelled {
+            _ = await job.result
+            await Task.yield()
         }
         try Task.checkCancellation()
+        guard !running else { throw VoiceFailure("Still transcribing the last recording. Try again in a moment.") }
+        guard SpeechPCM.permits(pcm.count), plan == snapshot, let backend = snapshot.backend else {
+            throw VoiceFailure("Check the transcription provider in Settings → Voice.")
+        }
         let warmup = snapshot.kind == .nano ? preparation : nil
         let task = Task {
             await warmup?.value

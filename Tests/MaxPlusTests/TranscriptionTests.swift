@@ -85,6 +85,55 @@ import Testing
     }
 }
 
+/// A failed or interrupted warm-up is tried again. A recent good one is not repeated.
+@MainActor @Test func missedPreparationIsRetried() async throws {
+    let domain = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let service = TranscriptionService(defaults)
+    service.kind = .nano
+    let ran = AsyncStream<Int>.makeStream()
+    var runs = ran.stream.makeAsyncIterator()
+    service.prepareNano { ran.continuation.yield(1); throw CancellationError() }
+    #expect(await runs.next() == 1)
+    for _ in 0..<50 { await Task.yield() }
+    #expect(!service.prepared)
+    service.prepareNano { ran.continuation.yield(2) }
+    #expect(await runs.next() == 2)
+    while !service.prepared { await Task.yield() }
+    service.prepareNano { Issue.record("Recently prepared") }
+    for _ in 0..<50 { await Task.yield() }
+}
+
+/// Speaking again withdraws the last phrase, but its decoder cannot stop at once.
+@MainActor @Test func nextPhraseWaitsForWithdrawnOne() async throws {
+    let domain = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let service = TranscriptionService(defaults)
+    service.kind = .nano
+    let gate = AsyncStream<Void>.makeStream()
+    service.prepareNano { // Ignores cancellation, like a native model load.
+        await Task.detached { for await _ in gate.stream {} }.value
+    }
+    let phrase = Data(repeating: 0, count: 8000)
+    let first = Task { try await service.transcribe(phrase, using: service.plan) }
+    while !service.running { await Task.yield() }
+    await #expect(throws: VoiceFailure.self) { // Nobody withdrew the first one yet.
+        try await service.transcribe(phrase, using: service.plan)
+    }
+    first.cancel()
+    let second = Task { try await service.transcribe(phrase, using: service.plan) }
+    for _ in 0..<20 { await Task.yield() }
+    gate.continuation.finish()
+    await #expect(throws: CancellationError.self) { try await first.value }
+    // It reached the recognizer, which the test bundle does not include.
+    await #expect { try await second.value } throws: {
+        ($0 as? VoiceFailure)?.message == "This build is missing the Nano model."
+    }
+    #expect(!service.running)
+}
+
 @MainActor @Test func revocationInvalidatesApprovedUploadEvenAfterReenable() async throws {
     let domain = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: domain))

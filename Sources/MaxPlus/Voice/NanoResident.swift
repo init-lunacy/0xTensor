@@ -7,6 +7,7 @@ actor NanoResident {
     private var worker: Worker?
     private var options: [String] = []
     private var busy = false
+    private var warming: Task<Void, Never>?
 
     func open(mode: String, language: String) {
         guard worker == nil || options != [mode, language], NanoProvider.installed else { return }
@@ -15,7 +16,18 @@ actor NanoResident {
         options = [mode, language]
     }
 
+    /// Decode a second of faint noise, so the first sentence never pays for loading.
+    func warm() async {
+        guard let worker, warming == nil else { return }
+        let noise = (0..<16000).map { _ in Int16.random(in: -300...300).littleEndian }
+        let pcm = noise.withUnsafeBufferPointer { Data(buffer: $0) }
+        let task = Task.detached { _ = try? worker.transcribe(pcm) }
+        warming = task
+        await task.value
+    }
+
     func close() {
+        warming = nil
         worker?.close()
         worker = nil
         busy = false
@@ -23,6 +35,8 @@ actor NanoResident {
 
     /// Nil means use a separate process instead.
     func transcript(_ pcm: Data, mode: String, language: String) async -> String? {
+        // A second process would load the same model again, more slowly.
+        await warming?.value
         guard let worker, !busy, options == [mode, language], worker.process.isRunning else { return nil }
         busy = true
         let deadline = Task {
